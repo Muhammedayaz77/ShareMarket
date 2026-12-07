@@ -43,6 +43,9 @@ Configure Angel One credentials only in local `.env` after creating/confirming a
 - `GET /api/v1/system/status`
 - `POST /api/v1/broker/angelone/connect`
 - `GET /api/v1/broker/angelone/status`
+- `POST /api/v1/broker/angelone/stream/start` — WebSocket V2 subscription (up to 1,000 tokens per session).
+- `GET /api/v1/broker/angelone/stream/ticks` — latest in-memory ticks.
+- `POST /api/v1/broker/angelone/stream/stop`.
 - `POST /api/v1/broker/angelone/market-data/quote`
 - `POST /api/v1/broker/angelone/market-data/candles`
 
