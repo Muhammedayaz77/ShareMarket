@@ -6,13 +6,10 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     """Application settings loaded from environment variables."""
 
-    model_config = SettingsConfigDict(
-        env_file=".env",
-        env_file_encoding="utf-8",
-        extra="ignore",
-    )
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     app_name: str = "AyazTradingSystem"
+    company_name: str = "Hind Tech Group"
     app_env: str = "development"
     app_host: str = "127.0.0.1"
     app_port: int = 8000
@@ -28,6 +25,11 @@ class Settings(BaseSettings):
     daily_loss_limit_inr: float = Field(default=100, gt=0)
     max_simultaneous_positions: int = Field(default=1, ge=1)
 
+    angel_api_key: str = ""
+    angel_client_code: str = ""
+    angel_pin: str = ""
+    angel_totp_secret: str = ""
+
     def validate_trading_limits(self) -> None:
         if self.initial_capital_inr > self.max_capital_inr:
             raise ValueError("Initial capital cannot exceed maximum capital.")
@@ -35,6 +37,10 @@ class Settings(BaseSettings):
             raise ValueError("Minimum risk cannot exceed maximum risk.")
         if self.max_risk_per_trade_inr > self.daily_loss_limit_inr:
             raise ValueError("Per-trade risk cannot exceed the daily loss limit.")
+
+    @property
+    def angel_credentials_configured(self) -> bool:
+        return all((self.angel_api_key, self.angel_client_code, self.angel_pin, self.angel_totp_secret))
 
 
 @lru_cache
