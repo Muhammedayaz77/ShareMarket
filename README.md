@@ -1,54 +1,57 @@
 # AyazTradingSystem
 
-Personal NSE equity intraday trading application built with FastAPI, vanilla JavaScript, SQLite (local), MySQL (production), and Angel One SmartAPI.
+**A Hind Tech Group (HTG) project** — a personal, single-user NSE equity intraday trading workspace.
 
-## Project status
+## Current release: 0.2.0
 
-**Stage 1 — Repository foundation.** This repository is the development source of truth. Live deployment and live order execution are not enabled.
-
-## Scope and safety
-
-- Personal, single-user application.
-- NSE cash-equity intraday scanning; no options workflow is included in the current scope.
-- Scan eligible liquid instruments and return up to 3 BUY and 3 SELL candidates only when deterministic validation criteria are met.
-- Manual trading first. Auto trading must remain OFF by default and must not be enabled until paper testing, risk controls, broker permissions, and applicable compliance requirements are verified.
-- Never commit API keys, TOTP secrets, passwords, session tokens, or real account data.
-- Never fabricate prices, indicators, signals, fills, fees, or trading levels.
-- Initial capital assumptions: ₹5,000 starting capital, ₹10,000 maximum capital, ₹25–₹50 planned risk per trade, ₹100 daily loss cap, and one simultaneous position.
+- HTG-branded responsive dashboard homepage.
+- FastAPI health and system status endpoints.
+- Angel One SmartAPI integration adapter for TOTP login, profile, full market quotes and historical candles.
+- Auto trading remains OFF. Broker order placement is intentionally not implemented in this stage.
 
 ## Technology
 
-- Backend: Python 3.11+, FastAPI, Pydantic, Pandas, NumPy
+- Backend: Python 3.11+, FastAPI, Pydantic Settings
 - Frontend: HTML5, CSS3, vanilla JavaScript ES modules
-- Charts: TradingView Lightweight Charts
-- Database: SQLite for local development; MySQL for production
-- Broker integration: Angel One SmartAPI (to be implemented after API/data validation)
+- Database: SQLite local / MySQL production (database layer is next)
+- Market data: Angel One SmartAPI; NSE public information only as a secondary reference, not scraped
 
-## Architecture
+## Security
 
-See [docs/architecture.md](docs/architecture.md) and [docs/development-roadmap.md](docs/development-roadmap.md).
+Never commit `.env`, API keys, client codes, PINs, TOTP seeds, JWTs, refresh tokens or feed tokens. Keep broker credentials on the backend only. The browser must never receive SmartAPI secrets or session tokens.
 
 ## Local setup
 
-1. Create and activate a Python virtual environment.
-2. Install dependencies with `pip install -r backend/requirements.txt`.
-3. Copy `.env.example` to `.env` and set local configuration. Keep `.env` untracked.
-4. Run the API from the repository root:
-
 ```bash
+python -m venv .venv
+# Windows PowerShell:
+.venv\Scripts\Activate.ps1
+# macOS/Linux:
+# source .venv/bin/activate
+pip install -r backend/requirements.txt
+copy .env.example .env
 uvicorn backend.app.main:app --reload
 ```
 
-5. Open `http://127.0.0.1:8000/docs` for the API docs and `http://127.0.0.1:8000/` for the dashboard shell.
+Open `http://127.0.0.1:8000` and `http://127.0.0.1:8000/docs`.
 
-## Current API endpoints
+Configure Angel One credentials only in local `.env` after creating/confirming a SmartAPI app and callback settings in the Angel One developer portal. Then use **Connect Angel One** in the dashboard. Do not send credentials in chat or commit them to GitHub.
 
-- `GET /api/health` — process health check.
-- `GET /api/v1/system/status` — reports configured environment and trading mode; it does not connect to Angel One or place orders.
+## API endpoints
 
-## Development rules
+- `GET /api/health` and `GET /api/v1/health`
+- `GET /api/v1/system/status`
+- `POST /api/v1/broker/angelone/connect`
+- `GET /api/v1/broker/angelone/status`
+- `POST /api/v1/broker/angelone/market-data/quote`
+- `POST /api/v1/broker/angelone/market-data/candles`
 
-- Keep market data, indicators, scanning, ranking, risk, execution, persistence, and API layers separate.
-- Use type hints, validation, structured logging, and tests.
-- Do not implement broker order placement before the risk engine and paper-trading workflow are tested.
-- Verify current Angel One, NSE, and SEBI requirements before any live automated execution.
+Broker endpoints require credentials and a valid Angel One session. They do not place orders.
+
+## NSE data policy
+
+NSE's website is not treated as a free unrestricted live market-data API. Automated scraping is prohibited by NSE website terms. NSE's AI/MCP data offering is useful for research and delayed reference data, but is not a substitute for a real-time execution feed. See official NSE terms and market-data information pages before any future use.
+
+## Roadmap
+
+See [docs/development-roadmap.md](docs/development-roadmap.md). The sequence is data validation → deterministic indicators → scanner/ranking → risk controls → manual/paper trading → compliance-gated auto trading.
