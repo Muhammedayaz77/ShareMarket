@@ -103,7 +103,7 @@ class AngelOneService:
             )
             self._websocket = websocket
             self._stream_error = None
-            correlation_id = "HTGSTREAM01"
+            correlation_id = "HTGSTRM01"
 
             def on_open(wsapp: Any) -> None:
                 websocket.subscribe(correlation_id, mode, token_list)
