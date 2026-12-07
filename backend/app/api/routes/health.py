@@ -8,7 +8,8 @@ router = APIRouter()
 
 @router.get("/health", tags=["system"])
 def health_check() -> dict[str, str]:
-    return {"status": "ok", "service": "AyazTradingSystem"}
+    settings = get_settings()
+    return {"status": "ok", "service": settings.app_name}
 
 
 @router.get("/system/status", tags=["system"])
