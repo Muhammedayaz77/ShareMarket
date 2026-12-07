@@ -1,0 +1,44 @@
+from functools import lru_cache
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """Application settings loaded from environment variables."""
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    app_name: str = "AyazTradingSystem"
+    app_env: str = "development"
+    app_host: str = "127.0.0.1"
+    app_port: int = 8000
+    log_level: str = "INFO"
+    database_url: str = "sqlite:///./data/ayaz_trading.db"
+
+    trading_mode: str = "paper"
+    auto_trading_enabled: bool = False
+    initial_capital_inr: float = Field(default=5000, gt=0)
+    max_capital_inr: float = Field(default=10000, gt=0)
+    min_risk_per_trade_inr: float = Field(default=25, gt=0)
+    max_risk_per_trade_inr: float = Field(default=50, gt=0)
+    daily_loss_limit_inr: float = Field(default=100, gt=0)
+    max_simultaneous_positions: int = Field(default=1, ge=1)
+
+    def validate_trading_limits(self) -> None:
+        if self.initial_capital_inr > self.max_capital_inr:
+            raise ValueError("Initial capital cannot exceed maximum capital.")
+        if self.min_risk_per_trade_inr > self.max_risk_per_trade_inr:
+            raise ValueError("Minimum risk cannot exceed maximum risk.")
+        if self.max_risk_per_trade_inr > self.daily_loss_limit_inr:
+            raise ValueError("Per-trade risk cannot exceed the daily loss limit.")
+
+
+@lru_cache
+def get_settings() -> Settings:
+    settings = Settings()
+    settings.validate_trading_limits()
+    return settings
