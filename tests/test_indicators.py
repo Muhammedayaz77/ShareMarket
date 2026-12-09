@@ -67,3 +67,30 @@ def test_risk_engine_rejects_low_reward_risk():
     with pytest.raises(ValueError):
         build_trade_plan("BUY", Decimal("100"), Decimal("99"), Decimal("100.5"),
                          Decimal("25"), open_positions=0)
+
+
+def test_backtest_requires_sufficient_candle_history():
+    from backend.app.services.backtesting import run_backtest
+    with pytest.raises(ValueError):
+        run_backtest(sample_candles(30))
+
+
+def test_paper_trade_prevents_duplicate_idempotency_key():
+    from decimal import Decimal
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+    from sqlalchemy.pool import StaticPool
+    from backend.app.db.session import Base
+    from backend.app.models.entities import Order, Position, TradeJournal
+    from backend.app.services.paper_trading import open_paper_position
+    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    Base.metadata.create_all(engine)
+    Session = sessionmaker(bind=engine)
+    with Session() as db:
+        first = open_paper_position(db, symbol="TEST", token="123", side="BUY", quantity=1,
+                                    price=Decimal("100"), idempotency_key="same-key")
+        second = open_paper_position(db, symbol="TEST", token="123", side="BUY", quantity=1,
+                                     price=Decimal("100"), idempotency_key="same-key")
+        assert first["duplicate"] is False
+        assert second["duplicate"] is True
+        assert db.query(Position).count() == 1
