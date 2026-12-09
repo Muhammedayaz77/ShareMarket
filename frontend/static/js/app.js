@@ -1,3 +1,4 @@
+const sessionDate = document.querySelector("#session-date");
 const backendStatus = document.querySelector("#backend-status");
 const brokerStatus = document.querySelector("#broker-status");
 const connectButtons = [
@@ -5,65 +6,33 @@ const connectButtons = [
   document.querySelector("#broker-connect-secondary"),
 ].filter(Boolean);
 const scanButton = document.querySelector("#scan-market");
-const sessionDate = document.querySelector("#session-date");
 
 if (sessionDate) {
   sessionDate.textContent = new Intl.DateTimeFormat("en-IN", {
-    weekday: "short", day: "2-digit", month: "short", year: "numeric",
+    weekday: "short",
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
     timeZone: "Asia/Kolkata",
   }).format(new Date());
 }
 
-async function loadSystemStatus() {
-  if (!backendStatus) return;
-  try {
-    const response = await fetch("/api/v1/system/status", {
-      headers: { Accept: "application/json" },
-    });
-    if (!response.ok) throw new Error(`API returned ${response.status}`);
-    const status = await response.json();
-    backendStatus.textContent = "Backend connected";
-    if (brokerStatus) {
-      brokerStatus.textContent = status.broker_connected ? "Connected" : "Not connected";
-    }
-  } catch (error) {
-    console.error("System status check failed:", error);
-    backendStatus.textContent = "Backend unavailable";
-  }
-}
-
-async function connectAngelOne(button) {
-  if (button) {
-    button.disabled = true;
-    button.dataset.originalText = button.textContent;
-    button.textContent = "Connecting…";
-  }
-  try {
-    const response = await fetch("/api/v1/broker/angelone/connect", { method: "POST" });
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.detail || "Angel One connection failed");
-    if (brokerStatus) brokerStatus.textContent = "Connected";
-    connectButtons.forEach((item) => {
-      item.textContent = "Angel One connected";
-    });
-    await loadSystemStatus();
-  } catch (error) {
-    console.error("Angel One connection failed:", error);
-    if (brokerStatus) brokerStatus.textContent = "Not connected";
-    window.alert(error.message);
-    if (button) button.textContent = button.dataset.originalText || "Connect Angel One";
-  } finally {
-    if (button) button.disabled = false;
-  }
-}
+// GitHub Pages serves static files only. Keep the UI honest until a FastAPI
+// backend URL is configured and deployed; never fabricate broker/data status.
+if (backendStatus) backendStatus.textContent = "Backend not deployed";
+if (brokerStatus) brokerStatus.textContent = "Not connected";
 
 connectButtons.forEach((button) => {
-  button.addEventListener("click", () => connectAngelOne(button));
+  button.addEventListener("click", () => {
+    window.alert(
+      "Angel One connection is not available on GitHub Pages. The FastAPI backend must be deployed first. Your API credentials must remain on the backend and must never be entered on this website."
+    );
+  });
 });
 
 scanButton?.addEventListener("click", () => {
   window.alert(
-    "Market scanner is not implemented yet. It will be enabled only after verified Angel One market data, technical indicators, and risk validation are ready. No demo signals will be generated."
+    "Market scanner is not active yet. It requires verified Angel One market data, instrument tokens, technical indicators and risk validation. No sample or artificial BUY/SELL signals will be shown."
   );
 });
 
@@ -75,4 +44,11 @@ document.querySelectorAll(".scanner-tab").forEach((tab) => {
   });
 });
 
-loadSystemStatus();
+// Support same-page navigation and mark the selected workspace section.
+document.querySelectorAll(".nav-link").forEach((link) => {
+  link.addEventListener("click", () => {
+    document.querySelectorAll(".nav-link").forEach((item) => {
+      item.classList.toggle("active", item === link);
+    });
+  });
+});
