@@ -207,3 +207,17 @@ def test_sebi_fee_rate_matches_ten_rupees_per_crore():
     from backend.app.services.charges import SEBI_RATE
     crore = Decimal("10000000")
     assert crore * SEBI_RATE == Decimal("10")
+
+
+def test_instrument_master_normalizes_nse_cash_segment():
+    from backend.app.services.instrument_master import normalize_nse_equities
+    rows = normalize_nse_equities([
+        {"exch_seg":"nse_cm","symbol":"SBIN-EQ","token":"3045","name":"SBIN",
+         "instrumenttype":"","lotsize":"1","tick_size":"5.000000"},
+        {"exch_seg":"nfo","symbol":"NIFTY26DEC-FUT","token":"999","instrumenttype":"FUT"},
+    ])
+    assert len(rows) == 1
+    assert rows[0]["exchange"] == "NSE"
+    assert rows[0]["symbol"] == "SBIN"
+    assert rows[0]["symbol_token"] == "3045"
+    assert rows[0]["tick_size"] == 0.05
