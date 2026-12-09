@@ -483,3 +483,35 @@ backtestButton?.addEventListener("click", async () => {
   finally { backtestButton.disabled = false; backtestButton.textContent = "RUN BACKTEST"; }
 });
 loadBacktestSymbols();
+
+
+const startFeedButton = document.getElementById("start-live-feed");
+const stopFeedButton = document.getElementById("stop-live-feed");
+startFeedButton?.addEventListener("click", async () => {
+  startFeedButton.disabled = true;
+  startFeedButton.textContent = "Starting feed…";
+  try {
+    const instrumentResponse = await fetch("/api/v1/market/instruments?limit=500");
+    const instrumentData = await instrumentResponse.json();
+    const tokens = (instrumentData.items || []).map((item) => item.token).filter(Boolean);
+    if (!tokens.length) throw new Error("Sync the Angel One NSE instrument master first.");
+    const response = await fetch("/api/v1/broker/angelone/stream/start", {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({mode:2,token_list:[{exchangeType:1,tokens}]}),
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.detail || "WebSocket feed could not start");
+    window.alert("Angel One live NSE feed start requested for " + result.subscribed_tokens + " tokens. Check broker status for connection errors. Completed 1m/5m candles are stored as ticks arrive.");
+    await refreshBrokerStatus();
+  } catch(error) { window.alert(error.message || "Live feed could not start."); }
+  finally { startFeedButton.disabled = false; startFeedButton.textContent = "Start live NSE feed"; }
+});
+stopFeedButton?.addEventListener("click", async () => {
+  try {
+    const response = await fetch("/api/v1/broker/angelone/stream/stop", {method:"POST"});
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.detail || "Could not stop feed");
+    window.alert("Live feed stop requested.");
+    await refreshBrokerStatus();
+  } catch(error) { window.alert(error.message || "Could not stop feed."); }
+});
