@@ -164,3 +164,11 @@ html[data-theme="dark"] .paper-order-form input,html[data-theme="dark"] .paper-o
 html[data-theme="dark"] .record-item strong { color:#D0DBE5; }
 @media(max-width:760px) { .paper-order-form { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:480px) { .paper-order-form { grid-template-columns:1fr; } }
+
+.backtest-panel { margin:0 0 18px; scroll-margin-top:18px; }
+.backtest-controls { display:grid; grid-template-columns:2fr 1fr 1fr auto; gap:10px; align-items:end; margin-top:16px; }
+.backtest-controls label { display:grid; gap:5px; font-size:8px; color:#718778; }
+.backtest-controls select,.backtest-controls input { padding:9px; min-width:0; border:1px solid #DCE8DE; border-radius:5px; background:#fff; color:#34523E; font:9px "DM Sans"; }
+html[data-theme="dark"] .backtest-controls label { color:#91A5B8; }
+html[data-theme="dark"] .backtest-controls select,html[data-theme="dark"] .backtest-controls input { background:#0D1724; border-color:#304151; color:#D0DBE5; }
+@media(max-width:760px) { .backtest-controls { grid-template-columns:1fr 1fr; } .backtest-controls button { grid-column:1/-1; } }
