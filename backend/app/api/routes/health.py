@@ -24,7 +24,9 @@ def system_status() -> dict[str, object]:
         "auto_trading_enabled": settings.auto_trading_enabled,
         "broker_configured": broker["configured"],
         "broker_connected": broker["connected"],
-        "live_orders_enabled": False,
+        "live_orders_enabled": settings.live_orders_enabled,
+        "manual_live_orders_enabled": settings.manual_live_orders_enabled,
+        "static_ip_verified": settings.angel_static_ip_verified,
     }
 
 
