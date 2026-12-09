@@ -20,7 +20,7 @@
 - Lightweight Charts candlestick workspace and history fetch action.
 - Risk-based trade-plan calculator, estimated intraday charges/slippage, paper orders, one-position guard and trade journal.
 - Initial historical backtest endpoint.
-- Live order placement is explicitly blocked unless three server-side gates are deliberately enabled: manual-live permission, verified static IP and verified execution controls. All default to OFF. Auto Trading remains OFF. The current order adapter is not production-ready until protective stop placement, partial fills, broker position reconciliation and compliance review are completed.
+- Live order placement is explicitly blocked unless three server-side gates are deliberately enabled: manual-live permission, verified static IP and verified execution controls, and verified personal authentication. All default to OFF. Public deployment is not safe until private login/session and CSRF protections are implemented. Auto Trading remains OFF. The current order adapter is not production-ready until protective stop placement, partial fills, broker position reconciliation and compliance review are completed.
 
 This is an actively developed foundation. Do not use it for live trading until live feed lifecycle, liquidity/spread checks, full order reconciliation, charge reconciliation, paper-trading validation and compliance gates have passed.
 
