@@ -26,3 +26,20 @@ def system_status() -> dict[str, object]:
         "broker_connected": broker["connected"],
         "live_orders_enabled": False,
     }
+
+
+@router.get("/system/settings", tags=["system"])
+def system_settings() -> dict[str, object]:
+    """Expose safe, non-secret configuration for the personal dashboard."""
+    settings = get_settings()
+    return {
+        "initial_capital_inr": settings.initial_capital_inr,
+        "max_capital_inr": settings.max_capital_inr,
+        "min_risk_per_trade_inr": settings.min_risk_per_trade_inr,
+        "max_risk_per_trade_inr": settings.max_risk_per_trade_inr,
+        "daily_loss_limit_inr": settings.daily_loss_limit_inr,
+        "max_simultaneous_positions": settings.max_simultaneous_positions,
+        "trading_mode": settings.trading_mode,
+        "auto_trading_enabled": settings.auto_trading_enabled,
+        "live_orders_enabled": False,
+    }
