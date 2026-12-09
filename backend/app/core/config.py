@@ -20,7 +20,7 @@ class Settings(BaseSettings):
     trading_mode: str = "paper"
     auto_trading_enabled: bool = False
     manual_live_orders_enabled: bool = False
-    angel_static_ip_verified: bool = False
+    angel_static_ip_verified: bool = False\n    live_execution_controls_verified: bool = False
     initial_capital_inr: float = Field(default=5000, gt=0)
     max_capital_inr: float = Field(default=10000, gt=0)
     min_risk_per_trade_inr: float = Field(default=25, gt=0)
@@ -43,7 +43,7 @@ class Settings(BaseSettings):
 
     @property
     def live_orders_enabled(self) -> bool:
-        return self.manual_live_orders_enabled and self.angel_static_ip_verified and self.angel_credentials_configured and not self.auto_trading_enabled
+        return self.manual_live_orders_enabled and self.angel_static_ip_verified and self.live_execution_controls_verified and self.angel_credentials_configured and not self.auto_trading_enabled
 
     @property
     def angel_credentials_configured(self) -> bool:
