@@ -42,7 +42,7 @@
       <header class="topbar">
         <div><div class="breadcrumb">WORKSPACE <span>/</span> DASHBOARD</div><h1>Trading Dashboard</h1></div>
         <div class="topbar-actions">
-          <span class="market-pill"><i></i> MARKET DATA NOT CONNECTED</span>
+          <span class="market-pill" id="market-data-status"><i></i> MARKET DATA NOT CONNECTED</span>
           <span class="paper-pill">PAPER MODE</span>
           <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch to dark mode" aria-pressed="false" title="Switch theme">🌙</button>
           <button id="connect-broker" class="connect-button" type="button">Connect Angel One <b>↗</b></button>
@@ -75,7 +75,7 @@
           <div class="panel-heading"><div><p class="eyebrow">BROKER INTEGRATION</p><h3>Angel One</h3><p>SmartAPI connection status</p></div><span class="connection-icon">⌘</span></div>
           <div class="broker-status-box"><span class="status-ring"></span><div><strong id="broker-status">Not connected</strong><small id="backend-status">Checking backend…</small></div></div>
           <button id="broker-connect-secondary" class="secondary-connect" type="button">Connect trading account <span>→</span></button>
-          <div class="broker-detail"><span>Market data</span><strong>Unavailable</strong></div><div class="broker-detail"><span>WebSocket</span><strong>Disconnected</strong></div>
+          <div class="broker-detail"><span>Market data</span><strong id="market-feed-status">Not started</strong></div><div class="broker-detail"><span>WebSocket</span><strong id="websocket-status">Disconnected</strong></div>
           <p class="broker-note">Credentials stay on the backend. Never enter API secrets in this dashboard.</p>
         </article>
       </section>
