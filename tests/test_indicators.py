@@ -200,3 +200,10 @@ def test_paper_position_auto_closes_when_stop_is_hit():
         assert result["exit_reason"] == "STOP_LOSS"
         assert db.query(Position).one().status == "CLOSED"
         assert db.query(TradeJournal).one().notes == "STOP_LOSS"
+
+
+def test_sebi_fee_rate_matches_ten_rupees_per_crore():
+    from decimal import Decimal
+    from backend.app.services.charges import SEBI_RATE
+    crore = Decimal("10000000")
+    assert crore * SEBI_RATE == Decimal("10")
