@@ -25,7 +25,17 @@ export function initializePriceChart(container) {
   observer.observe(container);
   return {
     chart, candles, lines,
-    setMarkers(patterns) {\n      if (!window.LightweightCharts.createSeriesMarkers) return;\n      this.markerPlugin?.detach?.();\n      this.markerPlugin = window.LightweightCharts.createSeriesMarkers(candles, patterns.map(pattern => ({\n        time: pattern.time, position: pattern.bias === "BULLISH" ? "belowBar" : pattern.bias === "BEARISH" ? "aboveBar" : "inBar",\n        color: pattern.bias === "BULLISH" ? "#218451" : pattern.bias === "BEARISH" ? "#C94F58" : "#A7772B",\n        shape: pattern.bias === "BULLISH" ? "arrowUp" : pattern.bias === "BEARISH" ? "arrowDown" : "circle",\n        text: pattern.name,\n      })));\n    },\n    setData(items) {
+    setMarkers(patterns) {
+      if (!window.LightweightCharts.createSeriesMarkers) return;
+      this.markerPlugin?.detach?.();
+      this.markerPlugin = window.LightweightCharts.createSeriesMarkers(candles, patterns.map(pattern => ({
+        time: pattern.time, position: pattern.bias === "BULLISH" ? "belowBar" : pattern.bias === "BEARISH" ? "aboveBar" : "inBar",
+        color: pattern.bias === "BULLISH" ? "#218451" : pattern.bias === "BEARISH" ? "#C94F58" : "#A7772B",
+        shape: pattern.bias === "BULLISH" ? "arrowUp" : pattern.bias === "BEARISH" ? "arrowDown" : "circle",
+        text: pattern.name,
+      })));
+    },
+    setData(items) {
       candles.setData(items.map(({time,open,high,low,close}) => ({time,open,high,low,close})));
       for (const key of Object.keys(lines)) {
         lines[key].setData(items.filter(item => item[key] != null).map(item => ({time:item.time,value:item[key]})));
