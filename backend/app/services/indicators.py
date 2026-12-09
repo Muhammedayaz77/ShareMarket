@@ -9,7 +9,7 @@ def calculate_indicators(candles: pd.DataFrame) -> pd.DataFrame:
         raise ValueError(f"Missing OHLCV columns: {', '.join(sorted(missing))}")
     if candles.empty:
         return candles.copy()
-    frame = candles.copy().sort_values("timestamp" if "timestamp" in candles.columns else candles.index.name or candles.columns[0]).reset_index(drop=True)
+    frame = candles.copy()\n    if "timestamp" in frame.columns:\n        frame = frame.sort_values("timestamp")\n    frame = frame.reset_index(drop=True)
     for column in REQUIRED_COLUMNS:
         frame[column] = pd.to_numeric(frame[column], errors="coerce")
     if frame[list(REQUIRED_COLUMNS)].isna().any().any():
