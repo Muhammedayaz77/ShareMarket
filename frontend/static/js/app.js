@@ -317,7 +317,7 @@ async function refreshPositions() {
     const response = await fetch("/api/v1/trading/positions");
     const data = await response.json();
     positionsList.replaceChildren();
-    const open = (data.items || []).filter((item) => item.status === "OPEN");
+    const open = (data.items || []).filter((item) => item.status === "OPEN");\n    const countNode = document.getElementById("open-positions-count");\n    if (countNode) countNode.textContent = String(open.length);
     if (!open.length) {
       positionsList.textContent = "No open paper positions.";
       return;
