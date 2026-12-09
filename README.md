@@ -36,7 +36,7 @@ python -m uvicorn backend.app.main:app --reload
 
 Open http://127.0.0.1:8000 and http://127.0.0.1:8000/docs.
 
-## Database configuration
+## Database configuration\n\nInitialize/update schema with Alembic after installing dependencies:\n\n```bash\nalembic upgrade head\n```\n
 
 Local SQLite:
 `DATABASE_URL=sqlite:///./data/sharemarket.db`
