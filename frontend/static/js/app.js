@@ -110,11 +110,53 @@ connectButtons.forEach((button) => {
 });
 refreshBrokerStatus();
 
-scanButton?.addEventListener("click", () => {
-  window.alert(
-    "Market scanner is not active yet. It requires verified Angel One market data, instrument tokens, technical indicators and risk validation. No sample or artificial BUY/SELL signals will be shown."
-  );
-});
+async function runMarketScan() {
+  if (!scanButton) return;
+  scanButton.disabled = true;
+  scanButton.textContent = "Scanning…";
+  try {
+    const response = await fetch("/api/v1/market/scan", { method: "POST" });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.detail || "Market scan failed");
+    const rows = [...(result.buy || []), ...(result.sell || [])];
+    const tbody = document.getElementById("scanner-results");
+    if (tbody) {
+      tbody.replaceChildren();
+      if (!rows.length) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 7;
+        td.innerHTML = '<div class="table-empty"><span class="empty-symbol">⌕</span><strong>No confirmed opportunities</strong><p>Not enough fresh candles or no setup passed all confirmation rules.</p></div>';
+        tr.append(td); tbody.append(tr);
+      } else {
+        rows.forEach((item) => {
+          const tr = document.createElement("tr");
+          const values = [item.symbol || "—", item.close == null ? "—" : Number(item.close).toFixed(2), item.direction, "Pending risk plan", "Pending risk plan", "Pending risk plan", String(item.score) + "/100"];
+          values.forEach((value, index) => {
+            const td = document.createElement("td");
+            td.textContent = value;
+            if (index === 2) td.className = item.direction === "BUY" ? "signal-buy" : "signal-sell";
+            tr.append(td);
+          });
+          tbody.append(tr);
+        });
+      }
+    }
+    document.querySelectorAll(".scanner-tab").forEach((tab) => {
+      const count = tab.querySelector("b");
+      if (count) count.textContent = tab.dataset.filter === "buy" ? String(result.buy.length) : tab.dataset.filter === "sell" ? String(result.sell.length) : String(rows.length);
+    });
+    const stamp = document.getElementById("last-scan-time");
+    if (stamp) stamp.textContent = "Last scan: " + new Date(result.data_timestamp).toLocaleTimeString("en-IN");
+    window.alert(`Scan completed. ${result.buy.length} BUY and ${result.sell.length} SELL candidates passed the deterministic filters. No signals are forced.`);
+  } catch (error) {
+    window.alert(error.message || "Market scan unavailable. Confirm the backend and candle data.");
+  } finally {
+    scanButton.disabled = false;
+    scanButton.innerHTML = '⌕ <span>SCAN MARKET</span>';
+  }
+}
+scanButton?.addEventListener("click", runMarketScan);
 
 document.querySelectorAll(".scanner-tab").forEach((tab) => {
   tab.addEventListener("click", () => {
