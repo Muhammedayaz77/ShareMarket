@@ -15,7 +15,7 @@ from backend.app.services.indicators import calculate_indicators
 from backend.app.services.instrument_master import InstrumentMasterService
 from backend.app.services.ranking import score_candidate
 from backend.app.services.scanner import scan_candidates
-from backend.app.services.risk import build_trade_plan
+from backend.app.services.risk import build_trade_plan\nfrom backend.app.services.angel_one import angel_one_service
 
 router = APIRouter(prefix="/market", tags=["market-data"])
 
@@ -210,3 +210,36 @@ def get_candles_with_indicators(exchange: str, token: str, interval: str,
             "atr_14": None if pd.isna(row["atr_14"]) else float(row["atr_14"]),
         })
     return {"count": len(items), "items": items, "provider": "Stored source-labeled candles"}
+
+
+
+@router.get("/depth")
+def get_market_depth(token: str, db: Session = Depends(get_db)) -> dict:
+    instrument = db.scalar(select(Instrument).where(
+        Instrument.exchange == "NSE",
+        Instrument.symbol_token == token,
+        Instrument.is_active.is_(True),
+    ))
+    if instrument is None:
+        raise HTTPException(status_code=404, detail="NSE equity token not found in the synced instrument master.")
+    try:
+        response = angel_one_service.market_quote("FULL", {"NSE": [token]})
+        data = (response.get("data") or {}).get("fetched") or []
+        if not data:
+            raise RuntimeError("Angel One returned no depth snapshot for this token.")
+        quote = data[0]
+        depth = quote.get("depth") or {}
+        return {
+            "symbol": instrument.symbol,
+            "token": token,
+            "provider": "ANGEL_ONE_SMARTAPI_FULL",
+            "status": "LIVE_SNAPSHOT",
+            "timestamp": quote.get("exchFeedTime"),
+            "ltp": quote.get("ltp"),
+            "total_buy_quantity": quote.get("totBuyQuan"),
+            "total_sell_quantity": quote.get("totSellQuan"),
+            "bids": depth.get("buy") or [],
+            "asks": depth.get("sell") or [],
+        }
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Angel One market-depth request failed: {exc}") from exc
