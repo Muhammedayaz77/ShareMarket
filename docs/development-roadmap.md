@@ -1,61 +1,79 @@
-# Development Roadmap
+# ShareMarket Development Roadmap
+
+This roadmap reports implemented code separately from items that still require broker credentials, real-market validation or production controls.
 
 ## Stage 1 — Repository foundation
-- [x] Initialize modular repository layout
-- [x] Add safe environment template and ignore rules
-- [x] Add FastAPI health/status endpoints
-- [x] Add dashboard shell
-- [x] Add automated tests and CI
+- [x] Modular FastAPI / vanilla JavaScript repository
+- [x] Safe environment template and secret ignore rules
+- [x] GitHub Actions Python tests and JavaScript syntax checks
 
-## Stage 2 — Existing frontend and environment inspection
-- [x] Confirm existing dashboard structure and preserve vanilla JavaScript / Medical Green theme
-- [x] Add static asset mounting and responsive navigation controls
-- [x] Add safe read-only settings endpoint and dashboard settings section
-- [x] Establish SQLite-compatible SQLAlchemy schema and MySQL driver support (formal migrations still pending)
+## Stage 2 — Frontend, database and settings
+- [x] Preserve HTG Medical Green theme with Light/Dark preference
+- [x] Responsive desktop/mobile navigation and dashboard sections
+- [x] Settings page reads safe risk defaults from backend
+- [x] SQLAlchemy schema for instruments, candles, scan runs, signals, orders, positions and journal
+- [x] SQLite local database and MySQL PyMySQL driver
+- [x] Alembic initial migration and MySQL DDL compilation test
 
-## Stage 3 — Angel One connectivity and market data
-- [ ] Verify official SmartAPI SDK and current documentation
-- [ ] Implement authentication without exposing secrets
-- [x] Add Angel One NSE equity instrument-master synchronization endpoint
-- [x] Persist Angel One historical candles with source provenance
-- [ ] Validate live quotes and WebSocket lifecycle end-to-end
-- [ ] Add live tick-to-candle aggregation, reconnect, rate-limit, spread and feed-quality handling
+## Stage 3 — Angel One and market data
+- [x] Initial SmartAPI TOTP authentication/profile adapter
+- [x] Angel One NSE equity instrument-master sync and token mapping
+- [x] Historical candle request and source-labeled persistence
+- [x] Conservative 30-second historical API request throttle
+- [x] Initial SmartWebSocketV2 1-minute / 5-minute candle aggregation
+- [ ] Verify authentication and feed using the user's Angel One account
+- [ ] Verify static IP, API app permissions, order tagging and current broker requirements
+- [ ] Add robust WebSocket reconnect, heartbeat, stale-feed shutdown and API rate-limit recovery
+- [ ] Add automated history backfill for a selected liquid NSE universe with cache and broker quotas
+- [ ] Validate bid/ask spread, market depth and liquidity metrics
 
 ## Stage 4 — Technical analysis
-- [x] Implement deterministic RSI 14; EMA 9/20/50; VWAP; MACD; ATR
-- [ ] OHLCV and unusual-volume metrics
-- [ ] Support/resistance, previous-day high/low, opening range
-- [ ] Breakout/breakdown and candle/price-action confirmation
-- [ ] Market/sector context, spread and liquidity filters
+- [x] RSI 14, EMA 9/20/50, session VWAP, MACD and ATR 14
+- [x] Relative volume and OHLCV validation
+- [ ] Candlestick-pattern confirmation
+- [ ] Support/resistance, previous-day high/low and opening range
+- [ ] Sector/index context, trend strength and liquidity/spread filters
 
-## Stage 5 — Scanner and ranking
-- [ ] Eligible liquid NSE universe and exclusions
-- [ ] Confirm signals preferably after 9:30 AM
-- [x] Add initial deterministic BUY and SELL confirmation rules
-- [x] Add deterministic 100-point ranking foundation
-- [x] Return up to 3 per side; never fill slots artificially
+## Stage 5 — Market scanner and ranking
+- [x] Deterministic bullish and bearish confirmation rules
+- [x] Configurable 100-point deterministic score foundation
+- [x] Return up to 3 BUY and 3 SELL candidates; never force signals
+- [x] Prefer signals after 09:30 IST and reject stale candles
+- [x] Initial entry, stop, targets, quantity, capital, estimated loss and reward/risk plan
+- [ ] Complete liquid NIFTY 50/Next 50/100/200/500 universe eligibility and exclusions
+- [ ] Complete liquidity, spread, market/sector trend and opening-range confirmation
 
-## Stage 6 — Risk and trade plans
-- [x] Initial risk-based quantity and capital validation (needs full daily-loss accounting and broker reconciliation)
-- [x] Initial entry, stop, targets, reward/risk and estimated charges
-- [x] Initial Angel One NSE intraday charge schedule and configurable slippage estimate (must reconcile with contract note)
-- [x] Add per-trade capital/risk checks, daily realized-loss allowance and one-open-position guard (live position reconciliation remains pending)
+## Stage 6 — Risk and charges
+- [x] Capital cap ₹5,000 initial / ₹10,000 maximum
+- [x] ₹25–₹50 risk per trade, one open position and ₹100 realized daily loss allowance
+- [x] Initial Angel One NSE intraday brokerage, STT, exchange, IPFT, SEBI, stamp duty, GST and slippage estimate
+- [ ] Reconcile estimated fees with actual broker contract notes and actual fills
+- [ ] Include unrealized P&L in live daily-loss protection and broker RMS reconciliation
 
-## Stage 7 — Dashboard and manual trading
-- [x] Initial scanner results and detailed trade-plan view
-- [x] Add TradingView Lightweight Charts candlestick workspace with EMA/VWAP overlays and RSI/MACD/ATR summary
-- [x] Add guarded manual LIVE limit-order adapter and order-book reconciliation endpoint (locked until static IP, protective exits, position reconciliation and compliance checks)
+## Stage 7 — Charts, orders and journal
+- [x] TradingView Lightweight Charts candlestick chart
+- [x] EMA 9/20/50 and VWAP overlays; RSI/MACD/ATR summary
+- [x] Paper order form with risk validation and idempotency
+- [x] Paper position stop/target monitoring on incoming WebSocket ticks
+- [x] Paper journal and order history
+- [x] Guarded manual LIVE limit-order API and broker order-book reconciliation endpoint
+- [ ] Verify partial fills, cancellations, rejected orders and broker/local position reconciliation
+- [ ] Implement and test protective stop-loss order placement, target exits and emergency kill switch
+- [ ] Complete personal login/session and CSRF protection before any public backend deployment
+- [ ] Enable live manual orders only after all safety gates and broker compliance are independently verified
 
 ## Stage 8 — Backtesting and paper trading
-- [x] Add initial historical replay/backtest engine with estimated charges and slippage
-- [x] Use next-candle-open entries, conservative stop-first fills, daily loss stop and end-of-day square-off in initial backtest (full survivorship-bias and robustness validation pending)
-- [x] Add initial paper order, one-position guard and journal close workflow
+- [x] Stored-candle backtest endpoint and dashboard controls
+- [x] Next-candle-open entry, conservative stop-first fills, charges/slippage, daily loss stop and EOD square-off
+- [x] Paper order workflow, stop/target monitoring and journal close workflow
+- [ ] Validate strategy across multiple market regimes and out-of-sample periods
+- [ ] Add survivorship-bias controls, detailed slippage calibration and trade analytics
+- [ ] Add paper partial fills, reconnect recovery and end-of-day reconciliation
 
-## Stage 9 — Controlled auto trading (last)
-- [ ] Verify current Angel One, NSE and SEBI requirements
-- [ ] Confirm broker permissions, static IP and order tagging requirements where applicable
-- [ ] Emergency kill switch and daily loss protection
-- [ ] End-of-day square-off and reconciliation
-- [ ] Explicit user activation required; default remains OFF
+## Stage 9 — Controlled auto trading
+- [x] Auto Trading defaults to OFF
+- [x] Live order path requires manual-live permission, static-IP verification, execution-control verification, personal-auth verification and broker credentials
+- [ ] Keep auto trading OFF until manual trading, paper trading, backtesting, broker reconciliation and all Angel One/NSE/SEBI compliance checks pass
+- [ ] Implement controlled auto trading only after explicit user approval
 
-Live trading must not be enabled until all preceding gates pass.
+**Current status:** development foundation and paper-trading/backtesting workflows are in progress. This is not yet a production-ready live trading system. No live broker order or live account connection has been verified.
