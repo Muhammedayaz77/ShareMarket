@@ -42,6 +42,20 @@ python -m uvicorn backend.app.main:app --reload
 
 Open http://127.0.0.1:8000 and http://127.0.0.1:8000/docs.
 
+## Historical test data (no Angel One login required)
+
+Install dependencies and start the backend environment first. Then run:
+
+```powershell
+python scripts/seed_historical_data.py --period 30d --interval 5m
+```
+
+Default symbols: RELIANCE, HDFCBANK, ICICIBANK, SBIN, TCS, INFY, ITC, LT, AXISBANK and BHARTIARTL. Yahoo Finance intraday history is limited by the upstream provider; the 5-minute interval generally supports recent history only. You can choose a smaller set with `--symbols SBIN,RELIANCE` or use daily candles with `--interval 1d --period 1y`.
+
+The script writes directly to the configured database, creates clearly marked `YF:` instrument tokens, and stores candles with provider `YAHOO_FINANCE`. It is repeatable/upsert-based. These are historical/test candles, not an official NSE feed, not guaranteed complete, and never eligible for live scanner signals. Do not use them for live trading decisions.
+
+Verify stored data at `GET /api/v1/market/data/status`, then select a stock and use Load chart. The chart reads from the database; indicator calculations are generated from those stored candles. `GET /api/v1/market/candles/indicators` returns provider labels.
+
 ## Database
 
 Local SQLite:
