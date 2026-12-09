@@ -165,3 +165,24 @@ class AngelOneService:
 
 
 angel_one_service = AngelOneService()
+
+
+    def place_order(self, order_params: dict[str, Any]) -> dict[str, Any]:
+        response = self._require_client().placeOrder(order_params)
+        if isinstance(response, dict):
+            if not response.get("status"):
+                raise RuntimeError(response.get("message", "Angel One rejected the order request."))
+            data = response.get("data") or {}
+            order_id = data.get("orderid") or data.get("order_id")
+            if not order_id:
+                raise RuntimeError("Angel One response did not include an order ID.")
+            return {"order_id": str(order_id), "response": response}
+        if isinstance(response, str) and response.strip():
+            return {"order_id": response.strip(), "response": {"raw": response}}
+        raise RuntimeError("Angel One did not confirm an order ID.")
+
+    def order_book(self) -> dict[str, Any]:
+        response = self._require_client().orderBook()
+        if not isinstance(response, dict) or not response.get("status"):
+            raise RuntimeError("Angel One order-book verification failed.")
+        return response
