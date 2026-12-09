@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -104,7 +104,7 @@ def historical_candles(request: CandleRequest, db: Session = Depends(get_db)) ->
         for row in raw_rows:
             if not isinstance(row, (list, tuple)) or len(row) < 6:
                 continue
-            candle_time = datetime.fromisoformat(str(row[0]).replace("Z", "+00:00"))
+            candle_time = datetime.fromisoformat(str(row[0]).replace("Z", "+00:00")).astimezone(timezone.utc).replace(tzinfo=None)
             normalized.append({
                 "exchange": request.exchange, "symbol_token": request.symboltoken,
                 "interval": request.interval, "candle_time": candle_time,
