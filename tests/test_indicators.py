@@ -177,3 +177,26 @@ def test_paper_position_close_creates_net_pnl_journal():
         assert closed["status"] == "CLOSED"
         assert journal.net_pnl == Decimal("2") - journal.charges
         assert journal.charges > 0
+
+
+def test_paper_position_auto_closes_when_stop_is_hit():
+    from datetime import datetime, timezone
+    from decimal import Decimal
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+    from sqlalchemy.pool import StaticPool
+    from backend.app.db.session import Base
+    from backend.app.models.entities import Position, TradeJournal
+    from backend.app.services.paper_trading import open_paper_position, monitor_paper_position
+    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    Base.metadata.create_all(engine)
+    Session = sessionmaker(bind=engine)
+    with Session() as db:
+        open_paper_position(db, symbol="TEST", token="999", side="BUY", quantity=1,
+            price=Decimal("100"), stop_loss=Decimal("99"), target=Decimal("102"),
+            idempotency_key="paper-stop-test")
+        result = monitor_paper_position(db, "999", Decimal("98.50"), datetime.now(timezone.utc))
+        assert result is not None
+        assert result["exit_reason"] == "STOP_LOSS"
+        assert db.query(Position).one().status == "CLOSED"
+        assert db.query(TradeJournal).one().notes == "STOP_LOSS"
