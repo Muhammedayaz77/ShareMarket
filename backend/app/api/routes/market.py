@@ -5,7 +5,7 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from backend.app.db.session import get_db
@@ -74,11 +74,31 @@ def get_candles(exchange: str, token: str, interval: str, start: datetime, end: 
     if start >= end:
         raise HTTPException(status_code=422, detail="start must be earlier than end.")
     rows = MarketDataRepository(db).candles(exchange, token, interval, start, end)
-    return {"count": len(rows), "items": [{
+    providers = sorted({row.provider for row in rows})
+    return {"count": len(rows), "providers": providers,
+            "data_type": "HISTORICAL_OR_LIVE_SOURCE_LABELLED", "items": [{
         "time": int(row.candle_time.replace(tzinfo=timezone.utc).timestamp()) if row.candle_time.tzinfo is None else int(row.candle_time.timestamp()),
         "open": float(row.open), "high": float(row.high), "low": float(row.low),
-        "close": float(row.close), "volume": row.volume,
+        "close": float(row.close), "volume": row.volume, "provider": row.provider,
     } for row in rows]}
+
+
+@router.get("/data/status")
+def market_data_status(db: Session = Depends(get_db)) -> dict:
+    rows = db.execute(select(
+        Candle.provider, Candle.interval, func.count(Candle.id),
+        func.min(Candle.candle_time), func.max(Candle.candle_time),
+    ).group_by(Candle.provider, Candle.interval).order_by(Candle.provider, Candle.interval)).all()
+    instruments = db.scalar(select(func.count(Instrument.id)).where(Instrument.is_active.is_(True))) or 0
+    return {
+        "active_instruments": instruments,
+        "datasets": [{
+            "provider": provider, "interval": interval, "candle_count": count,
+            "first_timestamp": first.isoformat() if first else None,
+            "last_timestamp": last.isoformat() if last else None,
+            "data_type": "HISTORICAL_TEST_DATA" if provider == "YAHOO_FINANCE" else "BROKER_OR_OTHER_SOURCE",
+        } for provider, interval, count, first, last in rows],
+    }
 
 
 @router.post("/scan")
@@ -96,6 +116,7 @@ def scan_saved_market_data(db: Session = Depends(get_db)) -> dict:
     rows = db.scalars(select(Candle).where(
         Candle.exchange == "NSE",
         Candle.interval == "FIVE_MINUTE",
+        Candle.provider.in_(["ANGEL_ONE_HISTORICAL", "ANGEL_ONE_WEBSOCKET"]),
         Candle.candle_time >= start,
     ).order_by(Candle.symbol_token, Candle.candle_time)).all()
 
@@ -210,7 +231,9 @@ def get_candles_with_indicators(exchange: str, token: str, interval: str,
             "macd_signal": None if pd.isna(row["macd_signal"]) else float(row["macd_signal"]),
             "atr_14": None if pd.isna(row["atr_14"]) else float(row["atr_14"]),
         })
-    return {"count": len(items), "items": items, "provider": "Stored source-labeled candles"}
+    providers = sorted({row.provider for row in rows})
+    return {"count": len(items), "items": items, "providers": providers,
+            "data_type": "HISTORICAL_TEST_DATA" if providers and set(providers) == {"YAHOO_FINANCE"} else "SOURCE_LABELLED_MARKET_DATA"}
 
 
 
