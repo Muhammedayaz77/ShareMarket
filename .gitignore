@@ -35,4 +35,6 @@ logs/
 .idea/
 .DS_Store
 Thumbs.db
-\n# Alembic / migration cache\n.migration_cache/\n
+
+# Alembic / migration cache
+.migration_cache/
