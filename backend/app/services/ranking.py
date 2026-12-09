@@ -38,8 +38,8 @@ def score_candidate(row: dict) -> RankedSignal | None:
     score = 40
     reasons = ["EMA 9/20/50 aligned", "Price confirmed relative to VWAP", "RSI confirms directional momentum", "MACD confirms momentum", "Volume at least 1.2x its 20-candle average"]
     # Additional points make the 100-point model transparent and deterministic.
-    score += 15 if (values["rsi_14"] >= 58 if bullish else values["rsi_14"] <= 42) else 8
-    score += 15 if values["volume_ratio"] >= 1.8 else 8
+    score += 20 if (values["rsi_14"] >= 58 if bullish else values["rsi_14"] <= 42) else 10
+    score += 20 if values["volume_ratio"] >= 1.8 else 10
     score += 10 if abs(values["macd"] - values["macd_signal"]) / values["close"] >= 0.0005 else 5
     score += 10 if abs(values["close"] - values["vwap"]) / values["close"] >= 0.001 else 5
     risks = ["Signal is invalid if the market-data feed is stale.", "Spread, liquidity and event risk must pass before a trade plan is approved."]
