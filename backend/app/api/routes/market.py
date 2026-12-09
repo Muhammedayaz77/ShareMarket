@@ -74,7 +74,7 @@ def get_candles(exchange: str, token: str, interval: str, start: datetime, end: 
     return {"count": len(rows), "items": [{
         "time": int(row.candle_time.replace(tzinfo=timezone.utc).timestamp()) if row.candle_time.tzinfo is None else int(row.candle_time.timestamp()),
         "open": float(row.open), "high": float(row.high), "low": float(row.low),
-        "close": float(row.close), "volume": row.volume, "provider": row.provider,
+        "close": float(row.close), "volume": row.volume,
     } for row in rows]}
 
 
