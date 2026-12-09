@@ -15,6 +15,8 @@ function applyTheme(theme) {
     themeToggle.title = isDark ? "Switch to light mode" : "Switch to dark mode";
   }
   if (themeMeta) themeMeta.setAttribute("content", isDark ? "#0b1220" : "#F3F8F4");
+  const themeModeLabel = document.querySelector("#settings-theme-mode");
+  if (themeModeLabel) themeModeLabel.textContent = isDark ? "Dark" : "Light";
 }
 
 applyTheme(initialTheme);
