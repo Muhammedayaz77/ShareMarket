@@ -19,7 +19,8 @@ Implemented foundations:
 - SmartWebSocketV2 tick aggregation into 1-minute and 5-minute candles.
 - Deterministic RSI 14, EMA 9/20/50, session VWAP, MACD, ATR 14 and relative-volume calculations.
 - Initial BUY/SELL confirmation rules, 100-point score foundation, up to 3 candidates per side and risk-based trade plans.
-- TradingView Lightweight Charts with EMA/VWAP overlays, volume histogram and candlestick pattern markers.\n- Angel One FULL market-depth snapshot endpoint for manual depth inspection (not yet a scanner liquidity filter).
+- TradingView Lightweight Charts with EMA/VWAP overlays, volume histogram and candlestick pattern markers.
+- Angel One FULL market-depth snapshot endpoint for manual depth inspection (not yet a scanner liquidity filter).
 - Risk plan, configurable charge assumptions, paper order, persisted stop/target levels with tick-driven simulated exits, journal and stored-candle backtest.
 - Guarded manual live-order adapter and order-book reconciliation route. Live order path remains locked.
 
