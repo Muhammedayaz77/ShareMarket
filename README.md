@@ -4,11 +4,12 @@
 
 ## Current development stage: foundation
 
-- HTG-branded responsive ShareMarket dashboard.
+- HTG-branded responsive ShareMarket dashboard with Medical Green theme, Light/Dark mode, responsive mobile navigation and a settings section.
+- Read-only `/api/v1/system/settings` endpoint exposes safe capital/risk defaults without exposing broker credentials.
 - FastAPI health and system-status endpoints.
 - Initial Angel One SmartAPI adapter for TOTP login, profile verification, quotes, historical candles and WebSocket V2 tick streaming.
 - Auto trading is OFF. Live order placement is not implemented.
-- No market scanner, technical indicator engine, ranking engine, database persistence or trading execution is available yet.
+- Market scanner, technical indicator engine, ranking engine, database persistence, trade journal and trading execution are not yet implemented. Settings currently display backend defaults read-only; they are not editable or database-persisted.
 
 ## Technology
 
