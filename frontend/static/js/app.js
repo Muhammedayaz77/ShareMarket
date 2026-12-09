@@ -1,4 +1,5 @@
-import { initializePriceChart } from "./services/chart.js";\n
+import { initializePriceChart } from "./services/chart.js";
+
 /* Persist the user's Medical Green light/dark theme preference. */
 const themeToggle = document.querySelector("#theme-toggle");
 const themeMeta = document.querySelector('meta[name="theme-color"]');
@@ -232,7 +233,9 @@ async function loadApplicationSettings() {
 loadApplicationSettings();
 
 
-const chart = initializePriceChart(document.getElementById("price-chart"));\nconst chartSymbolSelect = document.getElementById("chart-symbol");\nconst loadChartButton = document.getElementById("load-chart");
+const chart = initializePriceChart(document.getElementById("price-chart"));
+const chartSymbolSelect = document.getElementById("chart-symbol");
+const loadChartButton = document.getElementById("load-chart");
 const chartEmptyState = document.getElementById("chart-empty-state");
 const syncInstrumentsButton = document.getElementById("sync-instruments");
 syncInstrumentsButton?.addEventListener("click", async () => {
