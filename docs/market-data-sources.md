@@ -35,3 +35,11 @@ References:
 - https://smartapi.angelone.in/docs/RateLimit
 - https://smartapi.angelone.in/docs/MarketData
 - https://smartapi.angelone.in/smartapi/forum/topic/5748/historical-getcandledata-http403-ab1021-at-approximately30-second-pacing-request-enforcing-quota-clarification/2
+
+
+## Static IP scope
+
+Angel One's current SmartAPI compliance page says registered static IP is required for API order execution. It does not state that historical candle retrieval or market-data access requires the registered static IP. Therefore ShareMarket can continue implementing and testing login/market-data access without purchasing a static IP; live order submission remains blocked until a registered static IP and all other execution gates are verified.
+
+Official reference:
+- https://smartapi.angelone.in/exchange-regulations
