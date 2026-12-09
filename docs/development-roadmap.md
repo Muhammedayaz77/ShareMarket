@@ -25,7 +25,8 @@ This roadmap reports implemented code separately from items that still require b
 - [ ] Verify static IP, API app permissions, order tagging and current broker requirements
 - [ ] Add robust WebSocket reconnect, heartbeat, stale-feed shutdown and API rate-limit recovery
 - [ ] Add automated history backfill for a selected liquid NSE universe with cache and broker quotas
-- [x] Angel One FULL market-depth snapshot endpoint (manual inspection only)\n- [ ] Validate bid/ask spread, market depth and liquidity metrics as scanner eligibility filters
+- [x] Angel One FULL market-depth snapshot endpoint (manual inspection only)
+- [ ] Validate bid/ask spread, market depth and liquidity metrics as scanner eligibility filters
 
 ## Stage 4 — Technical analysis
 - [x] RSI 14, EMA 9/20/50, session VWAP, MACD and ATR 14
@@ -54,7 +55,8 @@ This roadmap reports implemented code separately from items that still require b
 - [x] TradingView Lightweight Charts candlestick chart
 - [x] EMA 9/20/50 and VWAP overlays; RSI/MACD/ATR summary
 - [x] Paper order form with risk validation and idempotency
-- [x] Paper position stop/target monitoring on incoming WebSocket ticks\n- [x] Persist paper-order stop-loss and target levels so tick monitoring can execute the simulated exit
+- [x] Paper position stop/target monitoring on incoming WebSocket ticks
+- [x] Persist paper-order stop-loss and target levels so tick monitoring can execute the simulated exit
 - [x] Paper journal and order history
 - [x] Guarded manual LIVE limit-order API and broker order-book reconciliation endpoint
 - [ ] Verify partial fills, cancellations, rejected orders and broker/local position reconciliation
