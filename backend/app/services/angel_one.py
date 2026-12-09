@@ -163,10 +163,7 @@ class AngelOneService:
             raise RuntimeError("Angel One historical candle request failed.")
         return response
 
-
-angel_one_service = AngelOneService()
-
-
+    
     def place_order(self, order_params: dict[str, Any]) -> dict[str, Any]:
         response = self._require_client().placeOrder(order_params)
         if isinstance(response, dict):
@@ -186,3 +183,6 @@ angel_one_service = AngelOneService()
         if not isinstance(response, dict) or not response.get("status"):
             raise RuntimeError("Angel One order-book verification failed.")
         return response
+
+
+angel_one_service = AngelOneService()
