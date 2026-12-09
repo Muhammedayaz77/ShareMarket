@@ -204,3 +204,26 @@ def orders(db: Session = Depends(get_db)) -> dict:
         "id": x.id, "symbol": x.symbol, "side": x.side, "quantity": x.quantity,
         "status": x.status, "mode": x.mode, "created_at": x.created_at.isoformat(),
     } for x in rows]}
+
+
+@router.post("/orders/reconcile")
+def reconcile_live_orders(db: Session = Depends(get_db)) -> dict:
+    try:
+        response = angel_one_service.order_book()
+        broker_orders = response.get("data") or []
+        updated = 0
+        for broker_order in broker_orders:
+            broker_id = str(broker_order.get("orderid") or "")
+            if not broker_id:
+                continue
+            local = db.scalar(select(Order).where(Order.broker_order_id == broker_id))
+            if local is None:
+                continue
+            local.status = str(broker_order.get("orderstatus") or broker_order.get("status") or local.status).upper()
+            local.response_payload = broker_order
+            updated += 1
+        db.commit()
+        return {"broker_orders_received": len(broker_orders), "local_orders_updated": updated}
+    except Exception as exc:
+        db.rollback()
+        raise HTTPException(status_code=502, detail=f"Order-book reconciliation failed: {exc}") from exc
