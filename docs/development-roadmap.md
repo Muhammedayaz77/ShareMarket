@@ -19,7 +19,7 @@
 - [x] Add Angel One NSE equity instrument-master synchronization endpoint
 - [x] Persist Angel One historical candles with source provenance
 - [ ] Validate live quotes and WebSocket lifecycle end-to-end
-- [ ] Add freshness, reconnect, rate-limit, and data-quality handling
+- [ ] Add live tick-to-candle aggregation, reconnect, rate-limit, spread and feed-quality handling
 
 ## Stage 4 — Technical analysis
 - [x] Implement deterministic RSI 14; EMA 9/20/50; VWAP; MACD; ATR
@@ -36,15 +36,15 @@
 - [ ] Return up to 3 per side; never fill slots artificially
 
 ## Stage 6 — Risk and trade plans
-- [ ] Risk-based quantity and capital validation
-- [ ] Entry, stop, targets, reward/risk and estimated charges
-- [ ] Brokerage, STT, GST, exchange, stamp duty, SEBI fees and slippage
+- [x] Initial risk-based quantity and capital validation (needs full daily-loss accounting and broker reconciliation)
+- [x] Initial entry, stop, targets, reward/risk and estimated charges
+- [x] Initial Angel One NSE intraday charge schedule and configurable slippage estimate (must reconcile with contract note)
 - [ ] Daily loss and one-position enforcement
 
 ## Stage 7 — Dashboard and manual trading
-- [ ] Scanner results and detailed trade-plan view
+- [x] Initial scanner results and detailed trade-plan view
 - [x] Add TradingView Lightweight Charts candlestick workspace
-- [ ] Manual order workflow with order-status reconciliation
+- [ ] Manual LIVE order workflow with order-status reconciliation (blocked until static-IP and broker compliance checks)
 
 ## Stage 8 — Backtesting and paper trading
 - [x] Add initial historical replay/backtest engine with estimated charges and slippage
