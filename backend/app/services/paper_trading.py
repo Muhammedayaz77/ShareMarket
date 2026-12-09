@@ -1,12 +1,13 @@
 from datetime import datetime, timezone
 from decimal import Decimal
 from sqlalchemy import select
+from backend.app.models.entities import Order
 from sqlalchemy.orm import Session
 from backend.app.models.entities import Order, Position, TradeJournal
 from backend.app.services.charges import estimate_intraday_equity_charges
 
 def open_paper_position(db: Session, *, symbol: str, token: str, side: str, quantity: int,
-                        price: Decimal, idempotency_key: str) -> dict:
+                        price: Decimal, idempotency_key: str, stop_loss: Decimal | None = None, target: Decimal | None = None) -> dict:
     side = side.upper()
     if side not in {"BUY", "SELL"} or quantity <= 0 or price <= 0:
         raise ValueError("Invalid paper order parameters.")
@@ -19,7 +20,7 @@ def open_paper_position(db: Session, *, symbol: str, token: str, side: str, quan
     order = Order(symbol=symbol, symbol_token=token, side=side, quantity=quantity,
                   order_type="MARKET_SIMULATED", product_type="INTRADAY", status="FILLED",
                   mode="PAPER", idempotency_key=idempotency_key,
-                  request_payload={"price": str(price)}, response_payload={"simulated": True})
+                  request_payload={"price": str(price), "stop_loss": str(stop_loss) if stop_loss else None, "target": str(target) if target else None}, response_payload={"simulated": True})
     position = Position(symbol=symbol, symbol_token=token, side=side, quantity=quantity,
                         average_price=price, status="OPEN")
     db.add(order)
@@ -51,3 +52,27 @@ def close_paper_position(db: Session, position_id: int, exit_price: Decimal, not
     db.commit()
     db.refresh(journal)
     return {"journal_id": journal.id, "gross_pnl": str(gross), "charges": str(charges), "net_pnl": str(net), "status": "CLOSED"}
+
+
+def monitor_paper_position(db: Session, token: str, last_price: Decimal, market_time: datetime) -> dict | None:
+    position = db.scalar(select(Position).where(Position.status == "OPEN", Position.symbol_token == token))
+    if position is None:
+        return None
+    order = db.scalar(select(Order).where(
+        Order.mode == "PAPER", Order.symbol_token == token
+    ).order_by(Order.created_at.desc()))
+    if order is None:
+        return None
+    stop = Decimal(order.request_payload["stop_loss"]) if order.request_payload.get("stop_loss") else None
+    target = Decimal(order.request_payload["target"]) if order.request_payload.get("target") else None
+    is_long = position.side == "BUY"
+    reason = None
+    if market_time.astimezone().hour >= 15 and market_time.astimezone().minute >= 30:
+        reason = "END_OF_DAY"
+    elif stop is not None and ((is_long and last_price <= stop) or (not is_long and last_price >= stop)):
+        reason = "STOP_LOSS"
+    elif target is not None and ((is_long and last_price >= target) or (not is_long and last_price <= target)):
+        reason = "TARGET"
+    if reason is None:
+        return None
+    return {**close_paper_position(db, position.id, last_price, reason), "exit_reason": reason}
