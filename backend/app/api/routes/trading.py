@@ -24,7 +24,7 @@ class PaperOrderRequest(BaseModel):
     symbol_token: str = Field(min_length=1, max_length=32)
     side: str
     quantity: int = Field(gt=0)
-    reference_price: Decimal = Field(gt=0)
+    reference_price: Decimal = Field(gt=0)\n    stop_loss: Decimal = Field(gt=0)\n    target: Decimal = Field(gt=0)\n    requested_risk: Decimal = Field(gt=0)
     idempotency_key: str | None = None
 
 class ClosePositionRequest(BaseModel):
