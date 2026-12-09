@@ -247,6 +247,9 @@ syncInstrumentsButton?.addEventListener("click", async () => {
     const response = await fetch("/api/v1/market/instruments/sync", { method: "POST" });
     const result = await response.json();
     if (!response.ok) throw new Error(result.detail || "Instrument master sync failed");
+    await loadChartInstruments();
+    await loadPaperSymbols();
+    await loadBacktestSymbols();
     window.alert(`Angel One instrument master sync completed. NSE equity instruments updated: ${result.nse_equities_upserted}. Data timestamp: ${result.as_of}`);
   } catch (error) {
     window.alert(error.message || "Instrument sync failed. Confirm backend and internet access.");
@@ -357,7 +360,11 @@ async function refreshJournal() {
     const response = await fetch("/api/v1/trading/journal");
     const data = await response.json();
     journalList.replaceChildren();
-    if (!data.items?.length) { journalList.textContent = "No closed paper trades yet."; return; }\n    const today = new Date().toLocaleDateString("en-CA", {timeZone:"Asia/Kolkata"});\n    const todayPnl = data.items.filter((trade) => trade.exit_time && new Date(trade.exit_time).toLocaleDateString("en-CA", {timeZone:"Asia/Kolkata"}) === today).reduce((sum, trade) => sum + Number(trade.net_pnl || 0), 0);\n    const pnlNode = document.getElementById("day-pnl-value");\n    if (pnlNode) pnlNode.textContent = (todayPnl >= 0 ? "+" : "−") + "₹" + Math.abs(todayPnl).toFixed(2);
+    if (!data.items?.length) { journalList.textContent = "No closed paper trades yet."; return; }
+    const today = new Date().toLocaleDateString("en-CA", {timeZone:"Asia/Kolkata"});
+    const todayPnl = data.items.filter((trade) => trade.exit_time && new Date(trade.exit_time).toLocaleDateString("en-CA", {timeZone:"Asia/Kolkata"}) === today).reduce((sum, trade) => sum + Number(trade.net_pnl || 0), 0);
+    const pnlNode = document.getElementById("day-pnl-value");
+    if (pnlNode) pnlNode.textContent = (todayPnl >= 0 ? "+" : "−") + "₹" + Math.abs(todayPnl).toFixed(2);
     data.items.forEach((trade) => {
       const item = document.createElement("div");
       item.className = "record-item";
