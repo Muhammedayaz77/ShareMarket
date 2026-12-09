@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b1220">
+  <meta name="theme-color" content="#F3F8F4">
   <meta name="description" content="ShareMarket personal NSE intraday trading dashboard by Hind Tech Group.">
   <title>ShareMarket Trading Terminal | HTG</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -14,7 +14,7 @@
 <body>
   <div class="app-layout">
     <aside class="sidebar">
-      <a class="brand" href="/" aria-label="ShareMarket dashboard">
+      <a class="brand" href="./" aria-label="ShareMarket dashboard">
         <span class="brand-mark">HTG</span>
         <span class="brand-copy"><strong>SHAREMARKET</strong><small>BY HIND TECH GROUP</small></span>
       </a>
@@ -44,6 +44,7 @@
         <div class="topbar-actions">
           <span class="market-pill"><i></i> MARKET DATA NOT CONNECTED</span>
           <span class="paper-pill">PAPER MODE</span>
+          <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch to dark mode" aria-pressed="false" title="Switch theme">🌙</button>
           <button id="connect-broker" class="connect-button" type="button">Connect Angel One <b>↗</b></button>
         </div>
       </header>
