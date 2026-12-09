@@ -98,8 +98,21 @@
       </section>
 
       <section class="content-grid bottom-grid">
-        <article class="panel compact-panel" id="positions"><div class="panel-heading"><div><p class="eyebrow">TRADE MANAGEMENT</p><h3>Positions & Orders</h3></div><span class="coming-tag">NOT CONNECTED</span></div><p class="compact-empty">No broker positions or orders available.</p></article>
-        <article class="panel compact-panel" id="journal"><div class="panel-heading"><div><p class="eyebrow">PERFORMANCE TRACKING</p><h3>Trade Journal</h3></div><span class="coming-tag">IN DEVELOPMENT</span></div><p class="compact-empty">Trade history will be recorded after journal storage is implemented.</p></article>
+        <article class="panel compact-panel" id="positions">
+          <div class="panel-heading"><div><p class="eyebrow">TRADE MANAGEMENT</p><h3>Positions & Orders</h3><p>Paper execution is available for testing; live broker orders remain locked.</p></div><span class="coming-tag">PAPER MODE</span></div>
+          <form id="paper-order-form" class="paper-order-form">
+            <label>Stock<select id="paper-symbol" required><option value="">Sync NSE instruments first</option></select></label>
+            <label>Side<select id="paper-side"><option value="BUY">BUY</option><option value="SELL">SELL</option></select></label>
+            <label>Reference price<input id="paper-price" type="number" min="0.05" step="0.05" required placeholder="Current / historical price"></label>
+            <label>Stop loss<input id="paper-stop" type="number" min="0.05" step="0.05" required></label>
+            <label>Target<input id="paper-target" type="number" min="0.05" step="0.05" required></label>
+            <label>Risk<select id="paper-risk"><option value="25">₹25</option><option value="50">₹50</option></select></label>
+            <button class="scan-button" type="submit">Validate & place PAPER trade</button>
+            <p id="paper-order-message" class="settings-help" role="status">Risk engine calculates quantity. No live order will be sent.</p>
+          </form>
+          <div id="positions-list" class="record-list"><p class="compact-empty">Loading positions…</p></div>
+        </article>
+        <article class="panel compact-panel" id="journal"><div class="panel-heading"><div><p class="eyebrow">PERFORMANCE TRACKING</p><h3>Trade Journal</h3><p>Closed paper trades and estimated charges</p></div><span class="coming-tag">PAPER JOURNAL</span></div><div id="journal-list" class="record-list"><p class="compact-empty">Loading trade journal…</p></div></article>
       </section>
 
 
