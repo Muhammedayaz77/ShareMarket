@@ -43,5 +43,8 @@ def system_settings() -> dict[str, object]:
         "max_simultaneous_positions": settings.max_simultaneous_positions,
         "trading_mode": settings.trading_mode,
         "auto_trading_enabled": settings.auto_trading_enabled,
-        "live_orders_enabled": settings.live_orders_enabled,\n        "manual_live_orders_enabled": settings.manual_live_orders_enabled,\n        "static_ip_verified": settings.angel_static_ip_verified,\n        "live_execution_controls_verified": settings.live_execution_controls_verified,
+        "live_orders_enabled": settings.live_orders_enabled,
+        "manual_live_orders_enabled": settings.manual_live_orders_enabled,
+        "static_ip_verified": settings.angel_static_ip_verified,
+        "live_execution_controls_verified": settings.live_execution_controls_verified,
     }
