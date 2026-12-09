@@ -1,4 +1,4 @@
-
+import { initializePriceChart } from "./services/chart.js";\n
 /* Persist the user's Medical Green light/dark theme preference. */
 const themeToggle = document.querySelector("#theme-toggle");
 const themeMeta = document.querySelector('meta[name="theme-color"]');
@@ -188,3 +188,23 @@ async function loadApplicationSettings() {
   }
 }
 loadApplicationSettings();
+
+
+const chart = initializePriceChart(document.getElementById("price-chart"));
+const chartEmptyState = document.getElementById("chart-empty-state");
+const syncInstrumentsButton = document.getElementById("sync-instruments");
+syncInstrumentsButton?.addEventListener("click", async () => {
+  syncInstrumentsButton.disabled = true;
+  syncInstrumentsButton.textContent = "Syncing…";
+  try {
+    const response = await fetch("/api/v1/market/instruments/sync", { method: "POST" });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.detail || "Instrument master sync failed");
+    window.alert(`Angel One instrument master sync completed. NSE equity instruments updated: ${result.nse_equities_upserted}. Data timestamp: ${result.as_of}`);
+  } catch (error) {
+    window.alert(error.message || "Instrument sync failed. Confirm backend and internet access.");
+  } finally {
+    syncInstrumentsButton.disabled = false;
+    syncInstrumentsButton.textContent = "Sync NSE instruments";
+  }
+});
