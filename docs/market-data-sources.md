@@ -25,3 +25,13 @@ Official references:
 ## Data quality rules
 
 Persist provider, exchange timestamp, received timestamp and freshness status with each quote/candle. Stop live signals if feed freshness or instrument mapping cannot be verified. Never mix delayed NSE reference data with live Angel One values without labeling each source.
+
+
+## SmartAPI historical request pacing
+
+The current SmartAPI rate-limit page lists historical candle data limits. Recent user reports on the SmartAPI forum also describe stricter effective throttling during peak periods. ShareMarket therefore applies a conservative 30-second minimum gap between historical-candle API requests per running backend process. Do not remove this throttle without checking current official limits and actual broker responses.
+
+References:
+- https://smartapi.angelone.in/docs/RateLimit
+- https://smartapi.angelone.in/docs/MarketData
+- https://smartapi.angelone.in/smartapi/forum/topic/5748/historical-getcandledata-http403-ab1021-at-approximately30-second-pacing-request-enforcing-quota-clarification/2
