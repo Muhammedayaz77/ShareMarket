@@ -127,3 +127,53 @@ def test_schema_compiles_for_mysql_dialect():
     engine = create_mock_engine("mysql+pymysql://", lambda sql, *args, **kwargs: statements.append(str(sql.compile(dialect=engine.dialect))))
     Base.metadata.create_all(engine)
     assert any("market_candles" in statement for statement in statements)
+
+
+def test_ranker_confirms_both_bullish_and_bearish_setups():
+    buy = {"close":120,"ema_9":119,"ema_20":118,"ema_50":117,"vwap":118,
+           "rsi_14":62,"macd":1.2,"macd_signal":1.0,"volume_ratio":2.2,"atr_14":1.5}
+    sell = {"close":80,"ema_9":81,"ema_20":82,"ema_50":83,"vwap":82,
+            "rsi_14":38,"macd":-1.2,"macd_signal":-1.0,"volume_ratio":2.2,"atr_14":1.5}
+    assert score_candidate(buy).direction == "BUY"
+    assert score_candidate(sell).direction == "SELL"
+
+
+def test_scanner_caps_each_direction_at_three():
+    from backend.app.services.scanner import scan_candidates
+    buy = {"close":120,"ema_9":119,"ema_20":118,"ema_50":117,"vwap":118,
+           "rsi_14":62,"macd":1.2,"macd_signal":1.0,"volume_ratio":2.2,"atr_14":1.5}
+    candidates = [{"symbol": f"BUY{i}", "indicators": buy} for i in range(5)]
+    result = scan_candidates(candidates, limit_per_side=3)
+    assert len(result["buy"]) == 3
+    assert result["sell"] == []
+    assert result["forced_signals"] is False
+
+
+def test_vwap_resets_at_new_trading_session():
+    frame = sample_candles(40)
+    frame["timestamp"] = list(pd.date_range("2026-01-01 09:15", periods=20, freq="5min")) + list(pd.date_range("2026-01-02 09:15", periods=20, freq="5min"))
+    result = calculate_indicators(frame)
+    first_new_session = result.iloc[20]
+    expected = (first_new_session["high"] + first_new_session["low"] + first_new_session["close"]) / 3
+    assert first_new_session["vwap"] == pytest.approx(expected)
+
+
+def test_paper_position_close_creates_net_pnl_journal():
+    from decimal import Decimal
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+    from sqlalchemy.pool import StaticPool
+    from backend.app.db.session import Base
+    from backend.app.models.entities import TradeJournal
+    from backend.app.services.paper_trading import open_paper_position, close_paper_position
+    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    Base.metadata.create_all(engine)
+    Session = sessionmaker(bind=engine)
+    with Session() as db:
+        opened = open_paper_position(db, symbol="TEST", token="123", side="BUY", quantity=1,
+                                      price=Decimal("100"), idempotency_key="paper-close-test")
+        closed = close_paper_position(db, opened["position_id"], Decimal("102"), "unit test")
+        journal = db.query(TradeJournal).one()
+        assert closed["status"] == "CLOSED"
+        assert journal.net_pnl == Decimal("2") - journal.charges
+        assert journal.charges > 0
