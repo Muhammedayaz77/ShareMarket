@@ -136,3 +136,8 @@ html[data-theme="dark"] .settings-help { color:#8196AA; }
 .scanner-actions .secondary-connect { width:auto; white-space:nowrap; padding:9px 10px; }
 html[data-theme="dark"] .chart-empty-state { color:#8196AA; }
 @media(max-width:480px) { .scanner-actions { flex-direction:column; align-items:stretch; } .scanner-actions button { width:100%; } }
+
+.signal-buy { color:#218451; font-weight:700; }
+.signal-sell { color:#C94F58; font-weight:700; }
+html[data-theme="dark"] .signal-buy { color:#76D9B9; }
+html[data-theme="dark"] .signal-sell { color:#F18A91; }
