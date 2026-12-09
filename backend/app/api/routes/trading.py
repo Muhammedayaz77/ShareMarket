@@ -5,13 +5,13 @@ from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
-from datetime import timedelta
+from datetime import timedelta, time
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.app.core.config import get_settings
 from backend.app.db.session import get_db
-from backend.app.models.entities import Order, Position, TradeJournal
+from backend.app.models.entities import Instrument, Order, Position, TradeJournal
 from backend.app.services.paper_trading import close_paper_position, open_paper_position
 from backend.app.services.risk import build_trade_plan, remaining_daily_loss
 from backend.app.services.angel_one import angel_one_service
@@ -153,14 +153,31 @@ def journal(db: Session = Depends(get_db)) -> dict:
 def place_manual_live_order(request: LiveOrderRequest, db: Session = Depends(get_db)) -> dict:
     settings = get_settings()
     if not settings.live_orders_enabled:
-        raise HTTPException(status_code=403, detail="Manual live orders are locked. Verify static-IP registration and broker permissions, then explicitly enable the server-side safety flags.")
+        raise HTTPException(status_code=403, detail="Manual live orders are locked. Verify static-IP registration, broker permissions and execution controls, then explicitly enable all server-side safety flags.")
     if settings.auto_trading_enabled:
         raise HTTPException(status_code=403, detail="Manual order endpoint is unavailable while auto trading is enabled.")
+
+    now_ist = datetime.now(ZoneInfo("Asia/Kolkata"))
+    if now_ist.time() < time(9, 15) or now_ist.time() > time(15, 30):
+        raise HTTPException(status_code=422, detail="Live intraday orders are accepted only during NSE market hours (09:15–15:30 IST).")
     quote_time = request.quote_timestamp
     if quote_time.tzinfo is None:
         quote_time = quote_time.replace(tzinfo=timezone.utc)
-    if (datetime.now(timezone.utc) - quote_time.astimezone(timezone.utc)).total_seconds() > 60:
-        raise HTTPException(status_code=422, detail="Quote is stale. Refresh live market data before placing an order.")
+    quote_age = (datetime.now(timezone.utc) - quote_time.astimezone(timezone.utc)).total_seconds()
+    if quote_age > 60 or quote_age < -5:
+        raise HTTPException(status_code=422, detail="Quote is stale or future-dated. Refresh live market data before placing an order.")
+
+    instrument = db.scalar(select(Instrument).where(
+        Instrument.exchange == "NSE", Instrument.symbol_token == request.symbol_token,
+        Instrument.symbol == request.symbol, Instrument.is_active.is_(True),
+    ))
+    if instrument is None:
+        raise HTTPException(status_code=422, detail="Instrument symbol/token mapping is not verified in the Angel One instrument master.")
+    if instrument.tick_size:
+        tick = Decimal(instrument.tick_size)
+        if (request.limit_price / tick) % 1 != 0:
+            raise HTTPException(status_code=422, detail=f"Limit price must align to the instrument tick size of ₹{tick}.")
+
     existing = db.scalar(select(Order).where(Order.idempotency_key == request.idempotency_key))
     if existing:
         return {"order_id": existing.broker_order_id, "status": existing.status, "duplicate": True}
@@ -181,20 +198,26 @@ def place_manual_live_order(request: LiveOrderRequest, db: Session = Depends(get
         "duration": "DAY", "price": str(request.limit_price), "quantity": str(request.quantity),
         "squareoff": "0", "stoploss": "0", "ordertag": "HTGSHAREMARKET",
     }
+    order = Order(symbol=request.symbol, symbol_token=request.symbol_token,
+        side=request.side.upper(), quantity=request.quantity, order_type="LIMIT",
+        product_type="INTRADAY", status="SUBMITTING", mode="LIVE",
+        idempotency_key=request.idempotency_key, request_payload=params, response_payload={})
+    db.add(order)
+    db.commit()
+    db.refresh(order)
     try:
         placed = angel_one_service.place_order(params)
-        order = Order(symbol=request.symbol, symbol_token=request.symbol_token,
-            side=request.side.upper(), quantity=request.quantity, order_type="LIMIT",
-            product_type="INTRADAY", status="SUBMITTED", mode="LIVE",
-            idempotency_key=request.idempotency_key, request_payload=params,
-            response_payload=placed["response"], broker_order_id=placed["order_id"])
-        db.add(order)
+        order.broker_order_id = placed["order_id"]
+        order.status = "SUBMITTED"
+        order.response_payload = placed["response"]
         db.commit()
         return {"order_id": placed["order_id"], "status": "SUBMITTED", "verified": False,
-                "message": "Broker accepted the request; reconcile order book before assuming fill."}
+                "message": "Broker accepted the request; reconcile order book and position before assuming fill."}
     except Exception as exc:
-        db.rollback()
-        raise HTTPException(status_code=502, detail=f"Angel One order submission failed: {exc}") from exc
+        order.status = "UNKNOWN"
+        order.response_payload = {"error": str(exc), "reconciliation_required": True}
+        db.commit()
+        raise HTTPException(status_code=502, detail="Broker response is uncertain. Order was not retried automatically; reconcile the Angel One order book before taking further action.") from exc
 
 
 @router.get("/orders")
