@@ -94,3 +94,12 @@ def test_paper_trade_prevents_duplicate_idempotency_key():
         assert first["duplicate"] is False
         assert second["duplicate"] is True
         assert db.query(Position).count() == 1
+
+
+def test_daily_loss_allowance_stops_new_risk():
+    from decimal import Decimal
+    from backend.app.services.risk import remaining_daily_loss
+    assert remaining_daily_loss(Decimal("0"), Decimal("100")) == Decimal("100")
+    assert remaining_daily_loss(Decimal("-75"), Decimal("100")) == Decimal("25")
+    assert remaining_daily_loss(Decimal("-100"), Decimal("100")) == Decimal("0")
+    assert remaining_daily_loss(Decimal("-120"), Decimal("100")) == Decimal("0")
