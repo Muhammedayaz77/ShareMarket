@@ -150,11 +150,51 @@ def journal(db: Session = Depends(get_db)) -> dict:
 
 
 @router.post("/live/orders")
-def live_order_blocked() -> dict:
-    raise HTTPException(
-        status_code=403,
-        detail="Live order placement is disabled. Verify Angel One static-IP registration, API permissions, order tagging and applicable SEBI/NSE requirements before enabling.",
-    )
+def place_manual_live_order(request: LiveOrderRequest, db: Session = Depends(get_db)) -> dict:
+    settings = get_settings()
+    if not settings.live_orders_enabled:
+        raise HTTPException(status_code=403, detail="Manual live orders are locked. Verify static-IP registration and broker permissions, then explicitly enable the server-side safety flags.")
+    if settings.auto_trading_enabled:
+        raise HTTPException(status_code=403, detail="Manual order endpoint is unavailable while auto trading is enabled.")
+    quote_time = request.quote_timestamp
+    if quote_time.tzinfo is None:
+        quote_time = quote_time.replace(tzinfo=timezone.utc)
+    if (datetime.now(timezone.utc) - quote_time.astimezone(timezone.utc)).total_seconds() > 60:
+        raise HTTPException(status_code=422, detail="Quote is stale. Refresh live market data before placing an order.")
+    existing = db.scalar(select(Order).where(Order.idempotency_key == request.idempotency_key))
+    if existing:
+        return {"order_id": existing.broker_order_id, "status": existing.status, "duplicate": True}
+    open_count = len(db.scalars(select(Position).where(Position.status == "OPEN")).all())
+    try:
+        _validate_daily_loss(db, request.requested_risk)
+        plan = build_trade_plan(request.side, request.limit_price, request.stop_loss,
+                                request.target, request.requested_risk, open_count)
+        if request.quantity > plan.quantity:
+            raise ValueError(f"Requested quantity exceeds risk-approved maximum of {plan.quantity}.")
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    params = {
+        "variety": "NORMAL", "tradingsymbol": request.symbol + "-EQ",
+        "symboltoken": request.symbol_token, "transactiontype": request.side.upper(),
+        "exchange": "NSE", "ordertype": "LIMIT", "producttype": "INTRADAY",
+        "duration": "DAY", "price": str(request.limit_price), "quantity": str(request.quantity),
+        "squareoff": "0", "stoploss": "0", "ordertag": "HTGSHAREMARKET",
+    }
+    try:
+        placed = angel_one_service.place_order(params)
+        order = Order(symbol=request.symbol, symbol_token=request.symbol_token,
+            side=request.side.upper(), quantity=request.quantity, order_type="LIMIT",
+            product_type="INTRADAY", status="SUBMITTED", mode="LIVE",
+            idempotency_key=request.idempotency_key, request_payload=params,
+            response_payload=placed["response"], broker_order_id=placed["order_id"])
+        db.add(order)
+        db.commit()
+        return {"order_id": placed["order_id"], "status": "SUBMITTED", "verified": False,
+                "message": "Broker accepted the request; reconcile order book before assuming fill."}
+    except Exception as exc:
+        db.rollback()
+        raise HTTPException(status_code=502, detail=f"Angel One order submission failed: {exc}") from exc
 
 
 @router.get("/orders")
