@@ -1,5 +1,6 @@
 from backend.app.services.ranking import score_candidate
 
+
 def scan_candidates(candidates: list[dict], limit_per_side: int = 3) -> dict:
     if limit_per_side < 1 or limit_per_side > 3:
         raise ValueError("The scanner may return between one and three candidates per side.")
@@ -9,10 +10,8 @@ def scan_candidates(candidates: list[dict], limit_per_side: int = 3) -> dict:
         if signal is None:
             continue
         result = {
-            **{k: candidate.get(k) for k in ("symbol", "symbol_token", "exchange", "timestamp", "close")},
+            **{key: candidate.get(key) for key in ("symbol", "symbol_token", "exchange", "timestamp", "close")},
             "trade_plan": candidate.get("trade_plan"),
-            "reasons": candidate.get("reasons", []),
-            "risks": candidate.get("risks", []),
             "direction": signal.direction,
             "score": signal.score,
             "reasons": list(signal.reasons),
@@ -22,4 +21,9 @@ def scan_candidates(candidates: list[dict], limit_per_side: int = 3) -> dict:
     key = lambda item: (-item["score"], item.get("symbol") or "")
     buys.sort(key=key)
     sells.sort(key=key)
-    return {"buy": buys[:limit_per_side], "sell": sells[:limit_per_side], "total": min(len(buys), limit_per_side) + min(len(sells), limit_per_side), "forced_signals": False}
+    return {
+        "buy": buys[:limit_per_side],
+        "sell": sells[:limit_per_side],
+        "total": min(len(buys), limit_per_side) + min(len(sells), limit_per_side),
+        "forced_signals": False,
+    }
