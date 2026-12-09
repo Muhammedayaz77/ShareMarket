@@ -195,7 +195,7 @@ def test_paper_position_auto_closes_when_stop_is_hit():
         open_paper_position(db, symbol="TEST", token="999", side="BUY", quantity=1,
             price=Decimal("100"), stop_loss=Decimal("99"), target=Decimal("102"),
             idempotency_key="paper-stop-test")
-        result = monitor_paper_position(db, "999", Decimal("98.50"), datetime.now(timezone.utc))
+        result = monitor_paper_position(db, "999", Decimal("98.50"), datetime(2026, 12, 9, 4, 0, tzinfo=timezone.utc))
         assert result is not None
         assert result["exit_reason"] == "STOP_LOSS"
         assert db.query(Position).one().status == "CLOSED"
