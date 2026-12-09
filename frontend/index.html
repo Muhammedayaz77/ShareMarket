@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./static/css/styles.css">
+  <link rel="stylesheet" href="./static/css/styles.css">\n  <script src="https://unpkg.com/lightweight-charts@5.0.8/dist/lightweight-charts.standalone.production.js"></script>
 </head>
 <body>
   <div class="app-layout">
@@ -67,7 +67,7 @@
 
       <section class="content-grid">
         <article class="panel scanner-panel" id="scanner">
-          <div class="panel-heading"><div><p class="eyebrow">LIVE OPPORTUNITY FINDER</p><h3>Market Scanner</h3><p>Confirmed setups only. No forced BUY or SELL signals.</p></div><button id="scan-market" class="scan-button" type="button">⌕ <span>SCAN MARKET</span></button></div>
+          <div class="panel-heading"><div><p class="eyebrow">LIVE OPPORTUNITY FINDER</p><h3>Market Scanner</h3><p>Confirmed setups only. No forced BUY or SELL signals.</p></div><div class="scanner-actions"><button id="sync-instruments" class="secondary-connect" type="button">Sync NSE instruments</button><button id="scan-market" class="scan-button" type="button">⌕ <span>SCAN MARKET</span></button></div></div>
           <div class="scanner-tabs"><button class="scanner-tab active" data-filter="all">All opportunities <b>0</b></button><button class="scanner-tab" data-filter="buy">BUY <b>0</b></button><button class="scanner-tab" data-filter="sell">SELL <b>0</b></button><span class="scan-universe">NSE EQUITY · WATCHLIST UNIVERSE</span></div>
           <div class="table-wrap"><table><thead><tr><th>STOCK</th><th>PRICE</th><th>SIGNAL</th><th>ENTRY RANGE</th><th>STOP LOSS</th><th>TARGETS</th><th>SCORE</th></tr></thead><tbody><tr><td colspan="7"><div class="table-empty"><span class="empty-symbol">⌕</span><strong>No verified opportunities yet</strong><p>Connect Angel One and activate the scanner after market-data validation.</p></div></td></tr></tbody></table></div>
           <div class="panel-foot"><span><i class="grey-dot"></i> No live feed</span><span>Last scan: Not started</span></div>
@@ -85,7 +85,7 @@
       <section class="content-grid lower-grid">
         <article class="panel chart-panel" id="chart-workspace">
           <div class="panel-heading"><div><p class="eyebrow">TECHNICAL ANALYSIS</p><h3>Chart Workspace</h3><p>Price chart and indicators will load from verified candle data.</p></div><span class="coming-tag">AWAITING DATA</span></div>
-          <div class="chart-placeholder"><div class="chart-placeholder-icon">▥</div><strong>Chart will appear here</strong><p>Select a stock from scanner/watchlist after market data is connected.</p><div class="indicator-chips"><span>RSI 14</span><span>EMA 9 / 20 / 50</span><span>VWAP</span><span>MACD</span><span>ATR</span></div></div>
+          <div class="chart-shell"><div id="price-chart" role="img" aria-label="Candlestick chart will display verified market candles" class="price-chart"></div><div id="chart-empty-state" class="chart-empty-state">No candle data loaded. Sync instruments and import verified Angel One candles to view the chart.</div></div><div class="indicator-chips"><span>RSI 14</span><span>EMA 9 / 20 / 50</span><span>VWAP</span><span>MACD</span><span>ATR</span></div>
         </article>
         <article class="panel risk-panel" id="risk">
           <div class="panel-heading"><div><p class="eyebrow">CAPITAL PROTECTION</p><h3>Risk Management</h3><p>Configured hard limits</p></div><span class="shield-icon">◈</span></div>
