@@ -1,0 +1,36 @@
+import pandas as pd
+import pytest
+from backend.app.services.indicators import calculate_indicators
+from backend.app.services.ranking import score_candidate
+from backend.app.services.scanner import scan_candidates
+
+def sample_candles(count=80):
+    return pd.DataFrame({
+        "timestamp": pd.date_range("2026-01-01 09:15", periods=count, freq="5min"),
+        "open": [100 + i * 0.2 for i in range(count)],
+        "high": [101 + i * 0.2 for i in range(count)],
+        "low": [99 + i * 0.2 for i in range(count)],
+        "close": [100.5 + i * 0.2 for i in range(count)],
+        "volume": [1000 + (i % 7) * 100 for i in range(count)],
+    })
+
+def test_indicator_engine_calculates_required_columns():
+    result = calculate_indicators(sample_candles())
+    for column in ("rsi_14", "ema_9", "ema_20", "ema_50", "vwap", "macd", "macd_signal", "atr_14"):
+        assert column in result.columns
+    assert result.iloc[-1]["ema_50"] > 0
+    assert result.iloc[-1]["atr_14"] > 0
+
+def test_indicator_engine_rejects_missing_ohlcv():
+    with pytest.raises(ValueError):
+        calculate_indicators(pd.DataFrame({"close": [1]}))
+
+def test_scanner_does_not_force_three_signals():
+    result = scan_candidates([])
+    assert result["buy"] == []
+    assert result["sell"] == []
+    assert result["forced_signals"] is False
+
+def test_ranker_rejects_unconfirmed_falling_stock():
+    row = {"close": 90, "ema_9": 95, "ema_20": 100, "ema_50": 105, "vwap": 98, "rsi_14": 50, "macd": -1, "macd_signal": -0.5, "volume_ratio": 0.8, "atr_14": 2}
+    assert score_candidate(row) is None
