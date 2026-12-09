@@ -58,3 +58,11 @@ def test_settings_navigation_target_exists() -> None:
     assert response.status_code == 200
     assert 'id="settings"' in response.text
     assert 'id="mobile-menu-toggle"' in response.text
+
+
+def test_database_models_initialize_and_include_trading_tables():
+    from backend.app.db.session import Base, init_db
+    from backend.app.models import entities  # noqa: F401
+    init_db()
+    expected = {"instruments", "market_candles", "scan_runs", "signals", "orders", "positions", "trade_journal"}
+    assert expected.issubset(set(Base.metadata.tables))
