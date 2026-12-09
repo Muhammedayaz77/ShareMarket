@@ -19,6 +19,8 @@ class Settings(BaseSettings):
 
     trading_mode: str = "paper"
     auto_trading_enabled: bool = False
+    manual_live_orders_enabled: bool = False
+    angel_static_ip_verified: bool = False
     initial_capital_inr: float = Field(default=5000, gt=0)
     max_capital_inr: float = Field(default=10000, gt=0)
     min_risk_per_trade_inr: float = Field(default=25, gt=0)
