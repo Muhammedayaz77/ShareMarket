@@ -23,5 +23,6 @@ jobs:
       - run: pip install -r backend/requirements.txt
       - run: node --input-type=module --check < frontend/static/js/app.js
       - run: node --input-type=module --check < frontend/static/js/services/chart.js
+      - run: node --input-type=module --check < frontend/static/js/services/candlestick-patterns.js
       - run: alembic upgrade head
       - run: python -m pytest -q
