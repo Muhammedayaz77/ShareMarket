@@ -127,3 +127,12 @@ html[data-theme="dark"] .settings-help { color:#8196AA; }
   .mobile-nav-backdrop.is-visible { display:block; position:fixed; inset:0; z-index:4; background:#0B172080; border:0; }
   .settings-grid { grid-template-columns:1fr; }
 }
+
+
+.chart-shell { position:relative; margin-top:14px; min-height:220px; }
+.price-chart { width:100%; height:220px; }
+.chart-empty-state { position:absolute; inset:0; display:grid; place-items:center; text-align:center; padding:24px; color:#7A8F80; font-size:9px; pointer-events:none; }
+.scanner-actions { display:flex; align-items:center; gap:8px; }
+.scanner-actions .secondary-connect { width:auto; white-space:nowrap; padding:9px 10px; }
+html[data-theme="dark"] .chart-empty-state { color:#8196AA; }
+@media(max-width:480px) { .scanner-actions { flex-direction:column; align-items:stretch; } .scanner-actions button { width:100%; } }
