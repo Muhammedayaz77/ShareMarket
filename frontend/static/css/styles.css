@@ -2,3 +2,98 @@
 @media(max-width:1100px){.sidebar{width:210px}.main-area{margin-left:210px;padding:0 22px}.topbar-actions{gap:6px}.market-pill{display:none}.metric-grid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:760px){.sidebar{width:58px;padding:17px 8px}.brand{padding:0 2px 25px}.brand-copy,.nav-caption,.nav-link:not(.active){display:none}.nav-link{justify-content:center;padding:0;font-size:0}.nav-link span{font-size:16px}.side-nav{gap:8px}.sidebar-bottom{display:none}.main-area{margin-left:58px;padding:0 15px}.topbar{align-items:flex-start;padding:17px 0;flex-direction:column}.topbar-actions{flex-wrap:wrap}.content-grid{grid-template-columns:1fr}.broker-panel{min-height:0}.scan-universe{display:none}.scanner-tabs{gap:12px}.overview-heading{align-items:flex-start;gap:12px;flex-direction:column}.session-date{text-align:left}.bottom-grid{grid-template-columns:1fr}}
 @media(max-width:480px){.main-area{padding:0 11px}.topbar h1{font-size:18px}.topbar-actions{width:100%}.connect-button{padding:9px}.paper-pill{font-size:7px}.metric-grid{gap:8px}.metric-card{padding:12px;min-height:100px}.metric-card>strong{font-size:19px}.metric-card>small{font-size:7px}.panel{padding:13px}.panel-heading h3{font-size:14px}.panel-heading p:not(.eyebrow){max-width:230px}.scanner-tab{font-size:8px}.notice-bar{font-size:8px}.overview-heading h2{font-size:18px}footer{flex-direction:column}}
+
+
+/* HTG approved Medical Green theme with accessible light/dark modes. */
+html[data-theme="light"] { color-scheme: light; }
+html[data-theme="light"] body { background:#F3F8F4; color:#20352A; }
+html[data-theme="light"] .sidebar { background:#E8F2EA; border-color:#D4E3D7; }
+html[data-theme="light"] .brand { color:#183C2B; }
+html[data-theme="light"] .brand-mark { background:#D5EBDD; border-color:#A8CFB5; color:#17633F; }
+html[data-theme="light"] .brand-copy small,
+html[data-theme="light"] .nav-caption,
+html[data-theme="light"] .sidebar-version { color:#6D8977; }
+html[data-theme="light"] .nav-link { color:#526D5C; }
+html[data-theme="light"] .nav-link span { color:#648471; }
+html[data-theme="light"] .nav-link:hover,
+html[data-theme="light"] .nav-link.active { background:#D8EBDD; color:#155B39; }
+html[data-theme="light"] .nav-link.active { box-shadow:inset 3px 0 #258451; }
+html[data-theme="light"] .nav-link.active span { color:#176A42; }
+html[data-theme="light"] .account-card { border-color:#D1E1D5; }
+html[data-theme="light"] .account-avatar { background:#D1E8D7; color:#17633F; }
+html[data-theme="light"] .account-card small { color:#718B79; }
+html[data-theme="light"] .topbar { border-color:#DCE8DE; }
+html[data-theme="light"] .breadcrumb,
+html[data-theme="light"] .session-date span { color:#718A78; }
+html[data-theme="light"] .breadcrumb span { color:#A5B9A9; }
+html[data-theme="light"] .topbar h1,
+html[data-theme="light"] .overview-heading h2,
+html[data-theme="light"] .panel-heading h3 { color:#20392B; }
+html[data-theme="light"] .market-pill,
+html[data-theme="light"] .paper-pill { border-color:#D3E2D6; color:#557260; }
+html[data-theme="light"] .market-pill i { background:#C28A35; }
+html[data-theme="light"] .paper-pill { background:#E4F2E7; color:#176A42; }
+html[data-theme="light"] .connect-button,
+html[data-theme="light"] .scan-button { background:#218451; color:#FFFFFF; }
+html[data-theme="light"] .connect-button:hover,
+html[data-theme="light"] .scan-button:hover { background:#176B40; }
+html[data-theme="light"] .notice-bar { background:#EAF4E9; border-color:#C7DFC9; color:#526D58; }
+html[data-theme="light"] .notice-bar strong { color:#245C36; }
+html[data-theme="light"] .notice-icon { border-color:#7BAE86; color:#286A3D; }
+html[data-theme="light"] .eyebrow { color:#43865B; }
+html[data-theme="light"] .overview-heading p:not(.eyebrow),
+html[data-theme="light"] .panel-heading p:not(.eyebrow) { color:#718778; }
+html[data-theme="light"] .session-date strong { color:#385442; }
+html[data-theme="light"] .metric-card,
+html[data-theme="light"] .panel { background:#FFFFFF; border-color:#DCE8DE; }
+html[data-theme="light"] .metric-top,
+html[data-theme="light"] .metric-card small { color:#718778; }
+html[data-theme="light"] .metric-icon { background:#E2F1E5; color:#247548; }
+html[data-theme="light"] .metric-icon.neutral { background:#EAF0EB; color:#688071; }
+html[data-theme="light"] .metric-icon.amber { background:#F7F0E2; color:#A7772B; }
+html[data-theme="light"] .metric-card>strong { color:#20392B; }
+html[data-theme="light"] .metric-card>strong.muted-value,
+html[data-theme="light"] .inline-unit { color:#839589; }
+html[data-theme="light"] .scanner-tabs { border-color:#E0EAE2; }
+html[data-theme="light"] .scanner-tab { color:#6E8575; }
+html[data-theme="light"] .scanner-tab b { color:#506B59; }
+html[data-theme="light"] .scanner-tab.active { color:#176A42; border-color:#258451; }
+html[data-theme="light"] .scan-universe,
+html[data-theme="light"] th { color:#758B7B; }
+html[data-theme="light"] th,
+html[data-theme="light"] .panel-foot,
+html[data-theme="light"] .risk-row { border-color:#E3ECE4; }
+html[data-theme="light"] .table-empty strong,
+html[data-theme="light"] .chart-placeholder strong { color:#365342; }
+html[data-theme="light"] .table-empty p,
+html[data-theme="light"] .table-empty,
+html[data-theme="light"] .chart-placeholder p,
+html[data-theme="light"] .compact-empty { color:#7A8F80; }
+html[data-theme="light"] .empty-symbol,
+html[data-theme="light"] .chart-placeholder-icon { color:#4B9362; }
+html[data-theme="light"] .panel-foot,
+html[data-theme="light"] .broker-detail,
+html[data-theme="light"] .risk-row { color:#718778; }
+html[data-theme="light"] .grey-dot { background:#9AA99D; }
+html[data-theme="light"] .connection-icon,
+html[data-theme="light"] .shield-icon { background:#E4F1E6; color:#28764A; }
+html[data-theme="light"] .broker-status-box,
+html[data-theme="light"] .auto-control { background:#F2F7F2; border-color:#DCE8DE; }
+html[data-theme="light"] .broker-status-box strong,
+html[data-theme="light"] .auto-control strong { color:#304B39; }
+html[data-theme="light"] .broker-status-box small,
+html[data-theme="light"] .auto-control small,
+html[data-theme="light"] .broker-note { color:#778C7C; }
+html[data-theme="light"] .status-ring { background:#C28A35; box-shadow:0 0 0 4px #C28A3520; }
+html[data-theme="light"] .secondary-connect { background:#E8F4EA; border-color:#A9CFB1; color:#176A42; }
+html[data-theme="light"] .broker-detail strong,
+html[data-theme="light"] .risk-row strong { color:#34523E; }
+html[data-theme="light"] .coming-tag,
+html[data-theme="light"] .indicator-chips span { border-color:#DCE8DE; color:#6B8271; }
+html[data-theme="light"] .risk-row { border-bottom-color:#E3ECE4; }
+html[data-theme="light"] footer { border-color:#DCE8DE; color:#7B9080; }
+html[data-theme="dark"] { color-scheme: dark; }
+.theme-toggle { min-width:38px; height:36px; padding:0 10px; border:1px solid #C8DCCB; border-radius:6px; background:#F0F6F0; color:#286B42; font-size:15px; cursor:pointer; }
+html[data-theme="dark"] .theme-toggle { border-color:#304151; background:#172638; color:#9BE0C5; }
+.theme-toggle:focus-visible { outline:3px solid #69B982; outline-offset:2px; }
+@media(max-width:760px) { .theme-toggle { height:34px; } }
