@@ -139,6 +139,7 @@ async function runMarketScan() {
             const td = document.createElement("td");
             td.textContent = value;
             if (index === 2) td.className = item.direction === "BUY" ? "signal-buy" : "signal-sell";
+            if (index === 3 && plan.quantity) td.title = `Qty ${plan.quantity} · Capital ₹${plan.capital_required} · Max loss ₹${plan.maximum_estimated_loss} · R:R ${Number(plan.reward_risk).toFixed(2)}`;
             tr.append(td);
           });
           tbody.append(tr);
@@ -478,7 +479,7 @@ backtestButton?.addEventListener("click", async () => {
     backtestResults.textContent = "";
     const summary = document.createElement("div"); summary.className = "record-item";
     const title = document.createElement("strong"); title.textContent = "Net P&L: ₹" + Number(result.net_pnl).toFixed(2);
-    const detail = document.createElement("span"); detail.textContent = result.closed_trade_count + " closed trades · " + result.candles_used + " candles · " + result.source;
+    const detail = document.createElement("span"); detail.textContent = result.closed_trade_count + " closed trades · Win rate " + Number(result.win_rate_percent).toFixed(1) + "% · Profit factor " + result.profit_factor + " · Max DD " + Number(result.maximum_drawdown_percent).toFixed(2) + "% · Charges/slippage ₹" + Number(result.estimated_charges_and_slippage).toFixed(2) + " · " + result.candles_used + " candles · " + result.source;
     summary.append(title, detail); backtestResults.append(summary);
     (result.trades || []).forEach((trade) => {
       const item = document.createElement("div"); item.className = "record-item";
