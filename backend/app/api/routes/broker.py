@@ -17,6 +17,14 @@ from backend.app.services.angel_one import (
 router = APIRouter(prefix="/broker/angelone", tags=["broker"])
 
 
+def normalize_candle_timestamp(value: str) -> datetime:
+    """Angel One candle strings without offsets represent exchange-local IST."""
+    parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=ZoneInfo("Asia/Kolkata"))
+    return parsed.astimezone(timezone.utc).replace(tzinfo=None)
+
+
 class QuoteRequest(BaseModel):
     mode: Literal["LTP", "OHLC", "FULL"] = "FULL"
     exchange_tokens: dict[str, list[str]] = Field(
@@ -105,10 +113,7 @@ def historical_candles(request: CandleRequest, db: Session = Depends(get_db)) ->
         for row in raw_rows:
             if not isinstance(row, (list, tuple)) or len(row) < 6:
                 continue
-            parsed_time = datetime.fromisoformat(str(row[0]).replace("Z", "+00:00"))
-            if parsed_time.tzinfo is None:
-                parsed_time = parsed_time.replace(tzinfo=ZoneInfo("Asia/Kolkata"))
-            candle_time = parsed_time.astimezone(timezone.utc).replace(tzinfo=None)
+            candle_time = normalize_candle_timestamp(str(row[0]))
             open_price, high_price, low_price, close_price = map(float, row[1:5])
             if min(open_price, high_price, low_price, close_price) <= 0:
                 continue
