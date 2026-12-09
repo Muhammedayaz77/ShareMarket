@@ -69,8 +69,8 @@
         <article class="panel scanner-panel" id="scanner">
           <div class="panel-heading"><div><p class="eyebrow">LIVE OPPORTUNITY FINDER</p><h3>Market Scanner</h3><p>Confirmed setups only. No forced BUY or SELL signals.</p></div><div class="scanner-actions"><button id="sync-instruments" class="secondary-connect" type="button">Sync NSE instruments</button><button id="scan-market" class="scan-button" type="button">⌕ <span>SCAN MARKET</span></button></div></div>
           <div class="scanner-tabs"><button class="scanner-tab active" data-filter="all">All opportunities <b>0</b></button><button class="scanner-tab" data-filter="buy">BUY <b>0</b></button><button class="scanner-tab" data-filter="sell">SELL <b>0</b></button><span class="scan-universe">NSE EQUITY · WATCHLIST UNIVERSE</span></div>
-          <div class="table-wrap"><table><thead><tr><th>STOCK</th><th>PRICE</th><th>SIGNAL</th><th>ENTRY RANGE</th><th>STOP LOSS</th><th>TARGETS</th><th>SCORE</th></tr></thead><tbody><tr><td colspan="7"><div class="table-empty"><span class="empty-symbol">⌕</span><strong>No verified opportunities yet</strong><p>Connect Angel One and activate the scanner after market-data validation.</p></div></td></tr></tbody></table></div>
-          <div class="panel-foot"><span><i class="grey-dot"></i> No live feed</span><span>Last scan: Not started</span></div>
+          <div class="table-wrap"><table><thead><tr><th>STOCK</th><th>PRICE</th><th>SIGNAL</th><th>ENTRY RANGE</th><th>STOP LOSS</th><th>TARGETS</th><th>SCORE</th></tr></thead><tbody id="scanner-results"><tr><td colspan="7"><div class="table-empty"><span class="empty-symbol">⌕</span><strong>No verified opportunities yet</strong><p>Connect Angel One and activate the scanner after market-data validation.</p></div></td></tr></tbody></table></div>
+          <div class="panel-foot"><span><i class="grey-dot"></i> No live feed</span><span id="last-scan-time">Last scan: Not started</span></div>
         </article>
 
         <article class="panel broker-panel" id="broker">
