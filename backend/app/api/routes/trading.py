@@ -112,7 +112,7 @@ def place_paper_order(request: PaperOrderRequest, db: Session = Depends(get_db))
             raise ValueError(f"Requested quantity exceeds risk-approved maximum of {plan.quantity}.")
         return open_paper_position(db, symbol=request.symbol, token=request.symbol_token,
             side=request.side, quantity=request.quantity, price=request.reference_price,
-            idempotency_key=idempotency_key)
+            idempotency_key=idempotency_key, stop_loss=request.stop_loss, target=request.target)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
