@@ -357,7 +357,7 @@ async function refreshJournal() {
     const response = await fetch("/api/v1/trading/journal");
     const data = await response.json();
     journalList.replaceChildren();
-    if (!data.items?.length) { journalList.textContent = "No closed paper trades yet."; return; }
+    if (!data.items?.length) { journalList.textContent = "No closed paper trades yet."; return; }\n    const today = new Date().toLocaleDateString("en-CA", {timeZone:"Asia/Kolkata"});\n    const todayPnl = data.items.filter((trade) => trade.exit_time && new Date(trade.exit_time).toLocaleDateString("en-CA", {timeZone:"Asia/Kolkata"}) === today).reduce((sum, trade) => sum + Number(trade.net_pnl || 0), 0);\n    const pnlNode = document.getElementById("day-pnl-value");\n    if (pnlNode) pnlNode.textContent = (todayPnl >= 0 ? "+" : "−") + "₹" + Math.abs(todayPnl).toFixed(2);
     data.items.forEach((trade) => {
       const item = document.createElement("div");
       item.className = "record-item";
@@ -515,3 +515,29 @@ stopFeedButton?.addEventListener("click", async () => {
     await refreshBrokerStatus();
   } catch(error) { window.alert(error.message || "Could not stop feed."); }
 });
+
+
+const ordersList = document.getElementById("orders-list");
+async function refreshOrders() {
+  if (!ordersList) return;
+  try {
+    const response = await fetch("/api/v1/trading/orders");
+    const data = await response.json();
+    ordersList.replaceChildren();
+    if (!data.items?.length) { ordersList.textContent = "No orders recorded yet."; return; }
+    data.items.slice(0, 10).forEach((order) => {
+      const item = document.createElement("div"); item.className = "record-item";
+      const title = document.createElement("strong");
+      title.textContent = order.symbol + " · " + order.side + " · " + order.status;
+      const meta = document.createElement("span");
+      meta.textContent = "Qty " + order.quantity + " · " + order.mode + " · " + new Date(order.created_at).toLocaleString("en-IN");
+      item.append(title, meta); ordersList.append(item);
+    });
+  } catch { ordersList.textContent = "Backend unavailable; order history cannot be loaded."; }
+}
+refreshOrders();
+const originalRefreshPositions = refreshPositions;
+refreshPositions = async function() {
+  await originalRefreshPositions();
+  await refreshOrders();
+};
