@@ -2,7 +2,7 @@ import pandas as pd
 import pytest
 from backend.app.services.indicators import calculate_indicators
 from backend.app.services.ranking import score_candidate
-from backend.app.services.scanner import scan_candidates
+from backend.app.services.scanner import scan_candidates\nfrom backend.app.services.ranking import score_candidate
 
 def sample_candles(count=80):
     return pd.DataFrame({
