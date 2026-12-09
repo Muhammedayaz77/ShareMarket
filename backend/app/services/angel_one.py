@@ -8,7 +8,8 @@ import pyotp
 from SmartApi import SmartConnect
 from SmartApi.smartWebSocketV2 import SmartWebSocketV2
 
-from backend.app.core.config import get_settings\nfrom backend.app.services.candle_aggregator import candle_aggregator
+from backend.app.core.config import get_settings
+from backend.app.services.candle_aggregator import candle_aggregator
 
 
 class AngelOneNotConfiguredError(RuntimeError):
@@ -38,7 +39,8 @@ class AngelOneService:
             "connected_at": self._connected_at.isoformat() if self._connected_at else None,
             "client_name": self._profile.get("name") if self._profile else None,
             "streaming": bool(self._stream_thread and self._stream_thread.is_alive()),
-            "stream_error": self._stream_error,\n            "candle_aggregator_error": candle_aggregator.last_error,
+            "stream_error": self._stream_error,
+            "candle_aggregator_error": candle_aggregator.last_error,
         }
 
     def connect(self) -> dict[str, Any]:
@@ -111,7 +113,8 @@ class AngelOneService:
             def on_data(wsapp: Any, message: Any) -> None:
                 if isinstance(message, dict):
                     token = str(message.get("token", "unknown"))
-                    self._latest_ticks[token] = message\n                    candle_aggregator.process_tick(message)
+                    self._latest_ticks[token] = message
+                    candle_aggregator.process_tick(message)
 
             def on_error(wsapp: Any, error: Any) -> None:
                 self._stream_error = str(error)
