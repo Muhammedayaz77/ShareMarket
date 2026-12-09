@@ -1,20 +1,21 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b1220">
+  <meta name="theme-color" content="#F3F8F4">
   <meta name="description" content="ShareMarket personal NSE intraday trading dashboard by Hind Tech Group.">
   <title>ShareMarket Trading Terminal | HTG</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./static/css/styles.css">
+  <script src="https://unpkg.com/lightweight-charts@5.0.8/dist/lightweight-charts.standalone.production.js"></script>
 </head>
 <body>
   <div class="app-layout">
-    <aside class="sidebar">
-      <a class="brand" href="/" aria-label="ShareMarket dashboard">
+    <aside class="sidebar" id="primary-sidebar">
+      <a class="brand" href="./" aria-label="ShareMarket dashboard">
         <span class="brand-mark">HTG</span>
         <span class="brand-copy"><strong>SHAREMARKET</strong><small>BY HIND TECH GROUP</small></span>
       </a>
@@ -25,6 +26,7 @@
         <a class="nav-link" href="#chart-workspace"><span>▥</span> Charts & Analysis</a>
         <a class="nav-link" href="#positions"><span>⇄</span> Positions & Orders</a>
         <a class="nav-link" href="#journal"><span>▤</span> Trade Journal</a>
+        <a class="nav-link" href="#backtesting"><span>◷</span> Backtesting</a>
       </nav>
       <div class="nav-caption tools-caption">SYSTEM</div>
       <nav class="side-nav">
@@ -38,12 +40,15 @@
       </div>
     </aside>
 
+    <button id="mobile-menu-toggle" class="mobile-menu-toggle" type="button" aria-expanded="false" aria-controls="primary-sidebar">☰ <span>Menu</span></button>
+    <button id="mobile-nav-backdrop" class="mobile-nav-backdrop" type="button" aria-label="Close navigation"></button>
     <main class="main-area" id="dashboard">
       <header class="topbar">
         <div><div class="breadcrumb">WORKSPACE <span>/</span> DASHBOARD</div><h1>Trading Dashboard</h1></div>
         <div class="topbar-actions">
-          <span class="market-pill"><i></i> MARKET DATA NOT CONNECTED</span>
+          <span class="market-pill" id="market-data-status"><i></i> MARKET DATA NOT CONNECTED</span>
           <span class="paper-pill">PAPER MODE</span>
+          <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch to dark mode" aria-pressed="false" title="Switch theme">🌙</button>
           <button id="connect-broker" class="connect-button" type="button">Connect Angel One <b>↗</b></button>
         </div>
       </header>
@@ -57,32 +62,32 @@
 
       <section class="metric-grid" aria-label="Trading account summary">
         <article class="metric-card"><div class="metric-top"><span>AVAILABLE CAPITAL</span><span class="metric-icon">₹</span></div><strong>₹5,000</strong><small>Configured starting capital</small></article>
-        <article class="metric-card"><div class="metric-top"><span>DAY P&L</span><span class="metric-icon neutral">↗</span></div><strong class="muted-value">—</strong><small>Waiting for verified account data</small></article>
-        <article class="metric-card"><div class="metric-top"><span>OPEN POSITIONS</span><span class="metric-icon neutral">▤</span></div><strong>0 <small class="inline-unit">/ 1 max</small></strong><small>One position at a time</small></article>
+        <article class="metric-card"><div class="metric-top"><span>DAY P&L</span><span class="metric-icon neutral">↗</span></div><strong class="muted-value" id="day-pnl-value">—</strong><small>Waiting for verified account data</small></article>
+        <article class="metric-card"><div class="metric-top"><span>OPEN POSITIONS</span><span class="metric-icon neutral">▤</span></div><strong><span id="open-positions-count">0</span> <small class="inline-unit">/ 1 max</small></strong><small>One position at a time</small></article>
         <article class="metric-card"><div class="metric-top"><span>DAILY LOSS LIMIT</span><span class="metric-icon amber">◈</span></div><strong>₹100</strong><small>Capital protection rule</small></article>
       </section>
 
       <section class="content-grid">
         <article class="panel scanner-panel" id="scanner">
-          <div class="panel-heading"><div><p class="eyebrow">LIVE OPPORTUNITY FINDER</p><h3>Market Scanner</h3><p>Confirmed setups only. No forced BUY or SELL signals.</p></div><button id="scan-market" class="scan-button" type="button">⌕ <span>SCAN MARKET</span></button></div>
+          <div class="panel-heading"><div><p class="eyebrow">LIVE OPPORTUNITY FINDER</p><h3>Market Scanner</h3><p>Confirmed setups only. No forced BUY or SELL signals.</p></div><div class="scanner-actions"><button id="sync-instruments" class="secondary-connect" type="button">Sync NSE instruments</button><button id="scan-market" class="scan-button" type="button">⌕ <span>SCAN MARKET</span></button></div></div>
           <div class="scanner-tabs"><button class="scanner-tab active" data-filter="all">All opportunities <b>0</b></button><button class="scanner-tab" data-filter="buy">BUY <b>0</b></button><button class="scanner-tab" data-filter="sell">SELL <b>0</b></button><span class="scan-universe">NSE EQUITY · WATCHLIST UNIVERSE</span></div>
-          <div class="table-wrap"><table><thead><tr><th>STOCK</th><th>PRICE</th><th>SIGNAL</th><th>ENTRY RANGE</th><th>STOP LOSS</th><th>TARGETS</th><th>SCORE</th></tr></thead><tbody><tr><td colspan="7"><div class="table-empty"><span class="empty-symbol">⌕</span><strong>No verified opportunities yet</strong><p>Connect Angel One and activate the scanner after market-data validation.</p></div></td></tr></tbody></table></div>
-          <div class="panel-foot"><span><i class="grey-dot"></i> No live feed</span><span>Last scan: Not started</span></div>
+          <div class="table-wrap"><table><thead><tr><th>STOCK</th><th>PRICE</th><th>SIGNAL</th><th>ENTRY RANGE</th><th>STOP LOSS</th><th>TARGETS</th><th>SCORE</th></tr></thead><tbody id="scanner-results"><tr><td colspan="7"><div class="table-empty"><span class="empty-symbol">⌕</span><strong>No verified opportunities yet</strong><p>Connect Angel One and activate the scanner after market-data validation.</p></div></td></tr></tbody></table></div>
+          <div class="panel-foot"><span><i class="grey-dot"></i> No live feed</span><span id="last-scan-time">Last scan: Not started</span></div>
         </article>
 
         <article class="panel broker-panel" id="broker">
           <div class="panel-heading"><div><p class="eyebrow">BROKER INTEGRATION</p><h3>Angel One</h3><p>SmartAPI connection status</p></div><span class="connection-icon">⌘</span></div>
           <div class="broker-status-box"><span class="status-ring"></span><div><strong id="broker-status">Not connected</strong><small id="backend-status">Checking backend…</small></div></div>
-          <button id="broker-connect-secondary" class="secondary-connect" type="button">Connect trading account <span>→</span></button>
-          <div class="broker-detail"><span>Market data</span><strong>Unavailable</strong></div><div class="broker-detail"><span>WebSocket</span><strong>Disconnected</strong></div>
-          <p class="broker-note">Credentials stay on the backend. Never enter API secrets in this dashboard.</p>
+          <button id="broker-connect-secondary" class="secondary-connect" type="button">Connect trading account <span>→</span></button><div class="stream-actions"><button id="start-live-feed" class="secondary-connect" type="button">Start live NSE feed</button><button id="stop-live-feed" class="secondary-connect" type="button">Stop feed</button></div>
+          <div class="broker-detail"><span>Market data</span><strong id="market-feed-status">Not started</strong></div><div class="broker-detail"><span>WebSocket</span><strong id="websocket-status">Disconnected</strong></div>
+          <p class="broker-note">Credentials stay on the backend. Never enter API secrets in this dashboard. Manual live orders remain locked until static-IP registration, broker permissions and execution controls are verified.</p>
         </article>
       </section>
 
       <section class="content-grid lower-grid">
         <article class="panel chart-panel" id="chart-workspace">
           <div class="panel-heading"><div><p class="eyebrow">TECHNICAL ANALYSIS</p><h3>Chart Workspace</h3><p>Price chart and indicators will load from verified candle data.</p></div><span class="coming-tag">AWAITING DATA</span></div>
-          <div class="chart-placeholder"><div class="chart-placeholder-icon">▥</div><strong>Chart will appear here</strong><p>Select a stock from scanner/watchlist after market data is connected.</p><div class="indicator-chips"><span>RSI 14</span><span>EMA 9 / 20 / 50</span><span>VWAP</span><span>MACD</span><span>ATR</span></div></div>
+          <div class="chart-toolbar"><label for="chart-symbol">Stock</label><select id="chart-symbol"><option value="">Select NSE equity</option></select><button id="load-chart" type="button" class="secondary-connect">Load chart</button><button id="fetch-history" type="button" class="secondary-connect">Fetch 5D Angel One history</button></div><div class="chart-shell"><div id="price-chart" role="img" aria-label="Candlestick chart will display verified market candles" class="price-chart"></div><div id="chart-empty-state" class="chart-empty-state">No candle data loaded. Sync instruments and import verified Angel One candles to view the chart.</div></div><div class="indicator-chips"><span>EMA 9</span><span>EMA 20</span><span>EMA 50</span><span>VWAP</span><span>RSI 14</span><span>MACD</span><span>ATR</span></div><div id="indicator-summary" class="indicator-summary">Indicator values will appear after loading stored candles.</div>
         </article>
         <article class="panel risk-panel" id="risk">
           <div class="panel-heading"><div><p class="eyebrow">CAPITAL PROTECTION</p><h3>Risk Management</h3><p>Configured hard limits</p></div><span class="shield-icon">◈</span></div>
@@ -95,10 +100,61 @@
       </section>
 
       <section class="content-grid bottom-grid">
-        <article class="panel compact-panel" id="positions"><div class="panel-heading"><div><p class="eyebrow">TRADE MANAGEMENT</p><h3>Positions & Orders</h3></div><span class="coming-tag">NOT CONNECTED</span></div><p class="compact-empty">No broker positions or orders available.</p></article>
-        <article class="panel compact-panel" id="journal"><div class="panel-heading"><div><p class="eyebrow">PERFORMANCE TRACKING</p><h3>Trade Journal</h3></div><span class="coming-tag">IN DEVELOPMENT</span></div><p class="compact-empty">Trade history will be recorded after journal storage is implemented.</p></article>
+        <article class="panel compact-panel" id="positions">
+          <div class="panel-heading"><div><p class="eyebrow">TRADE MANAGEMENT</p><h3>Positions & Orders</h3><p>Paper execution is available for testing; live broker orders remain locked.</p></div><span class="coming-tag">PAPER MODE</span></div>
+          <form id="paper-order-form" class="paper-order-form">
+            <label>Stock<select id="paper-symbol" required><option value="">Sync NSE instruments first</option></select></label>
+            <label>Side<select id="paper-side"><option value="BUY">BUY</option><option value="SELL">SELL</option></select></label>
+            <label>Reference price<input id="paper-price" type="number" min="0.05" step="0.05" required placeholder="Current / historical price"></label>
+            <label>Stop loss<input id="paper-stop" type="number" min="0.05" step="0.05" required></label>
+            <label>Target<input id="paper-target" type="number" min="0.05" step="0.05" required></label>
+            <label>Risk<select id="paper-risk"><option value="25">₹25</option><option value="50">₹50</option></select></label>
+            <button class="scan-button" type="submit">Validate & place PAPER trade</button>
+            <p id="paper-order-message" class="settings-help" role="status">Risk engine calculates quantity. No live order will be sent.</p>
+          </form>
+          <div id="positions-list" class="record-list"><p class="compact-empty">Loading positions…</p></div><h4 class="record-heading">Recent Orders</h4><div id="orders-list" class="record-list"><p class="compact-empty">Loading orders…</p></div>
+        </article>
+        <article class="panel compact-panel" id="journal"><div class="panel-heading"><div><p class="eyebrow">PERFORMANCE TRACKING</p><h3>Trade Journal</h3><p>Closed paper trades and estimated charges</p></div><span class="coming-tag">PAPER JOURNAL</span></div><div id="journal-list" class="record-list"><p class="compact-empty">Loading trade journal…</p></div></article>
       </section>
 
+
+      <section class="panel settings-panel" id="settings">
+        <div class="panel-heading">
+          <div><p class="eyebrow">APPLICATION CONFIGURATION</p><h3>Settings</h3><p>Safe defaults loaded from the backend. Secret credentials are never displayed here.</p></div>
+          <span class="coming-tag">PERSONAL WORKSPACE</span>
+        </div>
+        <div class="settings-grid">
+          <div class="settings-group">
+            <h4>Appearance</h4>
+            <div class="settings-row"><span>Colour theme</span><strong>Medical Green</strong></div>
+            <div class="settings-row"><span>Display mode</span><strong id="settings-theme-mode">Light</strong></div>
+            <p class="settings-help">Use the moon/sun button in the top bar to switch between Light and Dark Mode. Your choice is saved in this browser.</p>
+          </div>
+          <div class="settings-group">
+            <h4>Capital & Risk Limits</h4>
+            <div class="settings-row"><span>Initial capital</span><strong id="setting-initial-capital">₹5,000</strong></div>
+            <div class="settings-row"><span>Maximum capital</span><strong id="setting-max-capital">₹10,000</strong></div>
+            <div class="settings-row"><span>Risk per trade</span><strong id="setting-risk-range">₹25 – ₹50</strong></div>
+            <div class="settings-row"><span>Daily loss limit</span><strong id="setting-daily-loss">₹100</strong></div>
+            <div class="settings-row"><span>Maximum open positions</span><strong id="setting-max-positions">1</strong></div>
+          </div>
+          <div class="settings-group">
+            <h4>Trading Safety</h4>
+            <div class="settings-row"><span>Mode</span><strong id="setting-trading-mode">Paper</strong></div>
+            <div class="settings-row"><span>Auto Trading</span><strong class="safe-off">OFF</strong></div>
+            <div class="settings-row"><span>Live order placement</span><strong class="safe-off">Disabled</strong></div>
+            <p class="settings-help">These limits are read-only in this build. Editing risk limits will be enabled only after persistent settings and server-side risk validation are implemented.</p>
+          </div>
+          <div class="settings-group">
+            <h4>Broker & Data</h4>
+            <div class="settings-row"><span>Broker</span><strong>Angel One SmartAPI</strong></div>
+            <div class="settings-row"><span>Market data</span><strong id="setting-market-data">Not connected</strong></div>
+            <div class="settings-row"><span>Credentials</span><strong>Backend environment only</strong></div>
+            <p class="settings-help">Never enter API keys, PINs, TOTP seeds or broker tokens in frontend settings or GitHub.</p>
+          </div>
+        </div>
+      </section>
+      <section class="panel backtest-panel" id="backtesting"><div class="panel-heading"><div><p class="eyebrow">STRATEGY VALIDATION</p><h3>Historical Backtesting</h3><p>Runs only on stored historical OHLCV candles. No future data is used for entry.</p></div><span class="coming-tag">HISTORICAL ONLY</span></div><div class="backtest-controls"><label>Stock<select id="backtest-symbol"><option value="">Select NSE equity</option></select></label><label>From<input id="backtest-start" type="date"></label><label>To<input id="backtest-end" type="date"></label><button id="run-backtest" class="scan-button" type="button">RUN BACKTEST</button></div><div id="backtest-results" class="record-list"><p class="compact-empty">Choose a stock and date range after storing historical candles.</p></div></section>
       <footer><span>© 2026 HIND TECH GROUP · SHAREMARKET</span><span>PERSONAL TRADING WORKSPACE · AUTO TRADING OFF</span></footer>
     </main>
   </div>

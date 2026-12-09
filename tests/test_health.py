@@ -35,3 +35,46 @@ def test_broker_is_not_connected_without_credentials() -> None:
     response = client.get("/api/v1/broker/angelone/status")
     assert response.status_code == 200
     assert response.json()["connected"] is False
+
+
+def test_safe_system_settings_are_exposed_without_secrets() -> None:
+    response = client.get("/api/v1/system/settings")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["initial_capital_inr"] == 5000
+    assert body["max_capital_inr"] == 10000
+    assert body["min_risk_per_trade_inr"] == 25
+    assert body["max_risk_per_trade_inr"] == 50
+    assert body["daily_loss_limit_inr"] == 100
+    assert body["max_simultaneous_positions"] == 1
+    assert body["auto_trading_enabled"] is False
+    assert body["live_orders_enabled"] is False
+    assert "angel_api_key" not in body
+    assert "angel_totp_secret" not in body
+
+
+def test_settings_navigation_target_exists() -> None:
+    response = client.get("/")
+    assert response.status_code == 200
+    assert 'id="settings"' in response.text
+    assert 'id="mobile-menu-toggle"' in response.text
+
+
+def test_database_models_initialize_and_include_trading_tables():
+    from backend.app.db.session import Base, init_db
+    from backend.app.models import entities  # noqa: F401
+    init_db()
+    expected = {"instruments", "market_candles", "scan_runs", "signals", "orders", "positions", "trade_journal"}
+    assert expected.issubset(set(Base.metadata.tables))
+
+
+def test_manual_live_orders_are_locked_by_default():
+    response = client.post("/api/v1/trading/live/orders", json={
+        "symbol": "SBIN", "symbol_token": "3045", "side": "BUY", "quantity": 1,
+        "limit_price": "100", "stop_loss": "99", "target": "102",
+        "requested_risk": "25", "quote_timestamp": "2026-12-09T09:30:00+05:30",
+        "idempotency_key": "test-order-key-001",
+    })
+    assert response.status_code == 403
+    status = client.get("/api/v1/system/status").json()
+    assert status["live_orders_enabled"] is False

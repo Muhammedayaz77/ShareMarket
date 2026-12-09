@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from threading import RLock, Thread
+import time
 from typing import Any
 
 import pyotp
@@ -9,6 +10,7 @@ from SmartApi import SmartConnect
 from SmartApi.smartWebSocketV2 import SmartWebSocketV2
 
 from backend.app.core.config import get_settings
+from backend.app.services.candle_aggregator import candle_aggregator
 
 
 class AngelOneNotConfiguredError(RuntimeError):
@@ -28,6 +30,7 @@ class AngelOneService:
         self._stream_thread: Thread | None = None
         self._latest_ticks: dict[str, Any] = {}
         self._stream_error: str | None = None
+        self._last_historical_request_at: float = 0.0
         self._lock = RLock()
 
     def status(self) -> dict[str, Any]:
@@ -39,6 +42,7 @@ class AngelOneService:
             "client_name": self._profile.get("name") if self._profile else None,
             "streaming": bool(self._stream_thread and self._stream_thread.is_alive()),
             "stream_error": self._stream_error,
+            "candle_aggregator_error": candle_aggregator.last_error,
         }
 
     def connect(self) -> dict[str, Any]:
@@ -112,6 +116,7 @@ class AngelOneService:
                 if isinstance(message, dict):
                     token = str(message.get("token", "unknown"))
                     self._latest_ticks[token] = message
+                    candle_aggregator.process_tick(message)
 
             def on_error(wsapp: Any, error: Any) -> None:
                 self._stream_error = str(error)
@@ -158,6 +163,27 @@ class AngelOneService:
         response = self._require_client().getCandleData(params)
         if not isinstance(response, dict) or not response.get("status"):
             raise RuntimeError("Angel One historical candle request failed.")
+        return response
+
+    
+    def place_order(self, order_params: dict[str, Any]) -> dict[str, Any]:
+        response = self._require_client().placeOrder(order_params)
+        if isinstance(response, dict):
+            if not response.get("status"):
+                raise RuntimeError(response.get("message", "Angel One rejected the order request."))
+            data = response.get("data") or {}
+            order_id = data.get("orderid") or data.get("order_id")
+            if not order_id:
+                raise RuntimeError("Angel One response did not include an order ID.")
+            return {"order_id": str(order_id), "response": response}
+        if isinstance(response, str) and response.strip():
+            return {"order_id": response.strip(), "response": {"raw": response}}
+        raise RuntimeError("Angel One did not confirm an order ID.")
+
+    def order_book(self) -> dict[str, Any]:
+        response = self._require_client().orderBook()
+        if not isinstance(response, dict) or not response.get("status"):
+            raise RuntimeError("Angel One order-book verification failed.")
         return response
 
 

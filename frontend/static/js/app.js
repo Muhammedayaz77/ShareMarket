@@ -1,3 +1,32 @@
+import { initializePriceChart } from "./services/chart.js";
+
+/* Persist the user's Medical Green light/dark theme preference. */
+const themeToggle = document.querySelector("#theme-toggle");
+const themeMeta = document.querySelector('meta[name="theme-color"]');
+const savedTheme = window.localStorage.getItem("sharemarket-theme");
+const initialTheme = savedTheme === "dark" ? "dark" : "light";
+
+function applyTheme(theme) {
+  const isDark = theme === "dark";
+  document.documentElement.dataset.theme = isDark ? "dark" : "light";
+  if (themeToggle) {
+    themeToggle.textContent = isDark ? "☀️" : "🌙";
+    themeToggle.setAttribute("aria-pressed", String(isDark));
+    themeToggle.setAttribute("aria-label", isDark ? "Switch to light mode" : "Switch to dark mode");
+    themeToggle.title = isDark ? "Switch to light mode" : "Switch to dark mode";
+  }
+  if (themeMeta) themeMeta.setAttribute("content", isDark ? "#0b1220" : "#F3F8F4");
+  const themeModeLabel = document.querySelector("#settings-theme-mode");
+  if (themeModeLabel) themeModeLabel.textContent = isDark ? "Dark" : "Light";
+}
+
+applyTheme(initialTheme);
+themeToggle?.addEventListener("click", () => {
+  const nextTheme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  window.localStorage.setItem("sharemarket-theme", nextTheme);
+  applyTheme(nextTheme);
+});
+
 const sessionDate = document.querySelector("#session-date");
 const backendStatus = document.querySelector("#backend-status");
 const brokerStatus = document.querySelector("#broker-status");
@@ -17,24 +46,121 @@ if (sessionDate) {
   }).format(new Date());
 }
 
-// GitHub Pages serves static files only. Keep the UI honest until a FastAPI
-// backend URL is configured and deployed; never fabricate broker/data status.
-if (backendStatus) backendStatus.textContent = "Backend not deployed";
-if (brokerStatus) brokerStatus.textContent = "Not connected";
+// The dashboard talks only to its same-origin FastAPI backend. SmartAPI
+// credentials and session tokens remain server-side; the browser never sees them.
+const marketDataStatus = document.querySelector("#market-data-status");
+const marketFeedStatus = document.querySelector("#market-feed-status");
+const websocketStatus = document.querySelector("#websocket-status");
+
+function setBrokerUi({ backend, connected, feed, websocket }) {
+  if (backendStatus) backendStatus.textContent = backend;
+  if (brokerStatus) brokerStatus.textContent = connected ? "Session verified" : "Not connected";
+  if (marketDataStatus) marketDataStatus.lastChild.textContent = connected ? " BROKER SESSION READY · FEED NOT STARTED" : " MARKET DATA NOT CONNECTED";
+  if (marketFeedStatus) marketFeedStatus.textContent = feed || "Not started";
+  if (websocketStatus) websocketStatus.textContent = websocket || "Disconnected";
+}
+
+async function refreshBrokerStatus() {
+  try {
+    const response = await fetch("/api/v1/broker/angelone/status", { headers: { Accept: "application/json" } });
+    if (!response.ok) throw new Error("Backend unavailable");
+    const status = await response.json();
+    setBrokerUi({
+      backend: status.configured ? "Backend online · credentials configured" : "Backend online · credentials missing",
+      connected: Boolean(status.connected),
+      feed: status.connected ? "Session ready; feed pending" : "Unavailable",
+      websocket: status.streaming ? "Streaming" : "Disconnected",
+    });
+  } catch {
+    setBrokerUi({ backend: "Backend not available on this website", connected: false, feed: "Unavailable", websocket: "Disconnected" });
+  }
+}
+
+async function connectToAngelOne(button) {
+  if (button) {
+    button.disabled = true;
+    button.textContent = "Connecting…";
+  }
+  try {
+    const response = await fetch("/api/v1/broker/angelone/connect", {
+      method: "POST",
+      headers: { Accept: "application/json" },
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !result.connected) {
+      const message = response.status === 404 || response.status === 405
+        ? "FastAPI backend is not running here. Start the local FastAPI app or deploy the backend first."
+        : "Angel One login failed. Check your backend .env settings, TOTP clock and server logs.";
+      throw new Error(message);
+    }
+    await refreshBrokerStatus();
+    window.alert("Angel One login and profile verification succeeded. Live market feed is not started yet; instrument tokens and subscriptions are the next step.");
+  } catch (error) {
+    window.alert(error.message || "Could not connect to the FastAPI backend.");
+    await refreshBrokerStatus();
+  } finally {
+    if (button) {
+      button.disabled = false;
+      button.innerHTML = button.id === "connect-broker" ? 'Connect Angel One <b>↗</b>' : 'Connect trading account <span>→</span>';
+    }
+  }
+}
 
 connectButtons.forEach((button) => {
-  button.addEventListener("click", () => {
-    window.alert(
-      "Angel One connection is not available on GitHub Pages. The FastAPI backend must be deployed first. Your API credentials must remain on the backend and must never be entered on this website."
-    );
-  });
+  button.addEventListener("click", () => connectToAngelOne(button));
 });
+refreshBrokerStatus();
 
-scanButton?.addEventListener("click", () => {
-  window.alert(
-    "Market scanner is not active yet. It requires verified Angel One market data, instrument tokens, technical indicators and risk validation. No sample or artificial BUY/SELL signals will be shown."
-  );
-});
+async function runMarketScan() {
+  if (!scanButton) return;
+  scanButton.disabled = true;
+  scanButton.textContent = "Scanning…";
+  try {
+    const response = await fetch("/api/v1/market/scan", { method: "POST" });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.detail || "Market scan failed");
+    const rows = [...(result.buy || []), ...(result.sell || [])];
+    const tbody = document.getElementById("scanner-results");
+    if (tbody) {
+      tbody.replaceChildren();
+      if (!rows.length) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 7;
+        td.innerHTML = '<div class="table-empty"><span class="empty-symbol">⌕</span><strong>No confirmed opportunities</strong><p>Not enough fresh candles or no setup passed all confirmation rules.</p></div>';
+        tr.append(td); tbody.append(tr);
+      } else {
+        rows.forEach((item) => {
+          const tr = document.createElement("tr");
+          const plan = item.trade_plan || {};
+          const money = (value) => value == null ? "—" : "₹" + Number(value).toFixed(2);
+          const values = [item.symbol || "—", money(item.close), item.direction, money(plan.entry), money(plan.stop_loss), money(plan.target_1) + " / " + money(plan.target_2), String(item.score) + "/100"];
+          values.forEach((value, index) => {
+            const td = document.createElement("td");
+            td.textContent = value;
+            if (index === 2) td.className = item.direction === "BUY" ? "signal-buy" : "signal-sell";
+            if (index === 3 && plan.quantity) td.title = `Qty ${plan.quantity} · Capital ₹${plan.capital_required} · Max loss ₹${plan.maximum_estimated_loss} · R:R ${Number(plan.reward_risk).toFixed(2)}`;
+            tr.append(td);
+          });
+          tbody.append(tr);
+        });
+      }
+    }
+    document.querySelectorAll(".scanner-tab").forEach((tab) => {
+      const count = tab.querySelector("b");
+      if (count) count.textContent = tab.dataset.filter === "buy" ? String(result.buy.length) : tab.dataset.filter === "sell" ? String(result.sell.length) : String(rows.length);
+    });
+    const stamp = document.getElementById("last-scan-time");
+    if (stamp) stamp.textContent = "Last scan: " + new Date(result.data_timestamp).toLocaleTimeString("en-IN");
+    window.alert(`Scan completed. ${result.buy.length} BUY and ${result.sell.length} SELL candidates passed the deterministic filters. No signals are forced.`);
+  } catch (error) {
+    window.alert(error.message || "Market scan unavailable. Confirm the backend and candle data.");
+  } finally {
+    scanButton.disabled = false;
+    scanButton.innerHTML = '⌕ <span>SCAN MARKET</span>';
+  }
+}
+scanButton?.addEventListener("click", runMarketScan);
 
 document.querySelectorAll(".scanner-tab").forEach((tab) => {
   tab.addEventListener("click", () => {
@@ -52,3 +178,374 @@ document.querySelectorAll(".nav-link").forEach((link) => {
     });
   });
 });
+
+
+// Keep the mobile sidebar reachable without hiding navigation destinations.
+const mobileMenuToggle = document.querySelector("#mobile-menu-toggle");
+const mobileBackdrop = document.querySelector("#mobile-nav-backdrop");
+const sidebar = document.querySelector("#primary-sidebar");
+
+function closeMobileMenu() {
+  sidebar?.classList.remove("is-open");
+  mobileBackdrop?.classList.remove("is-visible");
+  mobileMenuToggle?.setAttribute("aria-expanded", "false");
+}
+mobileMenuToggle?.addEventListener("click", () => {
+  const isOpen = sidebar?.classList.toggle("is-open") ?? false;
+  mobileBackdrop?.classList.toggle("is-visible", isOpen);
+  mobileMenuToggle.setAttribute("aria-expanded", String(isOpen));
+});
+mobileBackdrop?.addEventListener("click", closeMobileMenu);
+
+// Update navigation state on direct links, browser back/forward and clicks.
+function syncActiveNavigation() {
+  const target = window.location.hash || "#dashboard";
+  document.querySelectorAll(".nav-link").forEach((link) => {
+    link.classList.toggle("active", link.getAttribute("href") === target);
+  });
+}
+window.addEventListener("hashchange", syncActiveNavigation);
+document.querySelectorAll(".nav-link").forEach((link) => {
+  link.addEventListener("click", closeMobileMenu);
+});
+syncActiveNavigation();
+
+// Fetch only non-secret, server-configured settings; never invent broker/account data.
+async function loadApplicationSettings() {
+  try {
+    const response = await fetch("/api/v1/system/settings", { headers: { Accept: "application/json" } });
+    if (!response.ok) throw new Error("Settings endpoint unavailable");
+    const config = await response.json();
+    const money = (value) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(value);
+    const put = (id, value) => {
+      const element = document.getElementById(id);
+      if (element) element.textContent = value;
+    };
+    put("setting-initial-capital", money(config.initial_capital_inr));
+    put("setting-max-capital", money(config.max_capital_inr));
+    put("setting-risk-range", money(config.min_risk_per_trade_inr) + " – " + money(config.max_risk_per_trade_inr));
+    put("setting-daily-loss", money(config.daily_loss_limit_inr));
+    put("setting-max-positions", String(config.max_simultaneous_positions));
+    put("setting-trading-mode", String(config.trading_mode).toUpperCase());
+    put("settings-theme-mode", document.documentElement.dataset.theme === "dark" ? "Dark" : "Light");
+    put("setting-market-data", "Awaiting verified broker feed");
+  } catch {
+    // Keep clearly identified safe defaults visible when running static preview.
+  }
+}
+loadApplicationSettings();
+
+
+const chart = initializePriceChart(document.getElementById("price-chart"));
+const chartSymbolSelect = document.getElementById("chart-symbol");
+const loadChartButton = document.getElementById("load-chart");
+const chartEmptyState = document.getElementById("chart-empty-state");
+const syncInstrumentsButton = document.getElementById("sync-instruments");
+syncInstrumentsButton?.addEventListener("click", async () => {
+  syncInstrumentsButton.disabled = true;
+  syncInstrumentsButton.textContent = "Syncing…";
+  try {
+    const response = await fetch("/api/v1/market/instruments/sync", { method: "POST" });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.detail || "Instrument master sync failed");
+    await loadChartInstruments();
+    await loadPaperSymbols();
+    await loadBacktestSymbols();
+    window.alert(`Angel One instrument master sync completed. NSE equity instruments updated: ${result.nse_equities_upserted}. Data timestamp: ${result.as_of}`);
+  } catch (error) {
+    window.alert(error.message || "Instrument sync failed. Confirm backend and internet access.");
+  } finally {
+    syncInstrumentsButton.disabled = false;
+    syncInstrumentsButton.textContent = "Sync NSE instruments";
+  }
+});
+
+
+async function loadChartInstruments() {
+  if (!chartSymbolSelect) return;
+  try {
+    const response = await fetch("/api/v1/market/instruments?limit=200");
+    const data = await response.json();
+    (data.items || []).forEach((item) => {
+      const option = document.createElement("option");
+      option.value = item.token;
+      option.textContent = item.symbol;
+      chartSymbolSelect.append(option);
+    });
+  } catch { /* No local instrument master yet. */ }
+}
+async function loadSelectedChart() {
+  if (!chart || !chartSymbolSelect?.value) return;
+  const end = new Date();
+  const start = new Date(end.getTime() - 7 * 24 * 60 * 60 * 1000);
+  const params = new URLSearchParams({ exchange: "NSE", token: chartSymbolSelect.value, interval: "FIVE_MINUTE", start: start.toISOString(), end: end.toISOString() });
+  try {
+    const response = await fetch("/api/v1/market/candles/indicators?" + params.toString());
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || "Chart candles unavailable");
+    chart.setData(data.items || []);
+    if (data.items?.length) {
+      chart.chart.timeScale().fitContent();
+      if (chartEmptyState) chartEmptyState.hidden = true;
+    } else if (chartEmptyState) {
+      chartEmptyState.hidden = false;
+      chartEmptyState.textContent = "No stored historical candles for this instrument and period.";
+    }
+  } catch (error) {
+    if (chartEmptyState) { chartEmptyState.hidden = false; chartEmptyState.textContent = error.message; }
+  }
+}
+loadChartInstruments();
+loadChartButton?.addEventListener("click", loadSelectedChart);
+
+
+// Paper-trading workflow: the risk API approves quantity before a simulated order.
+const paperForm = document.getElementById("paper-order-form");
+const paperSymbol = document.getElementById("paper-symbol");
+const paperMessage = document.getElementById("paper-order-message");
+const positionsList = document.getElementById("positions-list");
+const journalList = document.getElementById("journal-list");
+
+async function loadPaperSymbols() {
+  if (!paperSymbol) return;
+  try {
+    const response = await fetch("/api/v1/market/instruments?limit=2000");
+    const data = await response.json();
+    paperSymbol.replaceChildren(new Option("Select NSE equity", ""));
+    (data.items || []).forEach((item) => paperSymbol.add(new Option(item.symbol, item.token)));
+  } catch { /* instrument master not synchronized yet */ }
+}
+async function refreshPositions() {
+  if (!positionsList) return;
+  try {
+    const response = await fetch("/api/v1/trading/positions");
+    const data = await response.json();
+    positionsList.replaceChildren();
+    const open = (data.items || []).filter((item) => item.status === "OPEN");
+    const countNode = document.getElementById("open-positions-count");
+    if (countNode) countNode.textContent = String(open.length);
+    if (!open.length) {
+      positionsList.textContent = "No open paper positions.";
+      return;
+    }
+    open.forEach((position) => {
+      const card = document.createElement("div");
+      card.className = "record-item";
+      const title = document.createElement("strong");
+      title.textContent = position.symbol + " · " + position.side + " · Qty " + position.quantity;
+      const meta = document.createElement("span");
+      meta.textContent = "Entry ₹" + Number(position.average_price).toFixed(2);
+      const exit = document.createElement("input");
+      exit.type = "number"; exit.min = "0.05"; exit.step = "0.05"; exit.placeholder = "Exit price";
+      const close = document.createElement("button");
+      close.type = "button"; close.className = "secondary-connect"; close.textContent = "Close paper position";
+      close.addEventListener("click", async () => {
+        if (!exit.value) { window.alert("Enter a simulated exit price first."); return; }
+        const result = await fetch("/api/v1/trading/paper/positions/" + position.id + "/close", {
+          method: "POST", headers: {"Content-Type":"application/json"},
+          body: JSON.stringify({exit_price: exit.value, notes: "Closed from ShareMarket dashboard"}),
+        });
+        const body = await result.json();
+        if (!result.ok) { window.alert(body.detail || "Could not close position."); return; }
+        window.alert("Paper position closed. Net P&L after estimated charges: ₹" + body.net_pnl);
+        await refreshPositions(); await refreshJournal();
+      });
+      card.append(title, meta, exit, close);
+      positionsList.append(card);
+    });
+  } catch { positionsList.textContent = "Backend unavailable; positions cannot be loaded."; }
+}
+async function refreshJournal() {
+  if (!journalList) return;
+  try {
+    const response = await fetch("/api/v1/trading/journal");
+    const data = await response.json();
+    journalList.replaceChildren();
+    if (!data.items?.length) { journalList.textContent = "No closed paper trades yet."; return; }
+    const today = new Date().toLocaleDateString("en-CA", {timeZone:"Asia/Kolkata"});
+    const todayPnl = data.items.filter((trade) => trade.exit_time && new Date(trade.exit_time).toLocaleDateString("en-CA", {timeZone:"Asia/Kolkata"}) === today).reduce((sum, trade) => sum + Number(trade.net_pnl || 0), 0);
+    const pnlNode = document.getElementById("day-pnl-value");
+    if (pnlNode) pnlNode.textContent = (todayPnl >= 0 ? "+" : "−") + "₹" + Math.abs(todayPnl).toFixed(2);
+    data.items.forEach((trade) => {
+      const item = document.createElement("div");
+      item.className = "record-item";
+      const title = document.createElement("strong");
+      title.textContent = trade.symbol + " · " + trade.side + " · Qty " + trade.quantity;
+      const meta = document.createElement("span");
+      meta.textContent = "Net P&L ₹" + Number(trade.net_pnl || 0).toFixed(2) + " · Estimated charges ₹" + Number(trade.charges || 0).toFixed(2);
+      item.append(title, meta); journalList.append(item);
+    });
+  } catch { journalList.textContent = "Backend unavailable; journal cannot be loaded."; }
+}
+paperForm?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!paperSymbol?.value) { window.alert("Select a stock. Sync the NSE instrument master first."); return; }
+  const selected = paperSymbol.selectedOptions[0];
+  const payload = {
+    direction: document.getElementById("paper-side").value,
+    entry: document.getElementById("paper-price").value,
+    stop_loss: document.getElementById("paper-stop").value,
+    target: document.getElementById("paper-target").value,
+    requested_risk: document.getElementById("paper-risk").value,
+  };
+  paperMessage.textContent = "Checking capital, quantity, reward/risk and estimated charges…";
+  try {
+    const planResponse = await fetch("/api/v1/trading/plan", {
+      method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(payload),
+    });
+    const plan = await planResponse.json();
+    if (!planResponse.ok) throw new Error(plan.detail || "Risk validation failed");
+    const approved = window.confirm(
+      `PAPER TRADE ONLY
+${selected.text} ${payload.direction}
+Quantity: ${plan.quantity}
+Capital: ₹${plan.capital_required}
+Maximum estimated loss: ₹${plan.maximum_estimated_loss}
+Reward/Risk: ${Number(plan.reward_risk).toFixed(2)}
+
+Place simulated paper trade?`
+    );
+    if (!approved) { paperMessage.textContent = "Paper order cancelled."; return; }
+    const orderResponse = await fetch("/api/v1/trading/paper/orders", {
+      method: "POST", headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({
+        symbol: selected.text, symbol_token: paperSymbol.value, side: payload.direction,
+        quantity: plan.quantity, reference_price: payload.entry, stop_loss: payload.stop_loss,
+        target: payload.target, requested_risk: payload.requested_risk,
+        idempotency_key: crypto.randomUUID(),
+      }),
+    });
+    const order = await orderResponse.json();
+    if (!orderResponse.ok) throw new Error(order.detail || "Paper order failed");
+    paperMessage.textContent = "Paper position opened. No live Angel One order was sent.";
+    await refreshPositions();
+  } catch (error) {
+    paperMessage.textContent = error.message;
+  }
+});
+loadPaperSymbols(); refreshPositions(); refreshJournal();
+
+
+const fetchHistoryButton = document.getElementById("fetch-history");
+fetchHistoryButton?.addEventListener("click", async () => {
+  if (!chartSymbolSelect?.value) { window.alert("Select an NSE stock first."); return; }
+  fetchHistoryButton.disabled = true;
+  fetchHistoryButton.textContent = "Fetching…";
+  const to = new Date();
+  const from = new Date(to.getTime() - 5 * 24 * 60 * 60 * 1000);
+  try {
+    const response = await fetch("/api/v1/broker/angelone/market-data/candles", {
+      method: "POST", headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({
+        exchange: "NSE", symboltoken: chartSymbolSelect.value, interval: "FIVE_MINUTE",
+        fromdate: from.toISOString(), todate: to.toISOString(),
+      }),
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.detail || "Angel One historical request failed");
+    await loadSelectedChart();
+    window.alert(`Historical candle request completed. Stored rows: ${result.stored_candles ?? 0}. Source: Angel One SmartAPI.`);
+  } catch (error) {
+    window.alert(error.message || "Historical data could not be fetched.");
+  } finally {
+    fetchHistoryButton.disabled = false;
+    fetchHistoryButton.textContent = "Fetch 5D Angel One history";
+  }
+});
+
+
+const backtestSymbol = document.getElementById("backtest-symbol");
+const backtestButton = document.getElementById("run-backtest");
+const backtestResults = document.getElementById("backtest-results");
+async function loadBacktestSymbols() {
+  if (!backtestSymbol) return;
+  try {
+    const response = await fetch("/api/v1/market/instruments?limit=2000");
+    const data = await response.json();
+    (data.items || []).forEach((item) => backtestSymbol.add(new Option(item.symbol, item.token)));
+  } catch { /* instrument master unavailable */ }
+}
+backtestButton?.addEventListener("click", async () => {
+  if (!backtestSymbol?.value) { window.alert("Select a stock first."); return; }
+  const start = document.getElementById("backtest-start").value;
+  const end = document.getElementById("backtest-end").value;
+  if (!start || !end) { window.alert("Select the backtest date range."); return; }
+  const params = new URLSearchParams({token:backtestSymbol.value,start:start+"T00:00:00",end:end+"T23:59:59"});
+  backtestButton.disabled = true; backtestButton.textContent = "RUNNING…";
+  try {
+    const response = await fetch("/api/v1/backtest/run-stored?" + params.toString(), {method:"POST"});
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.detail || "Backtest failed");
+    backtestResults.textContent = "";
+    const summary = document.createElement("div"); summary.className = "record-item";
+    const title = document.createElement("strong"); title.textContent = "Net P&L: ₹" + Number(result.net_pnl).toFixed(2);
+    const detail = document.createElement("span"); detail.textContent = result.closed_trade_count + " closed trades · Win rate " + Number(result.win_rate_percent).toFixed(1) + "% · Profit factor " + result.profit_factor + " · Max DD " + Number(result.maximum_drawdown_percent).toFixed(2) + "% · Charges/slippage ₹" + Number(result.estimated_charges_and_slippage).toFixed(2) + " · " + result.candles_used + " candles · " + result.source;
+    summary.append(title, detail); backtestResults.append(summary);
+    (result.trades || []).forEach((trade) => {
+      const item = document.createElement("div"); item.className = "record-item";
+      const name = document.createElement("strong"); name.textContent = trade.side + " · Qty " + trade.quantity;
+      const pnl = document.createElement("span"); pnl.textContent = "Net ₹" + Number(trade.net_pnl).toFixed(2) + " · Charges ₹" + Number(trade.charges).toFixed(2);
+      item.append(name, pnl); backtestResults.append(item);
+    });
+  } catch (error) { backtestResults.textContent = error.message; }
+  finally { backtestButton.disabled = false; backtestButton.textContent = "RUN BACKTEST"; }
+});
+loadBacktestSymbols();
+
+
+const startFeedButton = document.getElementById("start-live-feed");
+const stopFeedButton = document.getElementById("stop-live-feed");
+startFeedButton?.addEventListener("click", async () => {
+  startFeedButton.disabled = true;
+  startFeedButton.textContent = "Starting feed…";
+  try {
+    const instrumentResponse = await fetch("/api/v1/market/instruments?limit=500");
+    const instrumentData = await instrumentResponse.json();
+    const tokens = (instrumentData.items || []).map((item) => item.token).filter(Boolean);
+    if (!tokens.length) throw new Error("Sync the Angel One NSE instrument master first.");
+    const response = await fetch("/api/v1/broker/angelone/stream/start", {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({mode:2,token_list:[{exchangeType:1,tokens}]}),
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.detail || "WebSocket feed could not start");
+    window.alert("Angel One live NSE feed start requested for " + result.subscribed_tokens + " tokens. Check broker status for connection errors. Completed 1m/5m candles are stored as ticks arrive.");
+    await refreshBrokerStatus();
+  } catch(error) { window.alert(error.message || "Live feed could not start."); }
+  finally { startFeedButton.disabled = false; startFeedButton.textContent = "Start live NSE feed"; }
+});
+stopFeedButton?.addEventListener("click", async () => {
+  try {
+    const response = await fetch("/api/v1/broker/angelone/stream/stop", {method:"POST"});
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.detail || "Could not stop feed");
+    window.alert("Live feed stop requested.");
+    await refreshBrokerStatus();
+  } catch(error) { window.alert(error.message || "Could not stop feed."); }
+});
+
+
+const ordersList = document.getElementById("orders-list");
+async function refreshOrders() {
+  if (!ordersList) return;
+  try {
+    const response = await fetch("/api/v1/trading/orders");
+    const data = await response.json();
+    ordersList.replaceChildren();
+    if (!data.items?.length) { ordersList.textContent = "No orders recorded yet."; return; }
+    data.items.slice(0, 10).forEach((order) => {
+      const item = document.createElement("div"); item.className = "record-item";
+      const title = document.createElement("strong");
+      title.textContent = order.symbol + " · " + order.side + " · " + order.status;
+      const meta = document.createElement("span");
+      meta.textContent = "Qty " + order.quantity + " · " + order.mode + " · " + new Date(order.created_at).toLocaleString("en-IN");
+      item.append(title, meta); ordersList.append(item);
+    });
+  } catch { ordersList.textContent = "Backend unavailable; order history cannot be loaded."; }
+}
+refreshOrders();
+const originalRefreshPositions = refreshPositions;
+refreshPositions = async function() {
+  await originalRefreshPositions();
+  await refreshOrders();
+};

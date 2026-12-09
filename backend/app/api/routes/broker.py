@@ -1,7 +1,10 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Literal
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+from backend.app.db.session import get_db
+from backend.app.repositories.market_data import MarketDataRepository
 from pydantic import BaseModel, Field
 
 from backend.app.core.config import get_settings
@@ -82,7 +85,7 @@ def market_quote(request: QuoteRequest) -> dict:
 
 
 @router.post("/market-data/candles")
-def historical_candles(request: CandleRequest) -> dict:
+def historical_candles(request: CandleRequest, db: Session = Depends(get_db)) -> dict:
     if request.fromdate >= request.todate:
         raise HTTPException(status_code=422, detail="fromdate must be earlier than todate.")
     settings = get_settings()
@@ -95,6 +98,22 @@ def historical_candles(request: CandleRequest) -> dict:
         "todate": request.todate.strftime("%Y-%m-%d %H:%M"),
     }
     try:
-        return angel_one_service.historical_candles(params)
+        response = angel_one_service.historical_candles(params)
+        raw_rows = response.get("data") or []
+        normalized = []
+        for row in raw_rows:
+            if not isinstance(row, (list, tuple)) or len(row) < 6:
+                continue
+            candle_time = datetime.fromisoformat(str(row[0]).replace("Z", "+00:00")).astimezone(timezone.utc).replace(tzinfo=None)
+            normalized.append({
+                "exchange": request.exchange, "symbol_token": request.symboltoken,
+                "interval": request.interval, "candle_time": candle_time,
+                "open": row[1], "high": row[2], "low": row[3],
+                "close": row[4], "volume": int(row[5]), "provider": "ANGEL_ONE_HISTORICAL",
+            })
+        stored = MarketDataRepository(db).upsert_candles(normalized) if normalized else 0
+        response["stored_candles"] = stored
+        response["data_provider"] = "Angel One SmartAPI historical candles"
+        return response
     except Exception as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc

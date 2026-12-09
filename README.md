@@ -1,83 +1,89 @@
 # ShareMarket
 
-**A Hind Tech Group (HTG) product** — a personal, single-user NSE equity intraday market intelligence workspace.
-
-## Current development stage: foundation
-
-- HTG-branded responsive ShareMarket dashboard.
-- FastAPI health and system-status endpoints.
-- Initial Angel One SmartAPI adapter for TOTP login, profile verification, quotes, historical candles and WebSocket V2 tick streaming.
-- Auto trading is OFF. Live order placement is not implemented.
-- No market scanner, technical indicator engine, ranking engine, database persistence or trading execution is available yet.
+**Hind Tech Group (HTG)** — personal, single-user NSE equity intraday research and paper-trading workspace.
 
 ## Technology
 
-- Backend: Python 3.11+, FastAPI, Pydantic Settings
-- Frontend: HTML5, CSS3, vanilla JavaScript ES modules
-- Database target: SQLite local / MySQL production (persistence layer is not implemented yet)
-- Primary market-data provider: Angel One SmartAPI
-- NSE public data: secondary reference only; not scraped or treated as an unrestricted live feed
+- Frontend: HTML5, CSS3, vanilla JavaScript ES modules, TradingView Lightweight Charts.
+- Backend: Python 3.11+, FastAPI, SQLAlchemy.
+- Local database: SQLite. Production database: MySQL via PyMySQL and Alembic.
+- Broker: Angel One SmartAPI / SmartWebSocketV2.
+- Theme: HTG Medical Green, Light/Dark toggle. No frontend framework migration.
 
-## Security
+## Current development state
 
-Never commit .env, API keys, client codes, PINs, TOTP seeds, JWTs, refresh tokens or feed tokens. Keep broker credentials on the backend only. The browser must never receive SmartAPI secrets or session tokens. Configure secrets only in your local untracked .env file or an approved server-side secret store.
+Implemented foundations:
+- Responsive dashboard, Medical Green theme, Light/Dark preference, settings and navigation.
+- SQLAlchemy schema and Alembic initial migration for instruments, candles, scans, signals, orders, positions and trade journal.
+- Angel One NSE cash instrument-master sync; historical candle fetch and persistence.
+- SmartWebSocketV2 tick aggregation into 1-minute and 5-minute candles.
+- Deterministic RSI 14, EMA 9/20/50, session VWAP, MACD, ATR 14 and relative-volume calculations.
+- Initial BUY/SELL confirmation rules, 100-point score foundation, up to 3 candidates per side and risk-based trade plans.
+- TradingView Lightweight Charts with EMA/VWAP overlays.
+- Risk plan, current published charge assumptions, paper order, stop/target monitoring, journal and stored-candle backtest.
+- Guarded manual live-order adapter and order-book reconciliation route. Live order path remains locked.
+
+Still incomplete / not production-ready:
+- Actual Angel One account authentication and live feed have not been verified.
+- Static IP is an order-execution requirement, not a prerequisite for all market-data access. Market-data login/feed still needs account testing. Static IP, broker order permissions, personal login/security, partial-fill handling, position reconciliation and protective stop execution remain unverified/incomplete.
+- Scanner still needs full liquid-universe history backfill, bid/ask spread/liquidity filters, PDH/PDL, opening range, patterns and sector/index context.
+- Strategy needs broad out-of-sample backtest and paper validation.
 
 ## Local setup
 
-```bash
+```powershell
 python -m venv .venv
-# Windows PowerShell:
 .venv\\Scripts\\Activate.ps1
-# macOS/Linux:
-# source .venv/bin/activate
 pip install -r backend/requirements.txt
 copy .env.example .env
+alembic upgrade head
 python -m uvicorn backend.app.main:app --reload
 ```
 
 Open http://127.0.0.1:8000 and http://127.0.0.1:8000/docs.
 
-Configure Angel One credentials only in local .env after creating/confirming a SmartAPI app and callback settings in the Angel One developer portal. Then use Connect Angel One in the dashboard. Do not send credentials in chat or commit them to GitHub.
+## Database
 
-## API endpoints
+Local SQLite:
+`DATABASE_URL=sqlite:///./data/sharemarket.db`
 
-- GET /api/health and GET /api/v1/health
-- GET /api/v1/system/status
-- POST /api/v1/broker/angelone/connect
-- GET /api/v1/broker/angelone/status
-- POST /api/v1/broker/angelone/stream/start
-- GET /api/v1/broker/angelone/stream/ticks
-- POST /api/v1/broker/angelone/stream/stop
-- POST /api/v1/broker/angelone/market-data/quote
-- POST /api/v1/broker/angelone/market-data/candles
+Production MySQL example (server-side only):
+`DATABASE_URL=mysql+pymysql://USER:PASSWORD@HOST:3306/DATABASE?charset=utf8mb4`
 
-Broker endpoints require valid Angel One credentials and a working session. They do not place orders. Live broker connectivity has not been verified because no account credentials were supplied.
+Never commit .env, API keys, client codes, PINs, TOTP seeds or session tokens.
 
-## Risk defaults
+## Main API endpoints
 
-- Initial capital: ₹5,000; maximum capital: ₹10,000
-- Risk per trade: ₹25–₹50
-- Daily loss limit: ₹100
-- Maximum simultaneous positions: 1
-- Auto trading: OFF
-- Live orders: disabled
+- `GET /api/v1/system/status`, `GET /api/v1/system/settings`
+- `POST /api/v1/market/instruments/sync`, `GET /api/v1/market/instruments`
+- `POST /api/v1/broker/angelone/connect`, `GET /api/v1/broker/angelone/status`
+- `POST /api/v1/broker/angelone/market-data/candles` (Angel One history; conservative request throttle)
+- `POST /api/v1/broker/angelone/stream/start`, `POST /api/v1/broker/angelone/stream/stop`
+- `GET /api/v1/market/candles`, `GET /api/v1/market/candles/indicators`, `POST /api/v1/market/scan`
+- `POST /api/v1/analysis/indicators`, `POST /api/v1/analysis/scan/rank`
+- `POST /api/v1/trading/plan`, `POST /api/v1/trading/paper/orders`
+- `GET /api/v1/trading/positions`, `GET /api/v1/trading/orders`, `POST /api/v1/trading/orders/reconcile`
+- `POST /api/v1/trading/paper/positions/{id}/close`, `GET /api/v1/trading/journal`
+- `POST /api/v1/backtest/run`, `POST /api/v1/backtest/run-stored`
+- `POST /api/v1/trading/live/orders` remains locked unless every server-side safety gate is explicitly verified.
 
-## Roadmap
+## Capital and safety defaults
 
-1. Verify Angel One login, instrument master and live market feed.
-2. Build instrument and market-data persistence (SQLite first).
-3. Implement deterministic RSI, EMA, VWAP, MACD, ATR, volume and price-action calculations.
-4. Build NSE equity scanner and transparent 100-point ranking.
-5. Add trade-plan generation, current statutory charges and risk validation.
-6. Build charts and scanner dashboard.
-7. Add manual order flow and order/position reconciliation.
-8. Add backtesting and paper trading.
-9. Review current Angel One/NSE/SEBI API and retail-algo compliance before any controlled auto-trading work.
-10. Deploy to https://sharemarket.hindtechgroup.co.in only after local verification and explicit deployment approval.
+- Starting capital ₹5,000; maximum ₹10,000.
+- Risk per trade ₹25–₹50; daily loss limit ₹100.
+- One simultaneous position.
+- Auto Trading OFF.
+- Manual live orders OFF; static IP, execution controls and personal authentication verification OFF.
+
+Charge assumptions and caveats are in [docs/charges-and-risk.md](docs/charges-and-risk.md). Development status is in [docs/development-roadmap.md](docs/development-roadmap.md).
 
 ## Tests
 
 ```bash
-python -m pip install -r backend/requirements.txt
 python -m pytest -q
+node --input-type=module --check < frontend/static/js/app.js
+node --input-type=module --check < frontend/static/js/services/chart.js
+alembic upgrade head
 ```
+
+Do not deploy a public backend or use live orders until security, broker connectivity, execution and compliance gates are completed and you explicitly approve deployment.
