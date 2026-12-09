@@ -41,3 +41,29 @@ def test_rank_score_is_bounded_to_100():
     result = score_candidate(row)
     assert result is not None
     assert 0 <= result.score <= 100
+
+def test_risk_engine_respects_capital_and_loss_limits():
+    from decimal import Decimal
+    from backend.app.services.risk import build_trade_plan
+    plan = build_trade_plan("BUY", Decimal("100"), Decimal("99"), Decimal("102"),
+                            Decimal("50"), open_positions=0)
+    assert plan.quantity > 0
+    assert plan.capital_required <= Decimal("5000")
+    assert plan.maximum_estimated_loss <= Decimal("50")
+    assert plan.reward_risk >= Decimal("1.5")
+
+
+def test_risk_engine_rejects_second_open_position():
+    from decimal import Decimal
+    from backend.app.services.risk import build_trade_plan
+    with pytest.raises(ValueError):
+        build_trade_plan("BUY", Decimal("100"), Decimal("99"), Decimal("102"),
+                         Decimal("25"), open_positions=1)
+
+
+def test_risk_engine_rejects_low_reward_risk():
+    from decimal import Decimal
+    from backend.app.services.risk import build_trade_plan
+    with pytest.raises(ValueError):
+        build_trade_plan("BUY", Decimal("100"), Decimal("99"), Decimal("100.5"),
+                         Decimal("25"), open_positions=0)
