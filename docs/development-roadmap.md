@@ -17,7 +17,8 @@
 - [ ] Verify official SmartAPI SDK and current documentation
 - [ ] Implement authentication without exposing secrets
 - [x] Add Angel One NSE equity instrument-master synchronization endpoint
-- [x] Persist Angel One historical candles with source provenance\n- [ ] Validate live quotes and WebSocket lifecycle end-to-end
+- [x] Persist Angel One historical candles with source provenance
+- [ ] Validate live quotes and WebSocket lifecycle end-to-end
 - [ ] Add freshness, reconnect, rate-limit, and data-quality handling
 
 ## Stage 4 — Technical analysis
