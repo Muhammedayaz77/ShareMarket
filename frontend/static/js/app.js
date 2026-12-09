@@ -549,3 +549,78 @@ refreshPositions = async function() {
   await originalRefreshPositions();
   await refreshOrders();
 };
+
+
+
+// Clearly labelled local fixtures let the UI be exercised without broker credentials.
+import { detectCandlestickPatterns } from "./services/candlestick-patterns.js";
+async function loadDemoMarketPanels() {
+  const patternList=document.getElementById("pattern-list");
+  const depthRows=document.getElementById("depth-rows");
+  try {
+    const [candleResponse,depthResponse]=await Promise.all([
+      fetch("/static/data/demo-candles.json"),fetch("/static/data/demo-market-depth.json")
+    ]);
+    if(!candleResponse.ok||!depthResponse.ok) throw new Error("Demo fixture files could not be loaded.");
+    const demo=await candleResponse.json(), depth=await depthResponse.json();
+    const patterns=detectCandlestickPatterns(demo.candles);
+    if(chart){chart.setData(demo.candles);chart.setMarkers(patterns);}
+    if(chartEmptyState){chartEmptyState.hidden=true;}
+    if(patternList){
+      patternList.replaceChildren();
+      if(!patterns.length) patternList.textContent="No recognised patterns in the selected candle set.";
+      patterns.slice().reverse().forEach(pattern=>{
+        const row=document.createElement("article");row.className="pattern-row";
+        const heading=document.createElement("div");heading.className="pattern-row-heading";
+        const name=document.createElement("strong");name.textContent=pattern.name;
+        const bias=document.createElement("span");bias.className="pattern-bias "+pattern.bias.toLowerCase();bias.textContent=pattern.bias;
+        heading.append(name,bias);
+        const detail=document.createElement("p");detail.textContent=pattern.detail;
+        const meta=document.createElement("small");meta.textContent="Candle "+(pattern.index+1)+" · "+pattern.confidence;
+        row.append(heading,detail,meta);patternList.append(row);
+      });
+    }
+    const source=document.getElementById("pattern-source");
+    if(source) source.textContent=demo.source+" · NOT MARKET HISTORY";
+    const bids=depth.bids||[],asks=depth.asks||[];
+    const bidTotal=bids.reduce((sum,x)=>sum+Number(x.quantity),0),askTotal=asks.reduce((sum,x)=>sum+Number(x.quantity),0);
+    const put=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value;};
+    put("depth-bid-total",bidTotal.toLocaleString("en-IN"));put("depth-ask-total",askTotal.toLocaleString("en-IN"));
+    put("depth-ratio",askTotal? (bidTotal/askTotal).toFixed(2)+"x":"—");
+    if(depthRows){
+      depthRows.replaceChildren();
+      for(let i=0;i<Math.max(bids.length,asks.length);i++){
+        const b=bids[i]||{},a=asks[i]||{},line=document.createElement("div");line.className="depth-row";
+        [b.quantity,b.orders,b.price,a.price,a.orders,a.quantity].forEach((value,index)=>{
+          const cell=document.createElement("span");cell.textContent=value==null?"—":Number(value).toLocaleString("en-IN",{maximumFractionDigits:2});
+          if(index===2)cell.classList.add("bid-price");if(index===3)cell.classList.add("ask-price");line.append(cell);
+        });depthRows.append(line);
+      }
+    }
+    put("depth-stamp",depth.source+" · "+depth.timestamp+" · DEMO ONLY");
+  } catch(error) {
+    if(patternList)patternList.textContent=error.message;
+    if(depthRows)depthRows.textContent=error.message;
+  }
+}
+loadDemoMarketPanels();
+
+
+const liveDepthButton=document.getElementById("refresh-live-depth");
+liveDepthButton?.addEventListener("click",async()=>{
+  const token=chartSymbolSelect?.value;
+  if(!token){window.alert("Select an NSE equity in Chart Workspace first.");return;}
+  liveDepthButton.disabled=true;liveDepthButton.textContent="Loading…";
+  try{
+    const response=await fetch("/api/v1/market/depth?token="+encodeURIComponent(token));
+    const data=await response.json();if(!response.ok)throw new Error(data.detail||"Live market depth unavailable.");
+    const bids=data.bids||[],asks=data.asks||[],rows=document.getElementById("depth-rows");
+    const put=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value;};
+    put("depth-bid-total",Number(data.total_buy_quantity||0).toLocaleString("en-IN"));
+    put("depth-ask-total",Number(data.total_sell_quantity||0).toLocaleString("en-IN"));
+    put("depth-ratio",Number(data.total_sell_quantity)>0?(Number(data.total_buy_quantity)/Number(data.total_sell_quantity)).toFixed(2)+"x":"—");
+    if(rows){rows.replaceChildren();for(let i=0;i<Math.max(bids.length,asks.length);i++){const b=bids[i]||{},a=asks[i]||{},line=document.createElement("div");line.className="depth-row";[b.quantity,b.orders,b.price,a.price,a.orders,a.quantity].forEach((v,n)=>{const cell=document.createElement("span");cell.textContent=v==null?"—":Number(v).toLocaleString("en-IN",{maximumFractionDigits:2});if(n===2)cell.classList.add("bid-price");if(n===3)cell.classList.add("ask-price");line.append(cell);});rows.append(line);}}
+    put("depth-stamp",data.provider+" · "+(data.timestamp||"timestamp unavailable")+" · "+data.status);
+  }catch(error){window.alert(error.message);}
+  finally{liveDepthButton.disabled=false;liveDepthButton.textContent="Refresh live depth";}
+});

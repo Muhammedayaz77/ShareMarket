@@ -1,0 +1,60 @@
+{
+  "source": "SYNTHETIC_DEMO",
+  "notice": "Illustrative order book only. Historical/live market depth is not included.",
+  "symbol": "DEMO-EQ",
+  "timestamp": "2026-01-05T10:00:00+05:30",
+  "bids": [
+    {
+      "price": 104.95,
+      "quantity": 5200,
+      "orders": 12
+    },
+    {
+      "price": 104.9,
+      "quantity": 4300,
+      "orders": 9
+    },
+    {
+      "price": 104.85,
+      "quantity": 6100,
+      "orders": 15
+    },
+    {
+      "price": 104.8,
+      "quantity": 3500,
+      "orders": 7
+    },
+    {
+      "price": 104.75,
+      "quantity": 2900,
+      "orders": 6
+    }
+  ],
+  "asks": [
+    {
+      "price": 105,
+      "quantity": 4100,
+      "orders": 10
+    },
+    {
+      "price": 105.05,
+      "quantity": 5600,
+      "orders": 13
+    },
+    {
+      "price": 105.1,
+      "quantity": 3900,
+      "orders": 8
+    },
+    {
+      "price": 105.15,
+      "quantity": 7200,
+      "orders": 16
+    },
+    {
+      "price": 105.2,
+      "quantity": 2800,
+      "orders": 5
+    }
+  ]
+}
