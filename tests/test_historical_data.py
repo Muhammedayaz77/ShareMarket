@@ -54,7 +54,7 @@ def test_yahoo_history_rejects_invalid_ohlc(db):
     frame = pd.DataFrame({
         "Open": [100.0], "High": [99.0], "Low": [98.0],
         "Close": [100.0], "Volume": [100],
-    }, index=pd.DatetimeIndex(["2026-11-30 09:15"], tz="Asia/Kolkata))
+    }, index=pd.DatetimeIndex(["2026-11-30 09:15"], tz="Asia/Kolkata"))
     result = store_yahoo_history(db, "SBIN", frame, "5m")
     assert result["stored"] == 0
     assert db.scalar(select(Candle.id)) is None
