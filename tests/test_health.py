@@ -66,3 +66,10 @@ def test_database_models_initialize_and_include_trading_tables():
     init_db()
     expected = {"instruments", "market_candles", "scan_runs", "signals", "orders", "positions", "trade_journal"}
     assert expected.issubset(set(Base.metadata.tables))
+
+
+def test_manual_live_orders_are_locked_by_default():
+    response = client.post("/api/v1/trading/live/orders", json={})
+    assert response.status_code == 403
+    status = client.get("/api/v1/system/status").json()
+    assert status["live_orders_enabled"] is False
