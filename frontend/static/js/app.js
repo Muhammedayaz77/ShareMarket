@@ -232,7 +232,7 @@ async function loadApplicationSettings() {
 loadApplicationSettings();
 
 
-const chart = initializePriceChart(document.getElementById("price-chart"));
+const chart = initializePriceChart(document.getElementById("price-chart"));\nconst chartSymbolSelect = document.getElementById("chart-symbol");\nconst loadChartButton = document.getElementById("load-chart");
 const chartEmptyState = document.getElementById("chart-empty-state");
 const syncInstrumentsButton = document.getElementById("sync-instruments");
 syncInstrumentsButton?.addEventListener("click", async () => {
@@ -250,3 +250,41 @@ syncInstrumentsButton?.addEventListener("click", async () => {
     syncInstrumentsButton.textContent = "Sync NSE instruments";
   }
 });
+
+
+async function loadChartInstruments() {
+  if (!chartSymbolSelect) return;
+  try {
+    const response = await fetch("/api/v1/market/instruments?limit=200");
+    const data = await response.json();
+    (data.items || []).forEach((item) => {
+      const option = document.createElement("option");
+      option.value = item.token;
+      option.textContent = item.symbol;
+      chartSymbolSelect.append(option);
+    });
+  } catch { /* No local instrument master yet. */ }
+}
+async function loadSelectedChart() {
+  if (!chart || !chartSymbolSelect?.value) return;
+  const end = new Date();
+  const start = new Date(end.getTime() - 7 * 24 * 60 * 60 * 1000);
+  const params = new URLSearchParams({ exchange: "NSE", token: chartSymbolSelect.value, interval: "FIVE_MINUTE", start: start.toISOString(), end: end.toISOString() });
+  try {
+    const response = await fetch("/api/v1/market/candles?" + params.toString());
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || "Chart candles unavailable");
+    chart.series.setData(data.items || []);
+    if (data.items?.length) {
+      chart.chart.timeScale().fitContent();
+      if (chartEmptyState) chartEmptyState.hidden = true;
+    } else if (chartEmptyState) {
+      chartEmptyState.hidden = false;
+      chartEmptyState.textContent = "No stored historical candles for this instrument and period.";
+    }
+  } catch (error) {
+    if (chartEmptyState) { chartEmptyState.hidden = false; chartEmptyState.textContent = error.message; }
+  }
+}
+loadChartInstruments();
+loadChartButton?.addEventListener("click", loadSelectedChart);
