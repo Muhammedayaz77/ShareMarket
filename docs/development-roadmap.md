@@ -33,22 +33,22 @@
 - [ ] Confirm signals preferably after 9:30 AM
 - [x] Add initial deterministic BUY and SELL confirmation rules
 - [x] Add deterministic 100-point ranking foundation
-- [ ] Return up to 3 per side; never fill slots artificially
+- [x] Return up to 3 per side; never fill slots artificially
 
 ## Stage 6 — Risk and trade plans
 - [x] Initial risk-based quantity and capital validation (needs full daily-loss accounting and broker reconciliation)
 - [x] Initial entry, stop, targets, reward/risk and estimated charges
 - [x] Initial Angel One NSE intraday charge schedule and configurable slippage estimate (must reconcile with contract note)
-- [ ] Daily loss and one-position enforcement
+- [x] Add per-trade capital/risk checks, daily realized-loss allowance and one-open-position guard (live position reconciliation remains pending)
 
 ## Stage 7 — Dashboard and manual trading
 - [x] Initial scanner results and detailed trade-plan view
-- [x] Add TradingView Lightweight Charts candlestick workspace
-- [ ] Manual LIVE order workflow with order-status reconciliation (blocked until static-IP and broker compliance checks)
+- [x] Add TradingView Lightweight Charts candlestick workspace with EMA/VWAP overlays and RSI/MACD/ATR summary
+- [x] Add guarded manual LIVE limit-order adapter and order-book reconciliation endpoint (locked until static IP, protective exits, position reconciliation and compliance checks)
 
 ## Stage 8 — Backtesting and paper trading
 - [x] Add initial historical replay/backtest engine with estimated charges and slippage
-- [ ] No-lookahead and survivorship-bias checks
+- [x] Use next-candle-open entries, conservative stop-first fills, daily loss stop and end-of-day square-off in initial backtest (full survivorship-bias and robustness validation pending)
 - [x] Add initial paper order, one-position guard and journal close workflow
 
 ## Stage 9 — Controlled auto trading (last)
