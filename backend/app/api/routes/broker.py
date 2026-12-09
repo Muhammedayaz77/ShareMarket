@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Literal
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException\nfrom sqlalchemy.orm import Session\nfrom backend.app.db.session import get_db\nfrom backend.app.repositories.market_data import MarketDataRepository
 from pydantic import BaseModel, Field
 
 from backend.app.core.config import get_settings
@@ -82,7 +82,7 @@ def market_quote(request: QuoteRequest) -> dict:
 
 
 @router.post("/market-data/candles")
-def historical_candles(request: CandleRequest) -> dict:
+def historical_candles(request: CandleRequest, db: Session = Depends(get_db)) -> dict:
     if request.fromdate >= request.todate:
         raise HTTPException(status_code=422, detail="fromdate must be earlier than todate.")
     settings = get_settings()
@@ -95,6 +95,6 @@ def historical_candles(request: CandleRequest) -> dict:
         "todate": request.todate.strftime("%Y-%m-%d %H:%M"),
     }
     try:
-        return angel_one_service.historical_candles(params)
+        response = angel_one_service.historical_candles(params)\n        raw_rows = response.get("data") or []\n        normalized = []\n        for row in raw_rows:\n            if not isinstance(row, (list, tuple)) or len(row) < 6:\n                continue\n            candle_time = datetime.fromisoformat(str(row[0]).replace("Z", "+00:00"))\n            normalized.append({\n                "exchange": request.exchange, "symbol_token": request.symboltoken,\n                "interval": request.interval, "candle_time": candle_time,\n                "open": row[1], "high": row[2], "low": row[3],\n                "close": row[4], "volume": int(row[5]), "provider": "ANGEL_ONE_HISTORICAL",\n            })\n        stored = MarketDataRepository(db).upsert_candles(normalized) if normalized else 0\n        response["stored_candles"] = stored\n        response["data_provider"] = "Angel One SmartAPI historical candles"\n        return response
     except Exception as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
