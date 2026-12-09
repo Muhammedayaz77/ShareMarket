@@ -1,7 +1,10 @@
 from datetime import datetime
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException\nfrom sqlalchemy.orm import Session\nfrom backend.app.db.session import get_db\nfrom backend.app.repositories.market_data import MarketDataRepository
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+from backend.app.db.session import get_db
+from backend.app.repositories.market_data import MarketDataRepository
 from pydantic import BaseModel, Field
 
 from backend.app.core.config import get_settings
@@ -95,6 +98,22 @@ def historical_candles(request: CandleRequest, db: Session = Depends(get_db)) ->
         "todate": request.todate.strftime("%Y-%m-%d %H:%M"),
     }
     try:
-        response = angel_one_service.historical_candles(params)\n        raw_rows = response.get("data") or []\n        normalized = []\n        for row in raw_rows:\n            if not isinstance(row, (list, tuple)) or len(row) < 6:\n                continue\n            candle_time = datetime.fromisoformat(str(row[0]).replace("Z", "+00:00"))\n            normalized.append({\n                "exchange": request.exchange, "symbol_token": request.symboltoken,\n                "interval": request.interval, "candle_time": candle_time,\n                "open": row[1], "high": row[2], "low": row[3],\n                "close": row[4], "volume": int(row[5]), "provider": "ANGEL_ONE_HISTORICAL",\n            })\n        stored = MarketDataRepository(db).upsert_candles(normalized) if normalized else 0\n        response["stored_candles"] = stored\n        response["data_provider"] = "Angel One SmartAPI historical candles"\n        return response
+        response = angel_one_service.historical_candles(params)
+        raw_rows = response.get("data") or []
+        normalized = []
+        for row in raw_rows:
+            if not isinstance(row, (list, tuple)) or len(row) < 6:
+                continue
+            candle_time = datetime.fromisoformat(str(row[0]).replace("Z", "+00:00"))
+            normalized.append({
+                "exchange": request.exchange, "symbol_token": request.symboltoken,
+                "interval": request.interval, "candle_time": candle_time,
+                "open": row[1], "high": row[2], "low": row[3],
+                "close": row[4], "volume": int(row[5]), "provider": "ANGEL_ONE_HISTORICAL",
+            })
+        stored = MarketDataRepository(db).upsert_candles(normalized) if normalized else 0
+        response["stored_candles"] = stored
+        response["data_provider"] = "Angel One SmartAPI historical candles"
+        return response
     except Exception as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
