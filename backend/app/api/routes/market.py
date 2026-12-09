@@ -2,7 +2,7 @@ from datetime import datetime, timezone\nfrom decimal import Decimal\nfrom pydan
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from backend.app.db.session import get_db
-from backend.app.repositories.market_data import MarketDataRepository
+from backend.app.repositories.market_data import MarketDataRepository\nfrom backend.app.models.entities import Instrument
 from backend.app.services.instrument_master import InstrumentMasterService
 
 router = APIRouter(prefix="/market", tags=["market-data"])
@@ -56,3 +56,44 @@ def get_candles(exchange: str, token: str, interval: str, start: datetime, end: 
         "high": float(row.high), "low": float(row.low), "close": float(row.close),
         "volume": row.volume, "provider": row.provider,
     } for row in rows]}
+
+
+@router.post("/scan")
+def scan_saved_market_data(db: Session = Depends(get_db)) -> dict:
+    from datetime import datetime, time, timezone
+    import pandas as pd
+    from backend.app.models.entities import Candle
+    from backend.app.services.indicators import calculate_indicators
+    from backend.app.services.scanner import scan_candidates
+    from sqlalchemy import select
+    today = datetime.now(timezone.utc).date()
+    start = datetime.combine(today, time.min, tzinfo=timezone.utc)
+    rows = db.scalars(select(Candle).where(
+        Candle.exchange == "NSE", Candle.interval == "FIVE_MINUTE",
+        Candle.candle_time >= start,
+    ).order_by(Candle.symbol_token, Candle.candle_time)).all()
+    grouped = {}
+    for candle in rows:
+        grouped.setdefault(candle.symbol_token, []).append(candle)
+    candidates = []
+    for token, candles in grouped.items():
+        if len(candles) < 50:
+            continue
+        frame = pd.DataFrame([{
+            "timestamp": c.candle_time, "open": float(c.open), "high": float(c.high),
+            "low": float(c.low), "close": float(c.close), "volume": c.volume,
+        } for c in candles])
+        calculated = calculate_indicators(frame)
+        latest = calculated.iloc[-1].to_dict()
+        instrument = db.scalar(select(Instrument).where(Instrument.symbol_token == token))
+        if instrument is None:
+            continue
+        candidates.append({"symbol": instrument.symbol, "symbol_token": token, "exchange": "NSE",
+                           "timestamp": candles[-1].candle_time.isoformat(), "close": float(latest["close"]),
+                           "indicators": {k: latest.get(k) for k in ("close","ema_9","ema_20","ema_50","vwap","rsi_14","macd","macd_signal","volume_ratio","atr_14")}})
+    result = scan_candidates(candidates)
+    result.update({"scanned_instruments": len(grouped), "eligible_candidates": len(candidates),
+                   "data_provider": "Angel One historical/live candle store",
+                   "data_timestamp": datetime.now(timezone.utc).isoformat(),
+                   "note": "Only stored five-minute candles are scanned; stale or insufficient data produces no signal."})
+    return result
