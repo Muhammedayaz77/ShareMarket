@@ -5,6 +5,7 @@ from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
+from datetime import timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -13,6 +14,7 @@ from backend.app.db.session import get_db
 from backend.app.models.entities import Order, Position, TradeJournal
 from backend.app.services.paper_trading import close_paper_position, open_paper_position
 from backend.app.services.risk import build_trade_plan, remaining_daily_loss
+from backend.app.services.angel_one import angel_one_service
 
 router = APIRouter(prefix="/trading", tags=["trading"])
 
@@ -35,6 +37,19 @@ class PaperOrderRequest(BaseModel):
     target: Decimal = Field(gt=0)
     requested_risk: Decimal = Field(gt=0)
     idempotency_key: str | None = None
+
+
+class LiveOrderRequest(BaseModel):
+    symbol: str = Field(min_length=1, max_length=64)
+    symbol_token: str = Field(min_length=1, max_length=32)
+    side: str
+    quantity: int = Field(gt=0)
+    limit_price: Decimal = Field(gt=0)
+    stop_loss: Decimal = Field(gt=0)
+    target: Decimal = Field(gt=0)
+    requested_risk: Decimal = Field(gt=0)
+    quote_timestamp: datetime
+    idempotency_key: str = Field(min_length=8, max_length=96)
 
 
 class ClosePositionRequest(BaseModel):
