@@ -9,7 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./static/css/styles.css">\n  <script src="https://unpkg.com/lightweight-charts@5.0.8/dist/lightweight-charts.standalone.production.js"></script>
+  <link rel="stylesheet" href="./static/css/styles.css">
+  <script src="https://unpkg.com/lightweight-charts@5.0.8/dist/lightweight-charts.standalone.production.js"></script>
 </head>
 <body>
   <div class="app-layout">
@@ -24,7 +25,8 @@
         <a class="nav-link" href="#scanner"><span>⌕</span> Market Scanner</a>
         <a class="nav-link" href="#chart-workspace"><span>▥</span> Charts & Analysis</a>
         <a class="nav-link" href="#positions"><span>⇄</span> Positions & Orders</a>
-        <a class="nav-link" href="#journal"><span>▤</span> Trade Journal</a>\n        <a class="nav-link" href="#backtesting"><span>◷</span> Backtesting</a>
+        <a class="nav-link" href="#journal"><span>▤</span> Trade Journal</a>
+        <a class="nav-link" href="#backtesting"><span>◷</span> Backtesting</a>
       </nav>
       <div class="nav-caption tools-caption">SYSTEM</div>
       <nav class="side-nav">
@@ -152,7 +154,8 @@
           </div>
         </div>
       </section>
-      <section class="panel backtest-panel" id="backtesting"><div class="panel-heading"><div><p class="eyebrow">STRATEGY VALIDATION</p><h3>Historical Backtesting</h3><p>Runs only on stored historical OHLCV candles. No future data is used for entry.</p></div><span class="coming-tag">HISTORICAL ONLY</span></div><div class="backtest-controls"><label>Stock<select id="backtest-symbol"><option value="">Select NSE equity</option></select></label><label>From<input id="backtest-start" type="date"></label><label>To<input id="backtest-end" type="date"></label><button id="run-backtest" class="scan-button" type="button">RUN BACKTEST</button></div><div id="backtest-results" class="record-list"><p class="compact-empty">Choose a stock and date range after storing historical candles.</p></div></section>\n      <footer><span>© 2026 HIND TECH GROUP · SHAREMARKET</span><span>PERSONAL TRADING WORKSPACE · AUTO TRADING OFF</span></footer>
+      <section class="panel backtest-panel" id="backtesting"><div class="panel-heading"><div><p class="eyebrow">STRATEGY VALIDATION</p><h3>Historical Backtesting</h3><p>Runs only on stored historical OHLCV candles. No future data is used for entry.</p></div><span class="coming-tag">HISTORICAL ONLY</span></div><div class="backtest-controls"><label>Stock<select id="backtest-symbol"><option value="">Select NSE equity</option></select></label><label>From<input id="backtest-start" type="date"></label><label>To<input id="backtest-end" type="date"></label><button id="run-backtest" class="scan-button" type="button">RUN BACKTEST</button></div><div id="backtest-results" class="record-list"><p class="compact-empty">Choose a stock and date range after storing historical candles.</p></div></section>
+      <footer><span>© 2026 HIND TECH GROUP · SHAREMARKET</span><span>PERSONAL TRADING WORKSPACE · AUTO TRADING OFF</span></footer>
     </main>
   </div>
   <script type="module" src="./static/js/app.js"></script>
