@@ -5,11 +5,12 @@
 - [x] Add safe environment template and ignore rules
 - [x] Add FastAPI health/status endpoints
 - [x] Add dashboard shell
-- [ ] Add automated tests and CI
+- [x] Add automated tests and CI
 
 ## Stage 2 — Existing frontend and environment inspection
-- [ ] Confirm final dashboard requirements and any existing UI assets
-- [ ] Add static asset mounting and responsive UI tests
+- [x] Confirm existing dashboard structure and preserve vanilla JavaScript / Medical Green theme
+- [x] Add static asset mounting and responsive navigation controls
+- [x] Add safe read-only settings endpoint and dashboard settings section
 - [ ] Establish local SQLite database and migrations
 
 ## Stage 3 — Angel One connectivity and market data
