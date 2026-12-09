@@ -9,7 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.app.db.session import get_db
-from backend.app.models.entities import Candle, Instrument, ScanRun, Signal
+from backend.app.models.entities import Candle, Instrument, Position, ScanRun, Signal
 from backend.app.repositories.market_data import MarketDataRepository
 from backend.app.services.indicators import calculate_indicators
 from backend.app.services.instrument_master import InstrumentMasterService
@@ -89,7 +89,7 @@ def scan_saved_market_data(db: Session = Depends(get_db)) -> dict:
             "note": "Scanner only generates intraday opportunities from 09:30 to 15:30 IST.",
         }
 
-    start = datetime.combine(now_ist.date(), time.min) - timedelta(days=7)
+    start = datetime.combine(now_ist.date(), time.min, tzinfo=ZoneInfo("Asia/Kolkata")).astimezone(timezone.utc).replace(tzinfo=None) - timedelta(days=7)
     rows = db.scalars(select(Candle).where(
         Candle.exchange == "NSE",
         Candle.interval == "FIVE_MINUTE",
