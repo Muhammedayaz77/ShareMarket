@@ -12,6 +12,11 @@ export function initializePriceChart(container) {
     upColor: "#218451", downColor: "#D65C63", borderUpColor: "#218451",
     borderDownColor: "#D65C63", wickUpColor: "#218451", wickDownColor: "#D65C63",
   });
+  const volumes = chart.addSeries(window.LightweightCharts.HistogramSeries, {
+    priceFormat: { type: "volume" }, priceScaleId: "volume",
+    lastValueVisible: false, priceLineVisible: false,
+  });
+  chart.priceScale("volume").applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
   const addLine = (color, title) => chart.addSeries(window.LightweightCharts.LineSeries, {
     color, lineWidth: 1, title, priceLineVisible: false, lastValueVisible: false,
   });
@@ -37,6 +42,10 @@ export function initializePriceChart(container) {
     },
     setData(items) {
       candles.setData(items.map(({time,open,high,low,close}) => ({time,open,high,low,close})));
+      volumes.setData(items.filter(item => Number.isFinite(Number(item.volume))).map(item => ({
+        time: item.time, value: Number(item.volume),
+        color: item.close >= item.open ? "rgba(33,132,81,.45)" : "rgba(214,92,99,.45)",
+      })));
       for (const key of Object.keys(lines)) {
         lines[key].setData(items.filter(item => item[key] != null).map(item => ({time:item.time,value:item[key]})));
       }
