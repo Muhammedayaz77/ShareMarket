@@ -15,7 +15,8 @@ from backend.app.services.indicators import calculate_indicators
 from backend.app.services.instrument_master import InstrumentMasterService
 from backend.app.services.ranking import score_candidate
 from backend.app.services.scanner import scan_candidates
-from backend.app.services.risk import build_trade_plan\nfrom backend.app.services.angel_one import angel_one_service
+from backend.app.services.risk import build_trade_plan
+from backend.app.services.angel_one import angel_one_service
 
 router = APIRouter(prefix="/market", tags=["market-data"])
 
