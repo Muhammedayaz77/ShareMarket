@@ -1,5 +1,9 @@
 from decimal import Decimal
-from fastapi import APIRouter, Depends, HTTPException\nfrom sqlalchemy.orm import Session\nfrom sqlalchemy import select\nfrom backend.app.db.session import get_db\nfrom backend.app.models.entities import Candle
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+from sqlalchemy import select
+from backend.app.db.session import get_db
+from backend.app.models.entities import Candle
 from pydantic import BaseModel, Field
 import pandas as pd
 from backend.app.services.backtesting import run_backtest
