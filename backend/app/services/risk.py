@@ -49,3 +49,10 @@ def build_trade_plan(direction: str, entry: Decimal, stop_loss: Decimal, target:
             return TradePlan(quantity, entry * quantity, gross_risk, charges.total, max_loss, reward / stop_distance)
         quantity -= 1
     raise ValueError("No valid quantity fits configured capital and risk after estimated charges/slippage.")
+
+
+def remaining_daily_loss(realized_daily_pnl: Decimal, daily_limit: Decimal | None = None) -> Decimal:
+    limit = daily_limit if daily_limit is not None else Decimal(str(get_settings().daily_loss_limit_inr))
+    if limit <= 0:
+        return Decimal("0")
+    return max(Decimal("0"), limit + min(Decimal("0"), realized_daily_pnl))
