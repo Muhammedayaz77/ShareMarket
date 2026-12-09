@@ -132,7 +132,9 @@ async function runMarketScan() {
       } else {
         rows.forEach((item) => {
           const tr = document.createElement("tr");
-          const plan = item.trade_plan || {};\n          const money = (value) => value == null ? "—" : "₹" + Number(value).toFixed(2);\n          const values = [item.symbol || "—", money(item.close), item.direction, money(plan.entry), money(plan.stop_loss), money(plan.target_1) + " / " + money(plan.target_2), String(item.score) + "/100"];
+          const plan = item.trade_plan || {};
+          const money = (value) => value == null ? "—" : "₹" + Number(value).toFixed(2);
+          const values = [item.symbol || "—", money(item.close), item.direction, money(plan.entry), money(plan.stop_loss), money(plan.target_1) + " / " + money(plan.target_2), String(item.score) + "/100"];
           values.forEach((value, index) => {
             const td = document.createElement("td");
             td.textContent = value;
