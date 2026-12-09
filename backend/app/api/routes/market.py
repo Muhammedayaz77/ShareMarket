@@ -9,7 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.app.db.session import get_db
-from backend.app.models.entities import Candle, Instrument
+from backend.app.models.entities import Candle, Instrument, ScanRun, Signal\nfrom backend.app.services.risk import build_trade_plan
 from backend.app.repositories.market_data import MarketDataRepository
 from backend.app.services.indicators import calculate_indicators
 from backend.app.services.instrument_master import InstrumentMasterService
@@ -87,7 +87,7 @@ def scan_saved_market_data(db: Session = Depends(get_db)) -> dict:
             "note": "Scanner only generates intraday opportunities from 09:30 to 15:30 IST.",
         }
 
-    start = datetime.combine(now_ist.date(), time.min)
+    from datetime import timedelta\n    start = datetime.combine(now_ist.date(), time.min) - timedelta(days=7)
     rows = db.scalars(select(Candle).where(
         Candle.exchange == "NSE",
         Candle.interval == "FIVE_MINUTE",
@@ -128,7 +128,7 @@ def scan_saved_market_data(db: Session = Depends(get_db)) -> dict:
             )},
         })
 
-    result = scan_candidates(candidates)
+    result = scan_candidates(candidates)\n    scan = ScanRun(data_provider="ANGEL_ONE", data_status="FRESH" if candidates else "NO_QUALIFIED_DATA", scanned_count=len(grouped), result_count=result["total"])\n    db.add(scan)\n    db.flush()\n    for signal_item in result["buy"] + result["sell"]:\n        db.add(Signal(scan_run_id=scan.id, exchange="NSE", symbol=signal_item["symbol"],\n            symbol_token=signal_item["symbol_token"], direction=signal_item["direction"],\n            last_price=Decimal(str(signal_item["close"])), score=signal_item["score"],\n            reasons=signal_item["reasons"], risks=signal_item["risks"],\n            data_timestamp=datetime.fromisoformat(signal_item["timestamp"])))\n    scan.completed_at = datetime.now(timezone.utc)\n    db.commit()
     result.update({
         "scanned_instruments": len(grouped), "eligible_candidates": len(candidates),
         "data_provider": "Angel One candle store", "data_timestamp": now_ist.isoformat(),
