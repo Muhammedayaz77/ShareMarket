@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from threading import RLock, Thread
+import time
 from typing import Any
 
 import pyotp
@@ -29,6 +30,7 @@ class AngelOneService:
         self._stream_thread: Thread | None = None
         self._latest_ticks: dict[str, Any] = {}
         self._stream_error: str | None = None
+        self._last_historical_request_at: float = 0.0
         self._lock = RLock()
 
     def status(self) -> dict[str, Any]:
