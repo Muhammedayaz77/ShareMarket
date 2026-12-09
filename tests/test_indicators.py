@@ -103,3 +103,27 @@ def test_daily_loss_allowance_stops_new_risk():
     assert remaining_daily_loss(Decimal("-75"), Decimal("100")) == Decimal("25")
     assert remaining_daily_loss(Decimal("-100"), Decimal("100")) == Decimal("0")
     assert remaining_daily_loss(Decimal("-120"), Decimal("100")) == Decimal("0")
+
+
+def test_backtest_returns_cost_and_drawdown_metrics():
+    from backend.app.services.backtesting import run_backtest
+    result = run_backtest(sample_candles(80))
+    assert "estimated_charges_and_slippage" in result
+    assert "maximum_drawdown_percent" in result
+    assert result["open_position_at_end"] is False
+
+
+def test_candle_aggregator_converts_smartapi_paise_to_rupees():
+    from decimal import Decimal
+    from backend.app.services.candle_aggregator import CandleAggregator
+    assert CandleAggregator._to_price(12345) == Decimal("123.45")
+
+
+def test_schema_compiles_for_mysql_dialect():
+    from sqlalchemy import create_mock_engine
+    from backend.app.db.session import Base
+    from backend.app.models import entities  # noqa: F401
+    statements = []
+    engine = create_mock_engine("mysql+pymysql://", lambda sql, *args, **kwargs: statements.append(str(sql.compile(dialect=engine.dialect))))
+    Base.metadata.create_all(engine)
+    assert any("market_candles" in statement for statement in statements)
