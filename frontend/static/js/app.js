@@ -317,7 +317,9 @@ async function refreshPositions() {
     const response = await fetch("/api/v1/trading/positions");
     const data = await response.json();
     positionsList.replaceChildren();
-    const open = (data.items || []).filter((item) => item.status === "OPEN");\n    const countNode = document.getElementById("open-positions-count");\n    if (countNode) countNode.textContent = String(open.length);
+    const open = (data.items || []).filter((item) => item.status === "OPEN");
+    const countNode = document.getElementById("open-positions-count");
+    if (countNode) countNode.textContent = String(open.length);
     if (!open.length) {
       positionsList.textContent = "No open paper positions.";
       return;
@@ -386,7 +388,14 @@ paperForm?.addEventListener("submit", async (event) => {
     const plan = await planResponse.json();
     if (!planResponse.ok) throw new Error(plan.detail || "Risk validation failed");
     const approved = window.confirm(
-      `PAPER TRADE ONLY\n${selected.text} ${payload.direction}\nQuantity: ${plan.quantity}\nCapital: ₹${plan.capital_required}\nMaximum estimated loss: ₹${plan.maximum_estimated_loss}\nReward/Risk: ${Number(plan.reward_risk).toFixed(2)}\n\nPlace simulated paper trade?`
+      `PAPER TRADE ONLY
+${selected.text} ${payload.direction}
+Quantity: ${plan.quantity}
+Capital: ₹${plan.capital_required}
+Maximum estimated loss: ₹${plan.maximum_estimated_loss}
+Reward/Risk: ${Number(plan.reward_risk).toFixed(2)}
+
+Place simulated paper trade?`
     );
     if (!approved) { paperMessage.textContent = "Paper order cancelled."; return; }
     const orderResponse = await fetch("/api/v1/trading/paper/orders", {
