@@ -155,6 +155,22 @@
         </div>
       </section>
       <section class="panel backtest-panel" id="backtesting"><div class="panel-heading"><div><p class="eyebrow">STRATEGY VALIDATION</p><h3>Historical Backtesting</h3><p>Runs only on stored historical OHLCV candles. No future data is used for entry.</p></div><span class="coming-tag">HISTORICAL ONLY</span></div><div class="backtest-controls"><label>Stock<select id="backtest-symbol"><option value="">Select NSE equity</option></select></label><label>From<input id="backtest-start" type="date"></label><label>To<input id="backtest-end" type="date"></label><button id="run-backtest" class="scan-button" type="button">RUN BACKTEST</button></div><div id="backtest-results" class="record-list"><p class="compact-empty">Choose a stock and date range after storing historical candles.</p></div></section>
+
+      <section class="content-grid market-tools-grid">
+        <article class="panel" id="candlestick-patterns">
+          <div class="panel-heading"><div><p class="eyebrow">PRICE ACTION LIBRARY</p><h3>Candlestick Patterns</h3><p>Detected formations with direction, candle location and interpretation.</p></div><span class="coming-tag">DEMO / STORED CANDLES</span></div>
+          <div class="pattern-toolbar"><label for="pattern-symbol">Instrument</label><select id="pattern-symbol"><option value="DEMO-EQ">DEMO-EQ</option></select><span id="pattern-source" class="source-warning">SYNTHETIC DEMO DATA</span></div>
+          <div id="pattern-list" class="pattern-list"><p class="compact-empty">Load chart candles to scan patterns.</p></div>
+          <p class="settings-help">Pattern names are educational classifications, not standalone BUY/SELL signals. Confirm trend, support/resistance, volume and next-candle price action.</p>
+        </article>
+        <article class="panel" id="market-depth">
+          <div class="panel-heading"><div><p class="eyebrow">ORDER BOOK SNAPSHOT</p><h3>Market Depth</h3><p>Five bid and ask levels with quantity and order count.</p></div><span class="coming-tag">NOT LIVE</span></div>
+          <div class="depth-summary"><div><small>Total bid quantity</small><strong id="depth-bid-total">—</strong></div><div><small>Total ask quantity</small><strong id="depth-ask-total">—</strong></div><div><small>Bid/ask ratio</small><strong id="depth-ratio">—</strong></div></div>
+          <div class="depth-head"><span>BUY QTY</span><span>BUY ORDERS</span><span>BID PRICE</span><span>ASK PRICE</span><span>SELL ORDERS</span><span>SELL QTY</span></div>
+          <div id="depth-rows" class="depth-rows"><p class="compact-empty">Depth snapshot unavailable.</p></div>
+          <div class="depth-stamp" id="depth-stamp">Demo snapshot · not a live order book</div>
+        </article>
+      </section>
       <footer><span>© 2026 HIND TECH GROUP · SHAREMARKET</span><span>PERSONAL TRADING WORKSPACE · AUTO TRADING OFF</span></footer>
     </main>
   </div>
