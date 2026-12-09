@@ -3,49 +3,105 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101827">
-  <title>AyazTradingSystem</title>
-  <link rel="stylesheet" href="/static/css/styles.css">
+  <meta name="theme-color" content="#0b1220">
+  <meta name="description" content="ShareMarket personal NSE intraday trading dashboard by Hind Tech Group.">
+  <title>ShareMarket Trading Terminal | HTG</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./static/css/styles.css">
 </head>
 <body>
-  <header class="topbar">
-    <div>
-      <p class="eyebrow">PERSONAL NSE INTRADAY WORKSPACE</p>
-      <h1>AyazTradingSystem</h1>
-    </div>
-    <span class="mode-pill">PAPER MODE · AUTO OFF</span>
-  </header>
-
-  <main class="layout">
-    <section class="welcome panel">
-      <div>
-        <p class="eyebrow">SYSTEM OVERVIEW</p>
-        <h2>Market intelligence, with risk first.</h2>
-        <p class="muted">The dashboard foundation is ready. Broker connectivity and live market data are not configured yet.</p>
+  <div class="app-layout">
+    <aside class="sidebar">
+      <a class="brand" href="/" aria-label="ShareMarket dashboard">
+        <span class="brand-mark">HTG</span>
+        <span class="brand-copy"><strong>SHAREMARKET</strong><small>BY HIND TECH GROUP</small></span>
+      </a>
+      <div class="nav-caption">WORKSPACE</div>
+      <nav class="side-nav" aria-label="Main navigation">
+        <a class="nav-link active" href="#dashboard"><span>▦</span> Dashboard</a>
+        <a class="nav-link" href="#scanner"><span>⌕</span> Market Scanner</a>
+        <a class="nav-link" href="#chart-workspace"><span>▥</span> Charts & Analysis</a>
+        <a class="nav-link" href="#positions"><span>⇄</span> Positions & Orders</a>
+        <a class="nav-link" href="#journal"><span>▤</span> Trade Journal</a>
+      </nav>
+      <div class="nav-caption tools-caption">SYSTEM</div>
+      <nav class="side-nav">
+        <a class="nav-link" href="#risk"><span>◈</span> Risk Management</a>
+        <a class="nav-link" href="#broker"><span>⌘</span> Broker Connection</a>
+        <a class="nav-link" href="#settings"><span>⚙</span> Settings</a>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="account-card"><span class="account-avatar">A</span><span><strong>Personal Account</strong><small>Local development</small></span><span class="account-dot"></span></div>
+        <div class="sidebar-version">HTG · SHAREMARKET <span>v0.2 DEV</span></div>
       </div>
-      <div class="status-row">
-        <span class="status-dot"></span>
-        <span id="system-status">Checking backend…</span>
-      </div>
-    </section>
+    </aside>
 
-    <section class="summary-grid" aria-label="Trading limits">
-      <article class="panel metric"><span>Initial capital</span><strong>₹5,000</strong></article>
-      <article class="panel metric"><span>Maximum capital</span><strong>₹10,000</strong></article>
-      <article class="panel metric"><span>Risk per trade</span><strong>₹25–₹50</strong></article>
-      <article class="panel metric"><span>Daily loss limit</span><strong>₹100</strong></article>
-    </section>
+    <main class="main-area" id="dashboard">
+      <header class="topbar">
+        <div><div class="breadcrumb">WORKSPACE <span>/</span> DASHBOARD</div><h1>Trading Dashboard</h1></div>
+        <div class="topbar-actions">
+          <span class="market-pill"><i></i> MARKET DATA NOT CONNECTED</span>
+          <span class="paper-pill">PAPER MODE</span>
+          <button id="connect-broker" class="connect-button" type="button">Connect Angel One <b>↗</b></button>
+        </div>
+      </header>
 
-    <section class="panel scanner">
-      <div>
-        <p class="eyebrow">MARKET SCANNER</p>
-        <h2>Scan will be enabled after market-data validation</h2>
-        <p class="muted">No BUY or SELL opportunities are shown until real market data and deterministic strategy checks are implemented.</p>
-      </div>
-      <button type="button" disabled title="Scanner is not implemented yet">SCAN MARKET · NOT READY</button>
-    </section>
-  </main>
+      <section class="notice-bar"><span class="notice-icon">i</span><span><strong>Development preview:</strong> Dashboard interface is under development. Live market prices, indicators and trading signals will appear only after verified Angel One data integration.</span></section>
 
-  <script type="module" src="/static/js/app.js"></script>
+      <section class="overview-heading">
+        <div><p class="eyebrow">YOUR MARKET AT A GLANCE</p><h2>Good trading starts with a plan.</h2><p>Monitor opportunities, validate setups and protect your capital.</p></div>
+        <div class="session-date"><span>TRADING SESSION</span><strong id="session-date">--</strong></div>
+      </section>
+
+      <section class="metric-grid" aria-label="Trading account summary">
+        <article class="metric-card"><div class="metric-top"><span>AVAILABLE CAPITAL</span><span class="metric-icon">₹</span></div><strong>₹5,000</strong><small>Configured starting capital</small></article>
+        <article class="metric-card"><div class="metric-top"><span>DAY P&L</span><span class="metric-icon neutral">↗</span></div><strong class="muted-value">—</strong><small>Waiting for verified account data</small></article>
+        <article class="metric-card"><div class="metric-top"><span>OPEN POSITIONS</span><span class="metric-icon neutral">▤</span></div><strong>0 <small class="inline-unit">/ 1 max</small></strong><small>One position at a time</small></article>
+        <article class="metric-card"><div class="metric-top"><span>DAILY LOSS LIMIT</span><span class="metric-icon amber">◈</span></div><strong>₹100</strong><small>Capital protection rule</small></article>
+      </section>
+
+      <section class="content-grid">
+        <article class="panel scanner-panel" id="scanner">
+          <div class="panel-heading"><div><p class="eyebrow">LIVE OPPORTUNITY FINDER</p><h3>Market Scanner</h3><p>Confirmed setups only. No forced BUY or SELL signals.</p></div><button id="scan-market" class="scan-button" type="button">⌕ <span>SCAN MARKET</span></button></div>
+          <div class="scanner-tabs"><button class="scanner-tab active" data-filter="all">All opportunities <b>0</b></button><button class="scanner-tab" data-filter="buy">BUY <b>0</b></button><button class="scanner-tab" data-filter="sell">SELL <b>0</b></button><span class="scan-universe">NSE EQUITY · WATCHLIST UNIVERSE</span></div>
+          <div class="table-wrap"><table><thead><tr><th>STOCK</th><th>PRICE</th><th>SIGNAL</th><th>ENTRY RANGE</th><th>STOP LOSS</th><th>TARGETS</th><th>SCORE</th></tr></thead><tbody><tr><td colspan="7"><div class="table-empty"><span class="empty-symbol">⌕</span><strong>No verified opportunities yet</strong><p>Connect Angel One and activate the scanner after market-data validation.</p></div></td></tr></tbody></table></div>
+          <div class="panel-foot"><span><i class="grey-dot"></i> No live feed</span><span>Last scan: Not started</span></div>
+        </article>
+
+        <article class="panel broker-panel" id="broker">
+          <div class="panel-heading"><div><p class="eyebrow">BROKER INTEGRATION</p><h3>Angel One</h3><p>SmartAPI connection status</p></div><span class="connection-icon">⌘</span></div>
+          <div class="broker-status-box"><span class="status-ring"></span><div><strong id="broker-status">Not connected</strong><small id="backend-status">Checking backend…</small></div></div>
+          <button id="broker-connect-secondary" class="secondary-connect" type="button">Connect trading account <span>→</span></button>
+          <div class="broker-detail"><span>Market data</span><strong>Unavailable</strong></div><div class="broker-detail"><span>WebSocket</span><strong>Disconnected</strong></div>
+          <p class="broker-note">Credentials stay on the backend. Never enter API secrets in this dashboard.</p>
+        </article>
+      </section>
+
+      <section class="content-grid lower-grid">
+        <article class="panel chart-panel" id="chart-workspace">
+          <div class="panel-heading"><div><p class="eyebrow">TECHNICAL ANALYSIS</p><h3>Chart Workspace</h3><p>Price chart and indicators will load from verified candle data.</p></div><span class="coming-tag">AWAITING DATA</span></div>
+          <div class="chart-placeholder"><div class="chart-placeholder-icon">▥</div><strong>Chart will appear here</strong><p>Select a stock from scanner/watchlist after market data is connected.</p><div class="indicator-chips"><span>RSI 14</span><span>EMA 9 / 20 / 50</span><span>VWAP</span><span>MACD</span><span>ATR</span></div></div>
+        </article>
+        <article class="panel risk-panel" id="risk">
+          <div class="panel-heading"><div><p class="eyebrow">CAPITAL PROTECTION</p><h3>Risk Management</h3><p>Configured hard limits</p></div><span class="shield-icon">◈</span></div>
+          <div class="risk-row"><span>Maximum capital</span><strong>₹10,000</strong></div>
+          <div class="risk-row"><span>Risk per trade</span><strong>₹25 – ₹50</strong></div>
+          <div class="risk-row"><span>Daily loss limit</span><strong>₹100</strong></div>
+          <div class="risk-row"><span>Simultaneous positions</span><strong>1 position</strong></div>
+          <div class="auto-control"><div><strong>Auto Trading</strong><small>Manual approval required</small></div><span class="auto-off">OFF</span></div>
+        </article>
+      </section>
+
+      <section class="content-grid bottom-grid">
+        <article class="panel compact-panel" id="positions"><div class="panel-heading"><div><p class="eyebrow">TRADE MANAGEMENT</p><h3>Positions & Orders</h3></div><span class="coming-tag">NOT CONNECTED</span></div><p class="compact-empty">No broker positions or orders available.</p></article>
+        <article class="panel compact-panel" id="journal"><div class="panel-heading"><div><p class="eyebrow">PERFORMANCE TRACKING</p><h3>Trade Journal</h3></div><span class="coming-tag">IN DEVELOPMENT</span></div><p class="compact-empty">Trade history will be recorded after journal storage is implemented.</p></article>
+      </section>
+
+      <footer><span>© 2026 HIND TECH GROUP · SHAREMARKET</span><span>PERSONAL TRADING WORKSPACE · AUTO TRADING OFF</span></footer>
+    </main>
+  </div>
+  <script type="module" src="./static/js/app.js"></script>
 </body>
 </html>
