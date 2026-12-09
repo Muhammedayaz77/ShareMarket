@@ -25,7 +25,7 @@ Implemented foundations:
 
 Still incomplete / not production-ready:
 - Actual Angel One account authentication and live feed have not been verified.
-- Static IP, broker permissions, personal login/security, partial-fill handling, position reconciliation and protective stop execution remain unverified/incomplete.
+- Static IP is an order-execution requirement, not a prerequisite for all market-data access. Market-data login/feed still needs account testing. Static IP, broker order permissions, personal login/security, partial-fill handling, position reconciliation and protective stop execution remain unverified/incomplete.
 - Scanner still needs full liquid-universe history backfill, bid/ask spread/liquidity filters, PDH/PDL, opening range, patterns and sector/index context.
 - Strategy needs broad out-of-sample backtest and paper validation.
 
