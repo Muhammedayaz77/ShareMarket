@@ -1,3 +1,29 @@
+
+/* Persist the user's Medical Green light/dark theme preference. */
+const themeToggle = document.querySelector("#theme-toggle");
+const themeMeta = document.querySelector('meta[name="theme-color"]');
+const savedTheme = window.localStorage.getItem("sharemarket-theme");
+const initialTheme = savedTheme === "dark" ? "dark" : "light";
+
+function applyTheme(theme) {
+  const isDark = theme === "dark";
+  document.documentElement.dataset.theme = isDark ? "dark" : "light";
+  if (themeToggle) {
+    themeToggle.textContent = isDark ? "☀️" : "🌙";
+    themeToggle.setAttribute("aria-pressed", String(isDark));
+    themeToggle.setAttribute("aria-label", isDark ? "Switch to light mode" : "Switch to dark mode");
+    themeToggle.title = isDark ? "Switch to light mode" : "Switch to dark mode";
+  }
+  if (themeMeta) themeMeta.setAttribute("content", isDark ? "#0b1220" : "#F3F8F4");
+}
+
+applyTheme(initialTheme);
+themeToggle?.addEventListener("click", () => {
+  const nextTheme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  window.localStorage.setItem("sharemarket-theme", nextTheme);
+  applyTheme(nextTheme);
+});
+
 const sessionDate = document.querySelector("#session-date");
 const backendStatus = document.querySelector("#backend-status");
 const brokerStatus = document.querySelector("#broker-status");
