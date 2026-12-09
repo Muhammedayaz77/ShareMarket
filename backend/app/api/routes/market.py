@@ -1,4 +1,4 @@
-from datetime import datetime, timezone\nfrom decimal import Decimal\nfrom pydantic import BaseModel, Field
+from datetime import datetime, time, timezone\nfrom zoneinfo import ZoneInfo\nfrom decimal import Decimal\nfrom pydantic import BaseModel, Field
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from backend.app.db.session import get_db
@@ -91,8 +91,8 @@ def scan_saved_market_data(db: Session = Depends(get_db)) -> dict:
         candidates.append({"symbol": instrument.symbol, "symbol_token": token, "exchange": "NSE",
                            "timestamp": candles[-1].candle_time.isoformat(), "close": float(latest["close"]),
                            "indicators": {k: latest.get(k) for k in ("close","ema_9","ema_20","ema_50","vwap","rsi_14","macd","macd_signal","volume_ratio","atr_14")}})
-    result = scan_candidates(candidates)
-    result.update({"scanned_instruments": len(grouped), "eligible_candidates": len(candidates),
+    fresh_candidates = [c for c in candidates if c.get("timestamp") and (now_ist - datetime.fromisoformat(c["timestamp"]).astimezone(ZoneInfo("Asia/Kolkata"))).total_seconds() <= 600]\n    result = scan_candidates(fresh_candidates)
+    result.update({"scanned_instruments": len(grouped), "eligible_candidates": len(fresh_candidates),
                    "data_provider": "Angel One historical/live candle store",
                    "data_timestamp": datetime.now(timezone.utc).isoformat(),
                    "note": "Only stored five-minute candles are scanned; stale or insufficient data produces no signal."})
