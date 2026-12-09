@@ -47,11 +47,17 @@ def trade_plan(request: PlanRequest, db: Session = Depends(get_db)) -> dict:
 @router.post("/paper/orders")
 def place_paper_order(request: PaperOrderRequest, db: Session = Depends(get_db)) -> dict:
     try:
+        open_count = len(db.scalars(select(Position).where(Position.status == "OPEN")).all())
+        plan = build_trade_plan(request.side, request.reference_price, request.stop_loss,
+                                request.target, request.requested_risk, open_count)
+        if request.quantity > plan.quantity:
+            raise ValueError(f"Requested quantity exceeds risk-approved maximum of {plan.quantity}.")
         return open_paper_position(db, symbol=request.symbol, token=request.symbol_token,
             side=request.side, quantity=request.quantity, price=request.reference_price,
             idempotency_key=request.idempotency_key or str(uuid4()))
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
 
 @router.get("/positions")
 def positions(db: Session = Depends(get_db)) -> dict:
