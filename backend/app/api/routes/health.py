@@ -47,4 +47,5 @@ def system_settings() -> dict[str, object]:
         "manual_live_orders_enabled": settings.manual_live_orders_enabled,
         "static_ip_verified": settings.angel_static_ip_verified,
         "live_execution_controls_verified": settings.live_execution_controls_verified,
+        "personal_auth_verified": settings.personal_auth_verified,
     }
