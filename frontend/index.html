@@ -62,7 +62,7 @@
 
       <section class="metric-grid" aria-label="Trading account summary">
         <article class="metric-card"><div class="metric-top"><span>AVAILABLE CAPITAL</span><span class="metric-icon">₹</span></div><strong>₹5,000</strong><small>Configured starting capital</small></article>
-        <article class="metric-card"><div class="metric-top"><span>DAY P&L</span><span class="metric-icon neutral">↗</span></div><strong class="muted-value">—</strong><small>Waiting for verified account data</small></article>
+        <article class="metric-card"><div class="metric-top"><span>DAY P&L</span><span class="metric-icon neutral">↗</span></div><strong class="muted-value" id="day-pnl-value">—</strong><small>Waiting for verified account data</small></article>
         <article class="metric-card"><div class="metric-top"><span>OPEN POSITIONS</span><span class="metric-icon neutral">▤</span></div><strong><span id="open-positions-count">0</span> <small class="inline-unit">/ 1 max</small></strong><small>One position at a time</small></article>
         <article class="metric-card"><div class="metric-top"><span>DAILY LOSS LIMIT</span><span class="metric-icon amber">◈</span></div><strong>₹100</strong><small>Capital protection rule</small></article>
       </section>
@@ -112,7 +112,7 @@
             <button class="scan-button" type="submit">Validate & place PAPER trade</button>
             <p id="paper-order-message" class="settings-help" role="status">Risk engine calculates quantity. No live order will be sent.</p>
           </form>
-          <div id="positions-list" class="record-list"><p class="compact-empty">Loading positions…</p></div>
+          <div id="positions-list" class="record-list"><p class="compact-empty">Loading positions…</p></div><h4 class="record-heading">Recent Orders</h4><div id="orders-list" class="record-list"><p class="compact-empty">Loading orders…</p></div>
         </article>
         <article class="panel compact-panel" id="journal"><div class="panel-heading"><div><p class="eyebrow">PERFORMANCE TRACKING</p><h3>Trade Journal</h3><p>Closed paper trades and estimated charges</p></div><span class="coming-tag">PAPER JOURNAL</span></div><div id="journal-list" class="record-list"><p class="compact-empty">Loading trade journal…</p></div></article>
       </section>
