@@ -60,6 +60,8 @@ class CandleImportRequest(BaseModel):
 def import_candles(request: CandleImportRequest, db: Session = Depends(get_db)) -> dict:
     rows = [row.model_dump() for row in request.candles]
     for row in rows:
+        if row["candle_time"].tzinfo is not None:
+            row["candle_time"] = row["candle_time"].astimezone(timezone.utc).replace(tzinfo=None)
         if row["high"] < max(row["open"], row["close"], row["low"]) or row["low"] > min(row["open"], row["close"], row["high"]):
             raise HTTPException(status_code=422, detail="Candle OHLC values are inconsistent.")
     count = MarketDataRepository(db).upsert_candles(rows)
