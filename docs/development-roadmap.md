@@ -12,6 +12,9 @@ This roadmap reports implemented code separately from items that still require b
 - [x] Responsive desktop/mobile navigation and dashboard sections
 - [x] Settings page reads safe risk defaults from backend
 - [x] SQLAlchemy schema for instruments, candles, scan runs, signals, orders, positions and journal
+- [x] Yahoo Finance historical 5m/15m/daily test-data importer with explicit source labels and database upsert
+- [x] Stored market-data status API and chart source labelling
+- [ ] Execute the historical importer on the user's local database and verify populated rows through the running API
 - [x] SQLite local database and MySQL PyMySQL driver
 - [x] Alembic initial migration and MySQL DDL compilation test
 
@@ -24,7 +27,7 @@ This roadmap reports implemented code separately from items that still require b
 - [ ] Verify authentication and feed using the user's Angel One account
 - [ ] Verify static IP, API app permissions, order tagging and current broker requirements
 - [ ] Add robust WebSocket reconnect, heartbeat, stale-feed shutdown and API rate-limit recovery
-- [ ] Add automated history backfill for a selected liquid NSE universe with cache and broker quotas
+- [ ] Add automated Angel One history backfill for a selected liquid NSE universe with cache and broker quotas
 - [x] Angel One FULL market-depth snapshot endpoint (manual inspection only)
 - [ ] Validate bid/ask spread, market depth and liquidity metrics as scanner eligibility filters
 
