@@ -130,3 +130,59 @@ document.querySelectorAll(".nav-link").forEach((link) => {
     });
   });
 });
+
+
+// Keep the mobile sidebar reachable without hiding navigation destinations.
+const mobileMenuToggle = document.querySelector("#mobile-menu-toggle");
+const mobileBackdrop = document.querySelector("#mobile-nav-backdrop");
+const sidebar = document.querySelector("#primary-sidebar");
+
+function closeMobileMenu() {
+  sidebar?.classList.remove("is-open");
+  mobileBackdrop?.classList.remove("is-visible");
+  mobileMenuToggle?.setAttribute("aria-expanded", "false");
+}
+mobileMenuToggle?.addEventListener("click", () => {
+  const isOpen = sidebar?.classList.toggle("is-open") ?? false;
+  mobileBackdrop?.classList.toggle("is-visible", isOpen);
+  mobileMenuToggle.setAttribute("aria-expanded", String(isOpen));
+});
+mobileBackdrop?.addEventListener("click", closeMobileMenu);
+
+// Update navigation state on direct links, browser back/forward and clicks.
+function syncActiveNavigation() {
+  const target = window.location.hash || "#dashboard";
+  document.querySelectorAll(".nav-link").forEach((link) => {
+    link.classList.toggle("active", link.getAttribute("href") === target);
+  });
+}
+window.addEventListener("hashchange", syncActiveNavigation);
+document.querySelectorAll(".nav-link").forEach((link) => {
+  link.addEventListener("click", closeMobileMenu);
+});
+syncActiveNavigation();
+
+// Fetch only non-secret, server-configured settings; never invent broker/account data.
+async function loadApplicationSettings() {
+  try {
+    const response = await fetch("/api/v1/system/settings", { headers: { Accept: "application/json" } });
+    if (!response.ok) throw new Error("Settings endpoint unavailable");
+    const config = await response.json();
+    const money = (value) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(value);
+    const put = (id, value) => {
+      const element = document.getElementById(id);
+      if (element) element.textContent = value;
+    };
+    put("setting-initial-capital", money(config.initial_capital_inr));
+    put("setting-max-capital", money(config.max_capital_inr));
+    put("setting-risk-range", money(config.min_risk_per_trade_inr) + " – " + money(config.max_risk_per_trade_inr));
+    put("setting-daily-loss", money(config.daily_loss_limit_inr));
+    put("setting-max-positions", String(config.max_simultaneous_positions));
+    put("setting-trading-mode", String(config.trading_mode).toUpperCase());
+    put("settings-theme-mode", document.documentElement.dataset.theme === "dark" ? "Dark" : "Light");
+    put("setting-market-data", "Awaiting verified broker feed");
+  } catch {
+    // Keep clearly identified safe defaults visible when running static preview.
+  }
+}
+loadApplicationSettings();
