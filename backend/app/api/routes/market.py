@@ -1,4 +1,4 @@
-from datetime import datetime, time, timezone
+from datetime import datetime, time, timedelta, timezone
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 
@@ -10,11 +10,12 @@ from sqlalchemy.orm import Session
 
 from backend.app.db.session import get_db
 from backend.app.models.entities import Candle, Instrument, ScanRun, Signal
-from backend.app.services.risk import build_trade_plan
 from backend.app.repositories.market_data import MarketDataRepository
 from backend.app.services.indicators import calculate_indicators
 from backend.app.services.instrument_master import InstrumentMasterService
+from backend.app.services.ranking import score_candidate
 from backend.app.services.scanner import scan_candidates
+from backend.app.services.risk import build_trade_plan
 
 router = APIRouter(prefix="/market", tags=["market-data"])
 
@@ -88,7 +89,6 @@ def scan_saved_market_data(db: Session = Depends(get_db)) -> dict:
             "note": "Scanner only generates intraday opportunities from 09:30 to 15:30 IST.",
         }
 
-    from datetime import timedelta
     start = datetime.combine(now_ist.date(), time.min) - timedelta(days=7)
     rows = db.scalars(select(Candle).where(
         Candle.exchange == "NSE",
@@ -101,6 +101,8 @@ def scan_saved_market_data(db: Session = Depends(get_db)) -> dict:
         grouped.setdefault(candle.symbol_token, []).append(candle)
 
     candidates = []
+    open_positions = db.scalars(select(Position).where(Position.status == "OPEN")).all()
+    open_count = len(open_positions)
     for token, candles in grouped.items():
         if len(candles) < 50:
             continue
@@ -121,25 +123,49 @@ def scan_saved_market_data(db: Session = Depends(get_db)) -> dict:
         age_seconds = (now_ist - candle_time.astimezone(ZoneInfo("Asia/Kolkata"))).total_seconds()
         if age_seconds < -60 or age_seconds > 600:
             continue
+        indicators = {key: latest.get(key) for key in (
+            "close", "ema_9", "ema_20", "ema_50", "vwap", "rsi_14",
+            "macd", "macd_signal", "volume_ratio", "atr_14"
+        )}
+        ranked = score_candidate(indicators)
+        if ranked is None:
+            continue
+        entry = Decimal(str(latest["close"]))
+        atr = Decimal(str(latest["atr_14"]))
+        stop = entry - atr * Decimal("1.5") if ranked.direction == "BUY" else entry + atr * Decimal("1.5")
+        target = entry + atr * Decimal("3") if ranked.direction == "BUY" else entry - atr * Decimal("3")
+        try:
+            plan = build_trade_plan(ranked.direction, entry, stop, target, Decimal("25"), open_count)
+        except ValueError:
+            continue
         candidates.append({
             "symbol": instrument.symbol, "symbol_token": token, "exchange": "NSE",
             "timestamp": candle_time.isoformat(), "close": float(latest["close"]),
-            "indicators": {key: latest.get(key) for key in (
-                "close", "ema_9", "ema_20", "ema_50", "vwap", "rsi_14",
-                "macd", "macd_signal", "volume_ratio", "atr_14"
-            )},
+            "indicators": indicators,
+            "trade_plan": {
+                "entry": str(entry), "stop_loss": str(stop), "target_1": str(target),
+                "target_2": str(entry + (target-entry) * Decimal("1.5") if ranked.direction == "BUY" else entry - (entry-target) * Decimal("1.5")),
+                "quantity": plan.quantity, "capital_required": str(plan.capital_required),
+                "maximum_estimated_loss": str(plan.maximum_estimated_loss),
+                "reward_risk": str(plan.reward_risk),
+            },
+            "direction": ranked.direction, "score": ranked.score,
+            "reasons": list(ranked.reasons), "risks": list(ranked.risks),
         })
 
     result = scan_candidates(candidates)
-    scan = ScanRun(data_provider="ANGEL_ONE", data_status="FRESH" if candidates else "NO_QUALIFIED_DATA", scanned_count=len(grouped), result_count=result["total"])
+    scan = ScanRun(data_provider="ANGEL_ONE", data_status="FRESH" if candidates else "NO_QUALIFIED_DATA",
+                   scanned_count=len(grouped), result_count=result["total"])
     db.add(scan)
     db.flush()
-    for signal_item in result["buy"] + result["sell"]:
-        db.add(Signal(scan_run_id=scan.id, exchange="NSE", symbol=signal_item["symbol"],
-            symbol_token=signal_item["symbol_token"], direction=signal_item["direction"],
-            last_price=Decimal(str(signal_item["close"])), score=signal_item["score"],
-            reasons=signal_item["reasons"], risks=signal_item["risks"],
-            data_timestamp=datetime.fromisoformat(signal_item["timestamp"])))
+    for item in result["buy"] + result["sell"]:
+        db.add(Signal(
+            scan_run_id=scan.id, exchange="NSE", symbol=item["symbol"],
+            symbol_token=item["symbol_token"], direction=item["direction"],
+            last_price=Decimal(str(item["close"])), score=item["score"],
+            reasons=item["reasons"], risks=item["risks"],
+            data_timestamp=datetime.fromisoformat(item["timestamp"]),
+        ))
     scan.completed_at = datetime.now(timezone.utc)
     db.commit()
     result.update({
