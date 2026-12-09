@@ -40,8 +40,14 @@ def calculate_indicators(candles: pd.DataFrame) -> pd.DataFrame:
     frame.loc[(avg_loss == 0) & (avg_gain == 0), "rsi_14"] = 50
 
     typical = (frame["high"] + frame["low"] + close) / 3
-    cumulative_volume = frame["volume"].cumsum()
-    frame["vwap"] = (typical * frame["volume"]).cumsum() / cumulative_volume.where(cumulative_volume != 0)
+    if "timestamp" in frame.columns:
+        session_key = pd.to_datetime(frame["timestamp"]).dt.date
+        cumulative_volume = frame["volume"].groupby(session_key).cumsum()
+        cumulative_value = (typical * frame["volume"]).groupby(session_key).cumsum()
+    else:
+        cumulative_volume = frame["volume"].cumsum()
+        cumulative_value = (typical * frame["volume"]).cumsum()
+    frame["vwap"] = cumulative_value / cumulative_volume.where(cumulative_volume != 0)
 
     ema12 = close.ewm(span=12, adjust=False, min_periods=12).mean()
     ema26 = close.ewm(span=26, adjust=False, min_periods=26).mean()
