@@ -407,3 +407,31 @@ paperForm?.addEventListener("submit", async (event) => {
   }
 });
 loadPaperSymbols(); refreshPositions(); refreshJournal();
+
+
+const fetchHistoryButton = document.getElementById("fetch-history");
+fetchHistoryButton?.addEventListener("click", async () => {
+  if (!chartSymbolSelect?.value) { window.alert("Select an NSE stock first."); return; }
+  fetchHistoryButton.disabled = true;
+  fetchHistoryButton.textContent = "Fetching…";
+  const to = new Date();
+  const from = new Date(to.getTime() - 5 * 24 * 60 * 60 * 1000);
+  try {
+    const response = await fetch("/api/v1/broker/angelone/market-data/candles", {
+      method: "POST", headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({
+        exchange: "NSE", symboltoken: chartSymbolSelect.value, interval: "FIVE_MINUTE",
+        fromdate: from.toISOString(), todate: to.toISOString(),
+      }),
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.detail || "Angel One historical request failed");
+    await loadSelectedChart();
+    window.alert(`Historical candle request completed. Stored rows: ${result.stored_candles ?? 0}. Source: Angel One SmartAPI.`);
+  } catch (error) {
+    window.alert(error.message || "Historical data could not be fetched.");
+  } finally {
+    fetchHistoryButton.disabled = false;
+    fetchHistoryButton.textContent = "Fetch 5D Angel One history";
+  }
+});
