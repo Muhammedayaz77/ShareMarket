@@ -179,3 +179,10 @@ html[data-theme="dark"] .backtest-controls select,html[data-theme="dark"] .backt
 
 .record-heading { margin:18px 0 0; color:#43865B; font:700 9px Manrope,sans-serif; }
 html[data-theme="dark"] .record-heading { color:#8EE0CC; }
+
+.price-chart { height:260px; }
+.chart-shell { min-height:260px; }
+.indicator-summary { display:flex; flex-wrap:wrap; gap:12px; margin-top:10px; color:#718778; font-size:8px; }
+.indicator-summary strong { color:#34523E; }
+html[data-theme="dark"] .indicator-summary { color:#91A5B8; }
+html[data-theme="dark"] .indicator-summary strong { color:#D0DBE5; }
