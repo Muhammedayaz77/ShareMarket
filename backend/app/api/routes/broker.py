@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -104,12 +105,20 @@ def historical_candles(request: CandleRequest, db: Session = Depends(get_db)) ->
         for row in raw_rows:
             if not isinstance(row, (list, tuple)) or len(row) < 6:
                 continue
-            candle_time = datetime.fromisoformat(str(row[0]).replace("Z", "+00:00")).astimezone(timezone.utc).replace(tzinfo=None)
+            parsed_time = datetime.fromisoformat(str(row[0]).replace("Z", "+00:00"))
+            if parsed_time.tzinfo is None:
+                parsed_time = parsed_time.replace(tzinfo=ZoneInfo("Asia/Kolkata"))
+            candle_time = parsed_time.astimezone(timezone.utc).replace(tzinfo=None)
+            open_price, high_price, low_price, close_price = map(float, row[1:5])
+            if min(open_price, high_price, low_price, close_price) <= 0:
+                continue
+            if high_price < max(open_price, close_price, low_price) or low_price > min(open_price, close_price, high_price):
+                continue
             normalized.append({
                 "exchange": request.exchange, "symbol_token": request.symboltoken,
                 "interval": request.interval, "candle_time": candle_time,
-                "open": row[1], "high": row[2], "low": row[3],
-                "close": row[4], "volume": int(row[5]), "provider": "ANGEL_ONE_HISTORICAL",
+                "open": open_price, "high": high_price, "low": low_price,
+                "close": close_price, "volume": max(0, int(row[5])), "provider": "ANGEL_ONE_HISTORICAL",
             })
         stored = MarketDataRepository(db).upsert_candles(normalized) if normalized else 0
         response["stored_candles"] = stored
