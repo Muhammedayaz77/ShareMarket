@@ -5,6 +5,11 @@ const upper = c => c.high-Math.max(c.open,c.close), lower = c => Math.min(c.open
 const green = c => c.close>c.open, red = c => c.close<c.open;
 const near = (a,b,p=.002) => Math.abs(a-b)<=Math.max(Math.abs(a),Math.abs(b))*p;
 export function detectCandlestickPatterns(candles) {
+  if (!Array.isArray(candles)) throw new TypeError("candles must be an array");
+  const valid = candles.filter(c => c && Number.isFinite(c.open) && Number.isFinite(c.high)
+    && Number.isFinite(c.low) && Number.isFinite(c.close)
+    && c.high >= Math.max(c.open,c.close,c.low) && c.low <= Math.min(c.open,c.close,c.high));
+  if (valid.length !== candles.length) throw new TypeError("candles contain invalid OHLC values");
   const out=[];
   const add=(i,name,detail,confidence="Context required")=>out.push({index:i,time:candles[i].time,name,bias:bullish.has(name)?"BULLISH":bearish.has(name)?"BEARISH":"NEUTRAL",detail,confidence});
   for(let i=0;i<candles.length;i++){
@@ -26,6 +31,15 @@ export function detectCandlestickPatterns(candles) {
       if(near(c.high,p.high)) add(i,"Tweezer Top","Two adjacent highs near same level; resistance confirmation required.");
       if(green(c)&&red(p)&&c.open>p.open&&c.close<p.close) add(i,"Bullish Harami","Small bullish real body contained in prior bearish body; reversal is unconfirmed.");
       if(red(c)&&green(p)&&c.open<p.open&&c.close>p.close) add(i,"Bearish Harami","Small bearish real body contained in prior bullish body; reversal is unconfirmed.");
+    }
+    if(i>=4){
+      const first=candles[i-4], mid1=candles[i-3], mid2=candles[i-2], mid3=candles[i-1];
+      const smallBodies=[mid1,mid2,mid3].every(x=>body(x)<=body(first)*.6);
+      const contained=[mid1,mid2,mid3].every(x=>x.high<=first.high && x.low>=first.low);
+      if(green(first)&&smallBodies&&contained&&green(c)&&c.close>first.close)
+        add(i,"Rising Three Methods","Strong bullish candle, three smaller contained pullback candles, then bullish continuation above the first close.");
+      if(red(first)&&smallBodies&&contained&&red(c)&&c.close<first.close)
+        add(i,"Falling Three Methods","Strong bearish candle, three smaller contained recovery candles, then bearish continuation below the first close.");
     }
     if(i>=2){
       if(red(p2)&&body(p)<=body(p2)*.5&&green(c)&&c.close>(p2.open+p2.close)/2) add(i,"Morning Star","Three-candle bullish reversal structure; gap is not required in continuous markets.");
