@@ -11,17 +11,17 @@
 - [x] Confirm existing dashboard structure and preserve vanilla JavaScript / Medical Green theme
 - [x] Add static asset mounting and responsive navigation controls
 - [x] Add safe read-only settings endpoint and dashboard settings section
-- [ ] Establish local SQLite database and migrations
+- [x] Establish SQLite-compatible SQLAlchemy schema and MySQL driver support (formal migrations still pending)
 
 ## Stage 3 — Angel One connectivity and market data
 - [ ] Verify official SmartAPI SDK and current documentation
 - [ ] Implement authentication without exposing secrets
-- [ ] Implement instrument master and NSE symbol/token mapping
-- [ ] Validate historical candles, quotes, and WebSocket lifecycle
+- [x] Add Angel One NSE equity instrument-master synchronization endpoint
+- [x] Persist Angel One historical candles with source provenance\n- [ ] Validate live quotes and WebSocket lifecycle end-to-end
 - [ ] Add freshness, reconnect, rate-limit, and data-quality handling
 
 ## Stage 4 — Technical analysis
-- [ ] RSI 14; EMA 9/20/50; VWAP; MACD; ATR
+- [x] Implement deterministic RSI 14; EMA 9/20/50; VWAP; MACD; ATR
 - [ ] OHLCV and unusual-volume metrics
 - [ ] Support/resistance, previous-day high/low, opening range
 - [ ] Breakout/breakdown and candle/price-action confirmation
@@ -30,8 +30,8 @@
 ## Stage 5 — Scanner and ranking
 - [ ] Eligible liquid NSE universe and exclusions
 - [ ] Confirm signals preferably after 9:30 AM
-- [ ] Deterministic BUY and SELL confirmation rules
-- [ ] Configurable 100-point ranking
+- [x] Add initial deterministic BUY and SELL confirmation rules
+- [x] Add deterministic 100-point ranking foundation
 - [ ] Return up to 3 per side; never fill slots artificially
 
 ## Stage 6 — Risk and trade plans
@@ -42,13 +42,13 @@
 
 ## Stage 7 — Dashboard and manual trading
 - [ ] Scanner results and detailed trade-plan view
-- [ ] Chart and indicator panels
+- [x] Add TradingView Lightweight Charts candlestick workspace
 - [ ] Manual order workflow with order-status reconciliation
 
 ## Stage 8 — Backtesting and paper trading
-- [ ] Historical replay with realistic costs and slippage
+- [x] Add initial historical replay/backtest engine with estimated charges and slippage
 - [ ] No-lookahead and survivorship-bias checks
-- [ ] Paper orders, partial-fill simulation and journal
+- [x] Add initial paper order, one-position guard and journal close workflow
 
 ## Stage 9 — Controlled auto trading (last)
 - [ ] Verify current Angel One, NSE and SEBI requirements
