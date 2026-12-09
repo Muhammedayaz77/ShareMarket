@@ -279,10 +279,10 @@ async function loadSelectedChart() {
   const start = new Date(end.getTime() - 7 * 24 * 60 * 60 * 1000);
   const params = new URLSearchParams({ exchange: "NSE", token: chartSymbolSelect.value, interval: "FIVE_MINUTE", start: start.toISOString(), end: end.toISOString() });
   try {
-    const response = await fetch("/api/v1/market/candles?" + params.toString());
+    const response = await fetch("/api/v1/market/candles/indicators?" + params.toString());
     const data = await response.json();
     if (!response.ok) throw new Error(data.detail || "Chart candles unavailable");
-    chart.series.setData(data.items || []);
+    chart.setData(data.items || []);
     if (data.items?.length) {
       chart.chart.timeScale().fitContent();
       if (chartEmptyState) chartEmptyState.hidden = true;
