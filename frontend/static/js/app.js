@@ -444,3 +444,42 @@ fetchHistoryButton?.addEventListener("click", async () => {
     fetchHistoryButton.textContent = "Fetch 5D Angel One history";
   }
 });
+
+
+const backtestSymbol = document.getElementById("backtest-symbol");
+const backtestButton = document.getElementById("run-backtest");
+const backtestResults = document.getElementById("backtest-results");
+async function loadBacktestSymbols() {
+  if (!backtestSymbol) return;
+  try {
+    const response = await fetch("/api/v1/market/instruments?limit=2000");
+    const data = await response.json();
+    (data.items || []).forEach((item) => backtestSymbol.add(new Option(item.symbol, item.token)));
+  } catch { /* instrument master unavailable */ }
+}
+backtestButton?.addEventListener("click", async () => {
+  if (!backtestSymbol?.value) { window.alert("Select a stock first."); return; }
+  const start = document.getElementById("backtest-start").value;
+  const end = document.getElementById("backtest-end").value;
+  if (!start || !end) { window.alert("Select the backtest date range."); return; }
+  const params = new URLSearchParams({token:backtestSymbol.value,start:start+"T00:00:00",end:end+"T23:59:59"});
+  backtestButton.disabled = true; backtestButton.textContent = "RUNNING…";
+  try {
+    const response = await fetch("/api/v1/backtest/run-stored?" + params.toString(), {method:"POST"});
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.detail || "Backtest failed");
+    backtestResults.textContent = "";
+    const summary = document.createElement("div"); summary.className = "record-item";
+    const title = document.createElement("strong"); title.textContent = "Net P&L: ₹" + Number(result.net_pnl).toFixed(2);
+    const detail = document.createElement("span"); detail.textContent = result.closed_trade_count + " closed trades · " + result.candles_used + " candles · " + result.source;
+    summary.append(title, detail); backtestResults.append(summary);
+    (result.trades || []).forEach((trade) => {
+      const item = document.createElement("div"); item.className = "record-item";
+      const name = document.createElement("strong"); name.textContent = trade.side + " · Qty " + trade.quantity;
+      const pnl = document.createElement("span"); pnl.textContent = "Net ₹" + Number(trade.net_pnl).toFixed(2) + " · Charges ₹" + Number(trade.charges).toFixed(2);
+      item.append(name, pnl); backtestResults.append(item);
+    });
+  } catch (error) { backtestResults.textContent = error.message; }
+  finally { backtestButton.disabled = false; backtestButton.textContent = "RUN BACKTEST"; }
+});
+loadBacktestSymbols();
