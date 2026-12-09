@@ -172,3 +172,7 @@ html[data-theme="dark"] .record-item strong { color:#D0DBE5; }
 html[data-theme="dark"] .backtest-controls label { color:#91A5B8; }
 html[data-theme="dark"] .backtest-controls select,html[data-theme="dark"] .backtest-controls input { background:#0D1724; border-color:#304151; color:#D0DBE5; }
 @media(max-width:760px) { .backtest-controls { grid-template-columns:1fr 1fr; } .backtest-controls button { grid-column:1/-1; } }
+
+.stream-actions { display:grid; grid-template-columns:1fr 1fr; gap:7px; margin:9px 0 5px; }
+.stream-actions .secondary-connect { justify-content:center; font-size:8px; }
+@media(max-width:480px) { .stream-actions { grid-template-columns:1fr; } }
