@@ -277,13 +277,15 @@ async function loadChartInstruments() {
 async function loadSelectedChart() {
   if (!chart || !chartSymbolSelect?.value) return;
   const end = new Date();
-  const start = new Date(end.getTime() - 7 * 24 * 60 * 60 * 1000);
+  const start = new Date(end.getTime() - 35 * 24 * 60 * 60 * 1000);
   const params = new URLSearchParams({ exchange: "NSE", token: chartSymbolSelect.value, interval: "FIVE_MINUTE", start: start.toISOString(), end: end.toISOString() });
   try {
     const response = await fetch("/api/v1/market/candles/indicators?" + params.toString());
     const data = await response.json();
     if (!response.ok) throw new Error(data.detail || "Chart candles unavailable");
     chart.setData(data.items || []);
+    const sourceLabel = document.getElementById("stored-data-status");
+    if (sourceLabel) sourceLabel.textContent = data.count + " stored candles · Source: " + (data.providers || []).join(", ") + " · " + (data.data_type || "SOURCE LABELLED");
     if (data.items?.length) {
       chart.chart.timeScale().fitContent();
       if (chartEmptyState) chartEmptyState.hidden = true;
@@ -624,3 +626,20 @@ liveDepthButton?.addEventListener("click",async()=>{
   }catch(error){window.alert(error.message);}
   finally{liveDepthButton.disabled=false;liveDepthButton.textContent="Refresh live depth";}
 });
+
+
+async function refreshStoredDataStatus() {
+  const target = document.getElementById("stored-data-status");
+  if (!target) return;
+  try {
+    const response = await fetch("/api/v1/market/data/status");
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || "Stored data status unavailable");
+    if (!data.datasets?.length) {
+      target.textContent = "Database is ready, but no market candles are stored. Run: python scripts/seed_historical_data.py";
+      return;
+    }
+    target.textContent = data.active_instruments + " instruments · " + data.datasets.map(item => item.provider + " " + item.interval + ": " + item.candle_count + " candles").join(" | ");
+  } catch (error) { target.textContent = error.message; }
+}
+refreshStoredDataStatus();
