@@ -563,7 +563,7 @@ async function loadDemoMarketPanels() {
     ]);
     if(!candleResponse.ok||!depthResponse.ok) throw new Error("Demo fixture files could not be loaded.");
     const demo=await candleResponse.json(), depth=await depthResponse.json();
-    const patterns=detectCandlestickPatterns(demo.candles);
+    const patterns=detectCandlestickPatterns(demo.candles);\n    if(chart){chart.setData(demo.candles);chart.setMarkers(patterns);}\n    if(chartEmptyState){chartEmptyState.hidden=true;}
     if(patternList){
       patternList.replaceChildren();
       if(!patterns.length) patternList.textContent="No recognised patterns in the selected candle set.";
