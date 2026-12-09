@@ -293,3 +293,117 @@ async function loadSelectedChart() {
 }
 loadChartInstruments();
 loadChartButton?.addEventListener("click", loadSelectedChart);
+
+
+// Paper-trading workflow: the risk API approves quantity before a simulated order.
+const paperForm = document.getElementById("paper-order-form");
+const paperSymbol = document.getElementById("paper-symbol");
+const paperMessage = document.getElementById("paper-order-message");
+const positionsList = document.getElementById("positions-list");
+const journalList = document.getElementById("journal-list");
+
+async function loadPaperSymbols() {
+  if (!paperSymbol) return;
+  try {
+    const response = await fetch("/api/v1/market/instruments?limit=2000");
+    const data = await response.json();
+    paperSymbol.replaceChildren(new Option("Select NSE equity", ""));
+    (data.items || []).forEach((item) => paperSymbol.add(new Option(item.symbol, item.token)));
+  } catch { /* instrument master not synchronized yet */ }
+}
+async function refreshPositions() {
+  if (!positionsList) return;
+  try {
+    const response = await fetch("/api/v1/trading/positions");
+    const data = await response.json();
+    positionsList.replaceChildren();
+    const open = (data.items || []).filter((item) => item.status === "OPEN");
+    if (!open.length) {
+      positionsList.textContent = "No open paper positions.";
+      return;
+    }
+    open.forEach((position) => {
+      const card = document.createElement("div");
+      card.className = "record-item";
+      const title = document.createElement("strong");
+      title.textContent = position.symbol + " · " + position.side + " · Qty " + position.quantity;
+      const meta = document.createElement("span");
+      meta.textContent = "Entry ₹" + Number(position.average_price).toFixed(2);
+      const exit = document.createElement("input");
+      exit.type = "number"; exit.min = "0.05"; exit.step = "0.05"; exit.placeholder = "Exit price";
+      const close = document.createElement("button");
+      close.type = "button"; close.className = "secondary-connect"; close.textContent = "Close paper position";
+      close.addEventListener("click", async () => {
+        if (!exit.value) { window.alert("Enter a simulated exit price first."); return; }
+        const result = await fetch("/api/v1/trading/paper/positions/" + position.id + "/close", {
+          method: "POST", headers: {"Content-Type":"application/json"},
+          body: JSON.stringify({exit_price: exit.value, notes: "Closed from ShareMarket dashboard"}),
+        });
+        const body = await result.json();
+        if (!result.ok) { window.alert(body.detail || "Could not close position."); return; }
+        window.alert("Paper position closed. Net P&L after estimated charges: ₹" + body.net_pnl);
+        await refreshPositions(); await refreshJournal();
+      });
+      card.append(title, meta, exit, close);
+      positionsList.append(card);
+    });
+  } catch { positionsList.textContent = "Backend unavailable; positions cannot be loaded."; }
+}
+async function refreshJournal() {
+  if (!journalList) return;
+  try {
+    const response = await fetch("/api/v1/trading/journal");
+    const data = await response.json();
+    journalList.replaceChildren();
+    if (!data.items?.length) { journalList.textContent = "No closed paper trades yet."; return; }
+    data.items.forEach((trade) => {
+      const item = document.createElement("div");
+      item.className = "record-item";
+      const title = document.createElement("strong");
+      title.textContent = trade.symbol + " · " + trade.side + " · Qty " + trade.quantity;
+      const meta = document.createElement("span");
+      meta.textContent = "Net P&L ₹" + Number(trade.net_pnl || 0).toFixed(2) + " · Estimated charges ₹" + Number(trade.charges || 0).toFixed(2);
+      item.append(title, meta); journalList.append(item);
+    });
+  } catch { journalList.textContent = "Backend unavailable; journal cannot be loaded."; }
+}
+paperForm?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!paperSymbol?.value) { window.alert("Select a stock. Sync the NSE instrument master first."); return; }
+  const selected = paperSymbol.selectedOptions[0];
+  const payload = {
+    direction: document.getElementById("paper-side").value,
+    entry: document.getElementById("paper-price").value,
+    stop_loss: document.getElementById("paper-stop").value,
+    target: document.getElementById("paper-target").value,
+    requested_risk: document.getElementById("paper-risk").value,
+  };
+  paperMessage.textContent = "Checking capital, quantity, reward/risk and estimated charges…";
+  try {
+    const planResponse = await fetch("/api/v1/trading/plan", {
+      method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(payload),
+    });
+    const plan = await planResponse.json();
+    if (!planResponse.ok) throw new Error(plan.detail || "Risk validation failed");
+    const approved = window.confirm(
+      `PAPER TRADE ONLY\n${selected.text} ${payload.direction}\nQuantity: ${plan.quantity}\nCapital: ₹${plan.capital_required}\nMaximum estimated loss: ₹${plan.maximum_estimated_loss}\nReward/Risk: ${Number(plan.reward_risk).toFixed(2)}\n\nPlace simulated paper trade?`
+    );
+    if (!approved) { paperMessage.textContent = "Paper order cancelled."; return; }
+    const orderResponse = await fetch("/api/v1/trading/paper/orders", {
+      method: "POST", headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({
+        symbol: selected.text, symbol_token: paperSymbol.value, side: payload.direction,
+        quantity: plan.quantity, reference_price: payload.entry, stop_loss: payload.stop_loss,
+        target: payload.target, requested_risk: payload.requested_risk,
+        idempotency_key: crypto.randomUUID(),
+      }),
+    });
+    const order = await orderResponse.json();
+    if (!orderResponse.ok) throw new Error(order.detail || "Paper order failed");
+    paperMessage.textContent = "Paper position opened. No live Angel One order was sent.";
+    await refreshPositions();
+  } catch (error) {
+    paperMessage.textContent = error.message;
+  }
+});
+loadPaperSymbols(); refreshPositions(); refreshJournal();
