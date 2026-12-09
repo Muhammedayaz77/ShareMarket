@@ -1,4 +1,5 @@
-from datetime import datetime, timezone
+from datetime import datetime, time, timezone
+from zoneinfo import ZoneInfo
 from decimal import Decimal
 from sqlalchemy import select
 from backend.app.models.entities import Order
@@ -67,7 +68,7 @@ def monitor_paper_position(db: Session, token: str, last_price: Decimal, market_
     target = Decimal(order.request_payload["target"]) if order.request_payload.get("target") else None
     is_long = position.side == "BUY"
     reason = None
-    if market_time.astimezone().hour >= 15 and market_time.astimezone().minute >= 30:
+    if market_time.astimezone(ZoneInfo("Asia/Kolkata")).time() >= time(15, 30):
         reason = "END_OF_DAY"
     elif stop is not None and ((is_long and last_price <= stop) or (not is_long and last_price >= stop)):
         reason = "STOP_LOSS"
