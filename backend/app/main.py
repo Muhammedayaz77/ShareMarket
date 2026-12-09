@@ -6,6 +6,9 @@ from fastapi.staticfiles import StaticFiles
 
 from backend.app.api.routes.broker import router as broker_router
 from backend.app.api.routes.health import router as health_router
+from backend.app.api.routes.market import router as market_router
+from backend.app.api.routes.analysis import router as analysis_router
+from backend.app.db.session import init_db
 from backend.app.core.config import get_settings
 
 settings = get_settings()
@@ -22,6 +25,13 @@ STATIC_DIR = FRONTEND_DIR / "static"
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 app.include_router(health_router, prefix="/api/v1")
 app.include_router(broker_router, prefix="/api/v1")
+app.include_router(market_router, prefix="/api/v1")
+app.include_router(analysis_router, prefix="/api/v1")
+
+
+@app.on_event("startup")
+def initialize_database() -> None:
+    init_db()
 
 
 @app.get("/api/health", tags=["system"])
