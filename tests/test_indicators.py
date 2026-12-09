@@ -34,3 +34,10 @@ def test_scanner_does_not_force_three_signals():
 def test_ranker_rejects_unconfirmed_falling_stock():
     row = {"close": 90, "ema_9": 95, "ema_20": 100, "ema_50": 105, "vwap": 98, "rsi_14": 50, "macd": -1, "macd_signal": -0.5, "volume_ratio": 0.8, "atr_14": 2}
     assert score_candidate(row) is None
+
+def test_rank_score_is_bounded_to_100():
+    row = {"close": 120, "ema_9": 119, "ema_20": 118, "ema_50": 117, "vwap": 118,
+           "rsi_14": 62, "macd": 1.2, "macd_signal": 1.0, "volume_ratio": 2.2, "atr_14": 1.5}
+    result = score_candidate(row)
+    assert result is not None
+    assert 0 <= result.score <= 100
