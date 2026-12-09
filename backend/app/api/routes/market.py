@@ -176,3 +176,37 @@ def scan_saved_market_data(db: Session = Depends(get_db)) -> dict:
         "note": "Only stored, fresh five-minute candles are scanned. Insufficient or stale data produces no signal.",
     })
     return result
+
+
+@router.get("/candles/indicators")
+def get_candles_with_indicators(exchange: str, token: str, interval: str,
+                                start: datetime, end: datetime,
+                                db: Session = Depends(get_db)) -> dict:
+    if start >= end:
+        raise HTTPException(status_code=422, detail="start must be earlier than end.")
+    rows = MarketDataRepository(db).candles(exchange, token, interval, start, end)
+    if not rows:
+        return {"count": 0, "items": [], "provider": None}
+    frame = pd.DataFrame([{
+        "timestamp": row.candle_time, "open": float(row.open), "high": float(row.high),
+        "low": float(row.low), "close": float(row.close), "volume": row.volume,
+    } for row in rows])
+    calculated = calculate_indicators(frame)
+    items = []
+    for row in calculated.to_dict(orient="records"):
+        timestamp = row["timestamp"]
+        if timestamp.tzinfo is None:
+            timestamp = timestamp.replace(tzinfo=timezone.utc)
+        items.append({
+            "time": int(timestamp.timestamp()), "open": row["open"], "high": row["high"],
+            "low": row["low"], "close": row["close"], "volume": row["volume"],
+            "ema_9": None if pd.isna(row["ema_9"]) else float(row["ema_9"]),
+            "ema_20": None if pd.isna(row["ema_20"]) else float(row["ema_20"]),
+            "ema_50": None if pd.isna(row["ema_50"]) else float(row["ema_50"]),
+            "vwap": None if pd.isna(row["vwap"]) else float(row["vwap"]),
+            "rsi_14": None if pd.isna(row["rsi_14"]) else float(row["rsi_14"]),
+            "macd": None if pd.isna(row["macd"]) else float(row["macd"]),
+            "macd_signal": None if pd.isna(row["macd_signal"]) else float(row["macd_signal"]),
+            "atr_14": None if pd.isna(row["atr_14"]) else float(row["atr_14"]),
+        })
+    return {"count": len(items), "items": items, "provider": "Stored source-labeled candles"}
