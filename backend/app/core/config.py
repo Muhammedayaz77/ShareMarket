@@ -42,6 +42,10 @@ class Settings(BaseSettings):
             raise ValueError("Per-trade risk cannot exceed the daily loss limit.")
 
     @property
+    def live_orders_enabled(self) -> bool:
+        return self.manual_live_orders_enabled and self.angel_static_ip_verified and self.angel_credentials_configured and not self.auto_trading_enabled
+
+    @property
     def angel_credentials_configured(self) -> bool:
         return all((self.angel_api_key, self.angel_client_code, self.angel_pin, self.angel_totp_secret))
 
