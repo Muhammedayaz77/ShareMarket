@@ -19,14 +19,14 @@ Implemented foundations:
 - SmartWebSocketV2 tick aggregation into 1-minute and 5-minute candles.
 - Deterministic RSI 14, EMA 9/20/50, session VWAP, MACD, ATR 14 and relative-volume calculations.
 - Initial BUY/SELL confirmation rules, 100-point score foundation, up to 3 candidates per side and risk-based trade plans.
-- TradingView Lightweight Charts with EMA/VWAP overlays.
-- Risk plan, current published charge assumptions, paper order, stop/target monitoring, journal and stored-candle backtest.
+- TradingView Lightweight Charts with EMA/VWAP overlays, volume histogram and candlestick pattern markers.\n- Angel One FULL market-depth snapshot endpoint for manual depth inspection (not yet a scanner liquidity filter).
+- Risk plan, configurable charge assumptions, paper order, persisted stop/target levels with tick-driven simulated exits, journal and stored-candle backtest.
 - Guarded manual live-order adapter and order-book reconciliation route. Live order path remains locked.
 
 Still incomplete / not production-ready:
 - Actual Angel One account authentication and live feed have not been verified.
 - Static IP is an order-execution requirement, not a prerequisite for all market-data access. Market-data login/feed still needs account testing. Static IP, broker order permissions, personal login/security, partial-fill handling, position reconciliation and protective stop execution remain unverified/incomplete.
-- Scanner still needs full liquid-universe history backfill, bid/ask spread/liquidity filters, PDH/PDL, opening range, patterns and sector/index context.
+- Scanner still needs full liquid-universe history backfill, bid/ask spread/liquidity filters, PDH/PDL, opening-range confirmation, scanner-integrated candlestick context and sector/index context.
 - Strategy needs broad out-of-sample backtest and paper validation.
 
 ## Local setup
