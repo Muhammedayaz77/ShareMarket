@@ -9,7 +9,7 @@ def scan_candidates(candidates: list[dict], limit_per_side: int = 3) -> dict:
         if signal is None:
             continue
         result = {
-            **{k: candidate.get(k) for k in ("symbol", "symbol_token", "exchange", "timestamp", "close")},
+            **{k: candidate.get(k) for k in ("symbol", "symbol_token", "exchange", "timestamp", "close")},\n            "trade_plan": candidate.get("trade_plan"),\n            "reasons": candidate.get("reasons", []),\n            "risks": candidate.get("risks", []),
             "direction": signal.direction,
             "score": signal.score,
             "reasons": list(signal.reasons),
