@@ -7,6 +7,7 @@ from typing import Any
 
 from backend.app.db.session import SessionLocal
 from backend.app.repositories.market_data import MarketDataRepository
+from backend.app.services.paper_trading import monitor_paper_position
 
 
 class CandleAggregator:
@@ -68,6 +69,8 @@ class CandleAggregator:
             if completed:
                 with SessionLocal() as db:
                     MarketDataRepository(db).upsert_candles(completed)
+            with SessionLocal() as db:
+                monitor_paper_position(db, token, price, timestamp)
             self.last_error = None
         except Exception as exc:
             self.last_error = str(exc)
