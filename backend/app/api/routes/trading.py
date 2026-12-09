@@ -140,3 +140,12 @@ def live_order_blocked() -> dict:
         status_code=403,
         detail="Live order placement is disabled. Verify Angel One static-IP registration, API permissions, order tagging and applicable SEBI/NSE requirements before enabling.",
     )
+
+
+@router.get("/orders")
+def orders(db: Session = Depends(get_db)) -> dict:
+    rows = db.scalars(select(Order).order_by(Order.created_at.desc()).limit(200)).all()
+    return {"count": len(rows), "items": [{
+        "id": x.id, "symbol": x.symbol, "side": x.side, "quantity": x.quantity,
+        "status": x.status, "mode": x.mode, "created_at": x.created_at.isoformat(),
+    } for x in rows]}
