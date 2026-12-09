@@ -602,3 +602,23 @@ async function loadDemoMarketPanels() {
   }
 }
 loadDemoMarketPanels();
+
+
+const liveDepthButton=document.getElementById("refresh-live-depth");
+liveDepthButton?.addEventListener("click",async()=>{
+  const token=chartSymbolSelect?.value;
+  if(!token){window.alert("Select an NSE equity in Chart Workspace first.");return;}
+  liveDepthButton.disabled=true;liveDepthButton.textContent="Loading…";
+  try{
+    const response=await fetch("/api/v1/market/depth?token="+encodeURIComponent(token));
+    const data=await response.json();if(!response.ok)throw new Error(data.detail||"Live market depth unavailable.");
+    const bids=data.bids||[],asks=data.asks||[],rows=document.getElementById("depth-rows");
+    const put=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value;};
+    put("depth-bid-total",Number(data.total_buy_quantity||0).toLocaleString("en-IN"));
+    put("depth-ask-total",Number(data.total_sell_quantity||0).toLocaleString("en-IN"));
+    put("depth-ratio",Number(data.total_sell_quantity)>0?(Number(data.total_buy_quantity)/Number(data.total_sell_quantity)).toFixed(2)+"x":"—");
+    if(rows){rows.replaceChildren();for(let i=0;i<Math.max(bids.length,asks.length);i++){const b=bids[i]||{},a=asks[i]||{},line=document.createElement("div");line.className="depth-row";[b.quantity,b.orders,b.price,a.price,a.orders,a.quantity].forEach((v,n)=>{const cell=document.createElement("span");cell.textContent=v==null?"—":Number(v).toLocaleString("en-IN",{maximumFractionDigits:2});if(n===2)cell.classList.add("bid-price");if(n===3)cell.classList.add("ask-price");line.append(cell);});rows.append(line);}}
+    put("depth-stamp",data.provider+" · "+(data.timestamp||"timestamp unavailable")+" · "+data.status);
+  }catch(error){window.alert(error.message);}
+  finally{liveDepthButton.disabled=false;liveDepthButton.textContent="Refresh live depth";}
+});
