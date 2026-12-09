@@ -147,3 +147,20 @@ html[data-theme="dark"] .signal-sell { color:#F18A91; }
 .chart-toolbar select { min-width:170px; padding:8px; border:1px solid #DCE8DE; border-radius:5px; background:#fff; color:#34523E; font:9px "DM Sans"; }
 html[data-theme="dark"] .chart-toolbar select { background:#0D1724; border-color:#304151; color:#D0DBE5; }
 @media(max-width:480px) { .chart-toolbar { flex-wrap:wrap; } .chart-toolbar select { flex:1; min-width:130px; } }
+
+.paper-order-form { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:16px 0; padding:12px; border:1px solid #DCE8DE; border-radius:7px; background:#F8FBF8; }
+.paper-order-form label { display:grid; gap:5px; color:#718778; font-size:8px; }
+.paper-order-form input,.paper-order-form select,.record-item input { width:100%; min-width:0; padding:8px; border:1px solid #DCE8DE; border-radius:5px; background:#fff; color:#34523E; font:9px "DM Sans"; }
+.paper-order-form button { grid-column:1/-1; }
+.paper-order-form p { grid-column:1/-1; margin:0; }
+.record-list { display:grid; gap:8px; margin-top:12px; }
+.record-item { display:grid; grid-template-columns:1fr auto; gap:7px 10px; padding:10px; border:1px solid #E1EBE3; border-radius:6px; background:#FBFDFB; }
+.record-item strong { color:#34523E; font-size:9px; }
+.record-item span { color:#718778; font-size:8px; }
+.record-item input,.record-item button { grid-column:1/-1; }
+html[data-theme="dark"] .paper-order-form,html[data-theme="dark"] .record-item { background:#0D1724; border-color:#2B3B4D; }
+html[data-theme="dark"] .paper-order-form label,html[data-theme="dark"] .record-item span { color:#91A5B8; }
+html[data-theme="dark"] .paper-order-form input,html[data-theme="dark"] .paper-order-form select,html[data-theme="dark"] .record-item input { background:#111C2B; border-color:#304151; color:#D0DBE5; }
+html[data-theme="dark"] .record-item strong { color:#D0DBE5; }
+@media(max-width:760px) { .paper-order-form { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:480px) { .paper-order-form { grid-template-columns:1fr; } }
