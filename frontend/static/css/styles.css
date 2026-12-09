@@ -141,3 +141,9 @@ html[data-theme="dark"] .chart-empty-state { color:#8196AA; }
 .signal-sell { color:#C94F58; font-weight:700; }
 html[data-theme="dark"] .signal-buy { color:#76D9B9; }
 html[data-theme="dark"] .signal-sell { color:#F18A91; }
+
+.chart-toolbar { display:flex; align-items:center; gap:8px; margin-top:14px; }
+.chart-toolbar label { font-size:9px; color:#718778; }
+.chart-toolbar select { min-width:170px; padding:8px; border:1px solid #DCE8DE; border-radius:5px; background:#fff; color:#34523E; font:9px "DM Sans"; }
+html[data-theme="dark"] .chart-toolbar select { background:#0D1724; border-color:#304151; color:#D0DBE5; }
+@media(max-width:480px) { .chart-toolbar { flex-wrap:wrap; } .chart-toolbar select { flex:1; min-width:130px; } }
