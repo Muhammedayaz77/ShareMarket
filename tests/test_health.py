@@ -69,7 +69,12 @@ def test_database_models_initialize_and_include_trading_tables():
 
 
 def test_manual_live_orders_are_locked_by_default():
-    response = client.post("/api/v1/trading/live/orders", json={})
+    response = client.post("/api/v1/trading/live/orders", json={
+        "symbol": "SBIN", "symbol_token": "3045", "side": "BUY", "quantity": 1,
+        "limit_price": "100", "stop_loss": "99", "target": "102",
+        "requested_risk": "25", "quote_timestamp": "2026-12-09T09:30:00+05:30",
+        "idempotency_key": "test-order-key-001",
+    })
     assert response.status_code == 403
     status = client.get("/api/v1/system/status").json()
     assert status["live_orders_enabled"] is False
