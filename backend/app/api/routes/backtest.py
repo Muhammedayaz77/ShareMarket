@@ -7,6 +7,7 @@ from backend.app.models.entities import Candle
 from pydantic import BaseModel, Field
 import pandas as pd
 from backend.app.services.backtesting import run_backtest
+from backend.app.services.database_handler import DatabaseHandler
 
 router = APIRouter(prefix="/backtest", tags=["backtesting"])
 
@@ -36,15 +37,15 @@ def backtest_stored_candles(token: str, start: str, end: str, interval: str = "F
     start_dt, end_dt = datetime.fromisoformat(start), datetime.fromisoformat(end)
     if start_dt >= end_dt:
         raise HTTPException(status_code=422, detail="start must be earlier than end.")
-    rows = db.scalars(select(Candle).where(Candle.exchange == "NSE", Candle.symbol_token == token,
-        Candle.interval == interval, Candle.candle_time >= start_dt, Candle.candle_time <= end_dt)
-        .order_by(Candle.candle_time)).all()
+    rows = DatabaseHandler(db).get_candles("NSE", token, interval, start_dt, end_dt)
     if len(rows) < 60:
         raise HTTPException(status_code=422, detail="At least 60 stored historical candles are required.")
     frame = pd.DataFrame([{"timestamp": x.candle_time, "open": float(x.open), "high": float(x.high),
         "low": float(x.low), "close": float(x.close), "volume": x.volume} for x in rows])
     result = run_backtest(frame, starting_capital, risk_per_trade)
-    result["source"] = "Stored Angel One candles"
+    providers = sorted({row.provider for row in rows})
+    result["source"] = ", ".join(providers) if providers else "Stored market candles"
+    result["data_type"] = "HISTORICAL_TEST_DATA" if providers and set(providers) == {"YAHOO_FINANCE"} else "SOURCE_LABELLED_MARKET_DATA"
     result["candles_used"] = len(rows)
     result["period"] = {"start": start, "end": end, "interval": interval}
     return result
