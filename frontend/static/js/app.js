@@ -170,21 +170,10 @@ document.querySelectorAll(".scanner-tab").forEach((tab) => {
   });
 });
 
-// Support same-page navigation and mark the selected workspace section.
-document.querySelectorAll(".nav-link").forEach((link) => {
-  link.addEventListener("click", () => {
-    document.querySelectorAll(".nav-link").forEach((item) => {
-      item.classList.toggle("active", item === link);
-    });
-  });
-});
-
-
-// Keep the mobile sidebar reachable without hiding navigation destinations.
+// Mobile sidebar controls remain available across every workspace page.
 const mobileMenuToggle = document.querySelector("#mobile-menu-toggle");
 const mobileBackdrop = document.querySelector("#mobile-nav-backdrop");
 const sidebar = document.querySelector("#primary-sidebar");
-
 function closeMobileMenu() {
   sidebar?.classList.remove("is-open");
   mobileBackdrop?.classList.remove("is-visible");
@@ -193,22 +182,10 @@ function closeMobileMenu() {
 mobileMenuToggle?.addEventListener("click", () => {
   const isOpen = sidebar?.classList.toggle("is-open") ?? false;
   mobileBackdrop?.classList.toggle("is-visible", isOpen);
-  mobileMenuToggle.setAttribute("aria-expanded", String(isOpen));
+  mobileMenuToggle?.setAttribute("aria-expanded", String(isOpen));
 });
 mobileBackdrop?.addEventListener("click", closeMobileMenu);
-
-// Update navigation state on direct links, browser back/forward and clicks.
-function syncActiveNavigation() {
-  const target = window.location.hash || "#dashboard";
-  document.querySelectorAll(".nav-link").forEach((link) => {
-    link.classList.toggle("active", link.getAttribute("href") === target);
-  });
-}
-window.addEventListener("hashchange", syncActiveNavigation);
-document.querySelectorAll(".nav-link").forEach((link) => {
-  link.addEventListener("click", closeMobileMenu);
-});
-syncActiveNavigation();
+document.querySelectorAll(".nav-link").forEach((link) => link.addEventListener("click", closeMobileMenu));
 
 // Fetch only non-secret, server-configured settings; never invent broker/account data.
 async function loadApplicationSettings() {
@@ -643,3 +620,58 @@ async function refreshStoredDataStatus() {
   } catch (error) { target.textContent = error.message; }
 }
 refreshStoredDataStatus();
+
+ 
+// Separate page views inspired by Angel One's module-based navigation.
+const workspaceTitles = {
+  dashboard:"Trading Dashboard", scanner:"Market Scanner", charts:"Charts & Analysis",
+  "market-depth":"Market Depth", patterns:"Candlestick Patterns", orders:"Orders",
+  positions:"Positions", journal:"Trade Journal", backtesting:"Backtesting",
+  risk:"Risk Management", broker:"Broker Connection", settings:"Settings"
+};
+const workspaceArticlePages = {
+  scanner:"scanner", "chart-workspace":"charts", "market-depth":"market-depth",
+  "candlestick-patterns":"patterns", positions:"positions", journal:"journal",
+  backtesting:"backtesting", risk:"risk", broker:"broker", settings:"settings"
+};
+function renderWorkspacePage() {
+  const requested=(location.hash||"#dashboard").slice(1);
+  const page=workspaceTitles[requested]?requested:"dashboard";
+  const main=document.querySelector(".main-area");
+  if(!main)return;
+  main.querySelectorAll("article.panel").forEach((article)=>{
+    const target=workspaceArticlePages[article.id];
+    article.hidden=target!==page && !(article.id==="positions" && page==="orders");
+  });
+  const panel=document.getElementById("positions");
+  if(panel){
+    const form=panel.querySelector("#paper-order-form");
+    const positions=panel.querySelector("#positions-list");
+    const heading=panel.querySelector(".record-heading");
+    const orders=panel.querySelector("#orders-list");
+    if(form)form.hidden=page!=="orders";
+    if(positions)positions.hidden=page!=="positions";
+    if(heading)heading.hidden=page!=="orders";
+    if(orders)orders.hidden=page!=="orders";
+    const title=panel.querySelector(".panel-heading h3");
+    const desc=panel.querySelector(".panel-heading p:not(.eyebrow)");
+    if(title)title.textContent=page==="orders"?"Orders":"Open Positions";
+    if(desc)desc.textContent=page==="orders"?"Paper order entry and order history. Live orders remain locked.":"Monitor and close paper positions. Live positions are not enabled.";
+  }
+  main.querySelectorAll(":scope > section, :scope > .content-grid").forEach((container)=>{
+    if(["notice-bar","overview-heading","metric-grid"].some((name)=>container.classList.contains(name))){
+      container.hidden=page!=="dashboard";return;
+    }
+    const cards=[...container.querySelectorAll("article.panel")];
+    if(cards.length)container.hidden=cards.every((card)=>card.hidden);
+    else if(container.tagName==="SECTION")container.hidden=true;
+  });
+  const heading=main.querySelector(".topbar h1");
+  const crumb=main.querySelector(".breadcrumb");
+  if(heading)heading.textContent=workspaceTitles[page];
+  if(crumb)crumb.innerHTML="WORKSPACE <span>/</span> "+workspaceTitles[page].toUpperCase();
+  document.querySelectorAll(".nav-link").forEach((link)=>link.classList.toggle("active",link.getAttribute("href")==="#"+page));
+  if(page==="charts" && chart?.chart)requestAnimationFrame(()=>chart.chart.timeScale().fitContent());
+}
+window.addEventListener("hashchange",renderWorkspacePage);
+renderWorkspacePage();
