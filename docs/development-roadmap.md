@@ -10,9 +10,11 @@ This roadmap reports implemented code separately from items that still require b
 ## Stage 2 — Frontend, database and settings
 - [x] Preserve HTG Medical Green theme with Light/Dark preference
 - [x] Responsive desktop/mobile navigation and dashboard sections
+- [x] Separate page views for Scanner, Charts, Market Depth, Patterns, Orders, Positions, Journal, Backtesting, Risk, Broker and Settings
 - [x] Settings page reads safe risk defaults from backend
 - [x] SQLAlchemy schema for instruments, candles, scan runs, signals, orders, positions and journal
 - [x] Yahoo Finance historical 5m/15m/daily test-data importer with explicit source labels and database upsert
+- [x] Optional source-labelled CSV export alongside database persistence
 - [x] Stored market-data status API and chart source labelling
 - [ ] Execute the historical importer on the user's local database and verify populated rows through the running API
 - [x] SQLite local database and MySQL PyMySQL driver
