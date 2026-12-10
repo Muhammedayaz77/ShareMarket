@@ -1,4 +1,8 @@
 import { initializePriceChart } from "./services/chart.js";
+import { createAppDependencies } from "./dependencies.js";
+
+// Dependency composition root: inject the central API facade into UI workflows.
+const { apiHandler } = createAppDependencies();
 
 /* Persist the user's Medical Green light/dark theme preference. */
 const themeToggle = document.querySelector("#theme-toggle");
@@ -62,7 +66,7 @@ function setBrokerUi({ backend, connected, feed, websocket }) {
 
 async function refreshBrokerStatus() {
   try {
-    const response = await fetch("/api/v1/broker/angelone/status", { headers: { Accept: "application/json" } });
+    const response = await apiHandler.fetch("/api/v1/broker/angelone/status", { headers: { Accept: "application/json" } });
     if (!response.ok) throw new Error("Backend unavailable");
     const status = await response.json();
     setBrokerUi({
@@ -82,7 +86,7 @@ async function connectToAngelOne(button) {
     button.textContent = "Connecting…";
   }
   try {
-    const response = await fetch("/api/v1/broker/angelone/connect", {
+    const response = await apiHandler.fetch("/api/v1/broker/angelone/connect", {
       method: "POST",
       headers: { Accept: "application/json" },
     });
@@ -116,7 +120,7 @@ async function runMarketScan() {
   scanButton.disabled = true;
   scanButton.textContent = "Scanning…";
   try {
-    const response = await fetch("/api/v1/market/scan", { method: "POST" });
+    const response = await apiHandler.fetch("/api/v1/market/scan", { method: "POST" });
     const result = await response.json();
     if (!response.ok) throw new Error(result.detail || "Market scan failed");
     const rows = [...(result.buy || []), ...(result.sell || [])];
@@ -190,7 +194,7 @@ document.querySelectorAll(".nav-link").forEach((link) => link.addEventListener("
 // Fetch only non-secret, server-configured settings; never invent broker/account data.
 async function loadApplicationSettings() {
   try {
-    const response = await fetch("/api/v1/system/settings", { headers: { Accept: "application/json" } });
+    const response = await apiHandler.fetch("/api/v1/system/settings", { headers: { Accept: "application/json" } });
     if (!response.ok) throw new Error("Settings endpoint unavailable");
     const config = await response.json();
     const money = (value) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(value);
@@ -222,7 +226,7 @@ syncInstrumentsButton?.addEventListener("click", async () => {
   syncInstrumentsButton.disabled = true;
   syncInstrumentsButton.textContent = "Syncing…";
   try {
-    const response = await fetch("/api/v1/market/instruments/sync", { method: "POST" });
+    const response = await apiHandler.fetch("/api/v1/market/instruments/sync", { method: "POST" });
     const result = await response.json();
     if (!response.ok) throw new Error(result.detail || "Instrument master sync failed");
     await loadChartInstruments();
@@ -241,7 +245,7 @@ syncInstrumentsButton?.addEventListener("click", async () => {
 async function loadChartInstruments() {
   if (!chartSymbolSelect) return;
   try {
-    const response = await fetch("/api/v1/market/instruments?limit=200");
+    const response = await apiHandler.fetch("/api/v1/market/instruments?limit=200");
     const data = await response.json();
     if (!response.ok) throw new Error(data.detail || "Stored market instruments unavailable");
     chartSymbolSelect.replaceChildren(new Option("Select NSE equity", ""));
@@ -269,7 +273,7 @@ async function loadSelectedChart() {
   const start = new Date(end.getTime() - 35 * 24 * 60 * 60 * 1000);
   const params = new URLSearchParams({ exchange: "NSE", token: chartSymbolSelect.value, interval: "FIVE_MINUTE", start: start.toISOString(), end: end.toISOString() });
   try {
-    const response = await fetch("/api/v1/market/candles/indicators?" + params.toString());
+    const response = await apiHandler.fetch("/api/v1/market/candles/indicators?" + params.toString());
     const data = await response.json();
     if (!response.ok) throw new Error(data.detail || "Chart candles unavailable");
     chart.setData(data.items || []);
@@ -300,7 +304,7 @@ const journalList = document.getElementById("journal-list");
 async function loadPaperSymbols() {
   if (!paperSymbol) return;
   try {
-    const response = await fetch("/api/v1/market/instruments?limit=2000");
+    const response = await apiHandler.fetch("/api/v1/market/instruments?limit=2000");
     const data = await response.json();
     paperSymbol.replaceChildren(new Option("Select NSE equity", ""));
     (data.items || []).forEach((item) => paperSymbol.add(new Option(item.symbol, item.token)));
@@ -309,7 +313,7 @@ async function loadPaperSymbols() {
 async function refreshPositions() {
   if (!positionsList) return;
   try {
-    const response = await fetch("/api/v1/trading/positions");
+    const response = await apiHandler.fetch("/api/v1/trading/positions");
     const data = await response.json();
     positionsList.replaceChildren();
     const open = (data.items || []).filter((item) => item.status === "OPEN");
@@ -332,7 +336,7 @@ async function refreshPositions() {
       close.type = "button"; close.className = "secondary-connect"; close.textContent = "Close paper position";
       close.addEventListener("click", async () => {
         if (!exit.value) { window.alert("Enter a simulated exit price first."); return; }
-        const result = await fetch("/api/v1/trading/paper/positions/" + position.id + "/close", {
+        const result = await apiHandler.fetch("/api/v1/trading/paper/positions/" + position.id + "/close", {
           method: "POST", headers: {"Content-Type":"application/json"},
           body: JSON.stringify({exit_price: exit.value, notes: "Closed from ShareMarket dashboard"}),
         });
@@ -349,7 +353,7 @@ async function refreshPositions() {
 async function refreshJournal() {
   if (!journalList) return;
   try {
-    const response = await fetch("/api/v1/trading/journal");
+    const response = await apiHandler.fetch("/api/v1/trading/journal");
     const data = await response.json();
     journalList.replaceChildren();
     if (!data.items?.length) { journalList.textContent = "No closed paper trades yet."; return; }
@@ -381,7 +385,7 @@ paperForm?.addEventListener("submit", async (event) => {
   };
   paperMessage.textContent = "Checking capital, quantity, reward/risk and estimated charges…";
   try {
-    const planResponse = await fetch("/api/v1/trading/plan", {
+    const planResponse = await apiHandler.fetch("/api/v1/trading/plan", {
       method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(payload),
     });
     const plan = await planResponse.json();
@@ -397,7 +401,7 @@ Reward/Risk: ${Number(plan.reward_risk).toFixed(2)}
 Place simulated paper trade?`
     );
     if (!approved) { paperMessage.textContent = "Paper order cancelled."; return; }
-    const orderResponse = await fetch("/api/v1/trading/paper/orders", {
+    const orderResponse = await apiHandler.fetch("/api/v1/trading/paper/orders", {
       method: "POST", headers: {"Content-Type":"application/json"},
       body: JSON.stringify({
         symbol: selected.text, symbol_token: paperSymbol.value, side: payload.direction,
@@ -425,7 +429,7 @@ fetchHistoryButton?.addEventListener("click", async () => {
   const to = new Date();
   const from = new Date(to.getTime() - 5 * 24 * 60 * 60 * 1000);
   try {
-    const response = await fetch("/api/v1/broker/angelone/market-data/candles", {
+    const response = await apiHandler.fetch("/api/v1/broker/angelone/market-data/candles", {
       method: "POST", headers: {"Content-Type":"application/json"},
       body: JSON.stringify({
         exchange: "NSE", symboltoken: chartSymbolSelect.value, interval: "FIVE_MINUTE",
@@ -451,7 +455,7 @@ const backtestResults = document.getElementById("backtest-results");
 async function loadBacktestSymbols() {
   if (!backtestSymbol) return;
   try {
-    const response = await fetch("/api/v1/market/instruments?limit=2000");
+    const response = await apiHandler.fetch("/api/v1/market/instruments?limit=2000");
     const data = await response.json();
     (data.items || []).forEach((item) => backtestSymbol.add(new Option(item.symbol, item.token)));
   } catch { /* instrument master unavailable */ }
@@ -464,7 +468,7 @@ backtestButton?.addEventListener("click", async () => {
   const params = new URLSearchParams({token:backtestSymbol.value,start:start+"T00:00:00",end:end+"T23:59:59"});
   backtestButton.disabled = true; backtestButton.textContent = "RUNNING…";
   try {
-    const response = await fetch("/api/v1/backtest/run-stored?" + params.toString(), {method:"POST"});
+    const response = await apiHandler.fetch("/api/v1/backtest/run-stored?" + params.toString(), {method:"POST"});
     const result = await response.json();
     if (!response.ok) throw new Error(result.detail || "Backtest failed");
     backtestResults.textContent = "";
@@ -490,11 +494,11 @@ startFeedButton?.addEventListener("click", async () => {
   startFeedButton.disabled = true;
   startFeedButton.textContent = "Starting feed…";
   try {
-    const instrumentResponse = await fetch("/api/v1/market/instruments?limit=500");
+    const instrumentResponse = await apiHandler.fetch("/api/v1/market/instruments?limit=500");
     const instrumentData = await instrumentResponse.json();
     const tokens = (instrumentData.items || []).map((item) => item.token).filter(Boolean);
     if (!tokens.length) throw new Error("Sync the Angel One NSE instrument master first.");
-    const response = await fetch("/api/v1/broker/angelone/stream/start", {
+    const response = await apiHandler.fetch("/api/v1/broker/angelone/stream/start", {
       method:"POST", headers:{"Content-Type":"application/json"},
       body:JSON.stringify({mode:2,token_list:[{exchangeType:1,tokens}]}),
     });
@@ -507,7 +511,7 @@ startFeedButton?.addEventListener("click", async () => {
 });
 stopFeedButton?.addEventListener("click", async () => {
   try {
-    const response = await fetch("/api/v1/broker/angelone/stream/stop", {method:"POST"});
+    const response = await apiHandler.fetch("/api/v1/broker/angelone/stream/stop", {method:"POST"});
     const result = await response.json();
     if (!response.ok) throw new Error(result.detail || "Could not stop feed");
     window.alert("Live feed stop requested.");
@@ -520,7 +524,7 @@ const ordersList = document.getElementById("orders-list");
 async function refreshOrders() {
   if (!ordersList) return;
   try {
-    const response = await fetch("/api/v1/trading/orders");
+    const response = await apiHandler.fetch("/api/v1/trading/orders");
     const data = await response.json();
     ordersList.replaceChildren();
     if (!data.items?.length) { ordersList.textContent = "No orders recorded yet."; return; }
@@ -550,7 +554,7 @@ async function loadDemoMarketPanels() {
   const depthRows=document.getElementById("depth-rows");
   try {
     const [candleResponse,depthResponse]=await Promise.all([
-      fetch("/static/data/demo-candles.json"),fetch("/static/data/demo-market-depth.json")
+      apiHandler.fetch("/static/data/demo-candles.json"),apiHandler.fetch("/static/data/demo-market-depth.json")
     ]);
     if(!candleResponse.ok||!depthResponse.ok) throw new Error("Demo fixture files could not be loaded.");
     const demo=await candleResponse.json(), depth=await depthResponse.json();
@@ -603,7 +607,7 @@ liveDepthButton?.addEventListener("click",async()=>{
   if(!token){window.alert("Select an NSE equity in Chart Workspace first.");return;}
   liveDepthButton.disabled=true;liveDepthButton.textContent="Loading…";
   try{
-    const response=await fetch("/api/v1/market/depth?token="+encodeURIComponent(token));
+    const response=await apiHandler.fetch("/api/v1/market/depth?token="+encodeURIComponent(token));
     const data=await response.json();if(!response.ok)throw new Error(data.detail||"Live market depth unavailable.");
     const bids=data.bids||[],asks=data.asks||[],rows=document.getElementById("depth-rows");
     const put=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value;};
@@ -621,7 +625,7 @@ async function refreshStoredDataStatus() {
   const target = document.getElementById("stored-data-status");
   if (!target) return;
   try {
-    const response = await fetch("/api/v1/market/data/status");
+    const response = await apiHandler.fetch("/api/v1/market/data/status");
     const data = await response.json();
     if (!response.ok) throw new Error(data.detail || "Stored data status unavailable");
     if (!data.datasets?.length) {
