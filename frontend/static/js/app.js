@@ -243,13 +243,25 @@ async function loadChartInstruments() {
   try {
     const response = await fetch("/api/v1/market/instruments?limit=200");
     const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || "Stored market instruments unavailable");
+    chartSymbolSelect.replaceChildren(new Option("Select NSE equity", ""));
     (data.items || []).forEach((item) => {
-      const option = document.createElement("option");
-      option.value = item.token;
-      option.textContent = item.symbol;
-      chartSymbolSelect.append(option);
+      chartSymbolSelect.add(new Option(item.symbol, item.token));
     });
-  } catch { /* No local instrument master yet. */ }
+    // Historical test symbols are available before Angel One is connected.
+    if (data.items?.length) {
+      chartSymbolSelect.value = data.items[0].token;
+      await loadSelectedChart();
+    } else if (chartEmptyState) {
+      chartEmptyState.hidden = false;
+      chartEmptyState.textContent = "No instruments are available in the database yet.";
+    }
+  } catch (error) {
+    if (chartEmptyState) {
+      chartEmptyState.hidden = false;
+      chartEmptyState.textContent = error.message || "Stored market instruments unavailable.";
+    }
+  }
 }
 async function loadSelectedChart() {
   if (!chart || !chartSymbolSelect?.value) return;
@@ -613,10 +625,15 @@ async function refreshStoredDataStatus() {
     const data = await response.json();
     if (!response.ok) throw new Error(data.detail || "Stored data status unavailable");
     if (!data.datasets?.length) {
-      target.textContent = "Database is ready, but no market candles are stored. Run: python scripts/seed_historical_data.py";
+      target.textContent = "Database is ready, but historical candles have not been loaded. Restart the backend after deploying the committed CSV data.";
       return;
     }
-    target.textContent = data.active_instruments + " instruments · " + data.datasets.map(item => item.provider + " " + item.interval + ": " + item.candle_count + " candles").join(" | ");
+    target.textContent = data.active_instruments + " instruments · " + Number(data.total_candles || 0).toLocaleString("en-IN") + " candles · " + data.datasets.map(item => item.provider + " " + item.interval + ": " + Number(item.candle_count).toLocaleString("en-IN") + " candles").join(" | ");
+    const marketStatus = document.getElementById("market-data-status");
+    if (marketStatus) {
+      marketStatus.innerHTML = "<i></i> HISTORICAL TEST DATA LOADED";
+      marketStatus.title = "Yahoo Finance historical data; not live NSE or Angel One prices.";
+    }
   } catch (error) { target.textContent = error.message; }
 }
 refreshStoredDataStatus();
