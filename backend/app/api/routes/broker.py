@@ -9,10 +9,8 @@ from backend.app.repositories.market_data import MarketDataRepository
 from pydantic import BaseModel, Field
 
 from backend.app.core.config import get_settings
-from backend.app.services.angel_one import (
-    AngelOneNotConfiguredError,
-    angel_one_service,
-)
+from backend.app.services.angel_one import AngelOneNotConfiguredError, AngelOneService
+from backend.app.core.dependencies import get_angel_one_service, get_market_data_repository
 
 router = APIRouter(prefix="/broker/angelone", tags=["broker"])
 
@@ -52,14 +50,14 @@ class CandleRequest(BaseModel):
 
 
 @router.get("/status")
-def broker_status() -> dict:
-    return angel_one_service.status()
+def broker_status(angel_service: AngelOneService = Depends(get_angel_one_service)) -> dict:
+    return angel_service.status()
 
 
 @router.post("/connect")
-def connect_broker() -> dict:
+def connect_broker(angel_service: AngelOneService = Depends(get_angel_one_service)) -> dict:
     try:
-        return angel_one_service.connect()
+        return angel_service.connect()
     except AngelOneNotConfiguredError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except Exception as exc:
@@ -67,34 +65,34 @@ def connect_broker() -> dict:
 
 
 @router.post("/stream/start")
-def start_market_stream(request: StreamStartRequest) -> dict:
+def start_market_stream(request: StreamStartRequest, angel_service: AngelOneService = Depends(get_angel_one_service)) -> dict:
     try:
         groups = [group.model_dump() for group in request.token_list]
-        return angel_one_service.start_stream(groups, request.mode)
+        return angel_service.start_stream(groups, request.mode)
     except Exception as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
 
 
 @router.get("/stream/ticks")
-def latest_market_ticks() -> dict:
-    return angel_one_service.latest_ticks()
+def latest_market_ticks(angel_service: AngelOneService = Depends(get_angel_one_service)) -> dict:
+    return angel_service.latest_ticks()
 
 
 @router.post("/stream/stop")
-def stop_market_stream() -> dict:
-    return angel_one_service.stop_stream()
+def stop_market_stream(angel_service: AngelOneService = Depends(get_angel_one_service)) -> dict:
+    return angel_service.stop_stream()
 
 
 @router.post("/market-data/quote")
-def market_quote(request: QuoteRequest) -> dict:
+def market_quote(request: QuoteRequest, angel_service: AngelOneService = Depends(get_angel_one_service)) -> dict:
     try:
-        return angel_one_service.market_quote(request.mode, request.exchange_tokens)
+        return angel_service.market_quote(request.mode, request.exchange_tokens)
     except Exception as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
 
 
 @router.post("/market-data/candles")
-def historical_candles(request: CandleRequest, db: Session = Depends(get_db)) -> dict:
+def historical_candles(request: CandleRequest, db: Session = Depends(get_db), angel_service: AngelOneService = Depends(get_angel_one_service), repository: MarketDataRepository = Depends(get_market_data_repository)) -> dict:
     if request.fromdate >= request.todate:
         raise HTTPException(status_code=422, detail="fromdate must be earlier than todate.")
     settings = get_settings()
@@ -107,7 +105,7 @@ def historical_candles(request: CandleRequest, db: Session = Depends(get_db)) ->
         "todate": request.todate.strftime("%Y-%m-%d %H:%M"),
     }
     try:
-        response = angel_one_service.historical_candles(params)
+        response = angel_service.historical_candles(params)
         raw_rows = response.get("data") or []
         normalized = []
         for row in raw_rows:
@@ -125,7 +123,7 @@ def historical_candles(request: CandleRequest, db: Session = Depends(get_db)) ->
                 "open": open_price, "high": high_price, "low": low_price,
                 "close": close_price, "volume": max(0, int(row[5])), "provider": "ANGEL_ONE_HISTORICAL",
             })
-        stored = MarketDataRepository(db).upsert_candles(normalized) if normalized else 0
+        stored = repository.upsert_candles(normalized) if normalized else 0
         response["stored_candles"] = stored
         response["data_provider"] = "Angel One SmartAPI historical candles"
         return response
