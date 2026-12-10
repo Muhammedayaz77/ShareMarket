@@ -216,3 +216,8 @@ html[data-theme="dark"] .depth-summary{background:#0D1724}
 html[data-theme="dark"] .depth-head,html[data-theme="dark"] .depth-row{border-color:#263648;color:#91A5B8}
 @media(max-width:760px){.market-tools-grid{grid-template-columns:1fr}}
 @media(max-width:480px){.depth-head,.depth-row{font-size:6px;gap:1px}.depth-summary strong{font-size:9px}}
+
+
+/* Isolated workspace pages. */
+[hidden] { display:none !important; }
+.main-area > section[hidden], .main-area article[hidden] { display:none !important; }
