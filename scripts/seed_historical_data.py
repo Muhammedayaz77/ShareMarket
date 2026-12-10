@@ -20,6 +20,7 @@ def main() -> int:
     parser.add_argument("--period", default="30d", help="Yahoo period, e.g. 5d, 1mo, 3mo (5m data is usually limited to recent history).")
     parser.add_argument("--interval", choices=("5m", "15m", "1d"), default="5m")
     parser.add_argument("--symbols", default=",".join(YAHOO_SYMBOLS), help="Comma-separated NSE symbols without .NS")
+    parser.add_argument("--export-dir", default="data/historical_test_data", help="Also save downloaded source-labelled CSV files here.")
     args = parser.parse_args()
 
     symbols = tuple(value.strip().upper() for value in args.symbols.split(",") if value.strip())
@@ -28,8 +29,9 @@ def main() -> int:
 
     init_db()
     with SessionLocal() as db:
-        result = download_and_store_yahoo_history(db, symbols, args.period, args.interval)
+        result = download_and_store_yahoo_history(db, symbols, args.period, args.interval, args.export_dir)
     print(json.dumps(result, indent=2))
+    print(f"CSV export directory: {args.export_dir}")
     if result["candles_stored"] == 0:
         print("No candles were stored. Check internet access, Yahoo availability, symbols and date range.", file=sys.stderr)
         return 2
