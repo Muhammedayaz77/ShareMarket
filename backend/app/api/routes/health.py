@@ -1,7 +1,8 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
 from backend.app.core.config import get_settings
-from backend.app.services.angel_one import angel_one_service
+from backend.app.services.angel_one import AngelOneService
+from backend.app.core.dependencies import get_angel_one_service
 
 router = APIRouter()
 
@@ -13,9 +14,9 @@ def health_check() -> dict[str, str]:
 
 
 @router.get("/system/status", tags=["system"])
-def system_status() -> dict[str, object]:
+def system_status(angel_service: AngelOneService = Depends(get_angel_one_service)) -> dict[str, object]:
     settings = get_settings()
-    broker = angel_one_service.status()
+    broker = angel_service.status()
     return {
         "app_name": settings.app_name,
         "company_name": settings.company_name,
