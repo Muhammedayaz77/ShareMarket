@@ -221,3 +221,201 @@ html[data-theme="dark"] .depth-head,html[data-theme="dark"] .depth-row{border-co
 /* Isolated workspace pages. */
 [hidden] { display:none !important; }
 .main-area > section[hidden], .main-area article[hidden] { display:none !important; }
+
+
+/* =========================================================
+   HTG Trading Terminal UI refresh — December 2026
+   Keeps the existing HTML, IDs, routes and Vanilla JS intact.
+   ========================================================= */
+:root {
+  --ui-bg:#F4F7F4;
+  --ui-surface:#FFFFFF;
+  --ui-surface-soft:#F7FAF7;
+  --ui-border:#E0E9E1;
+  --ui-text:#20372A;
+  --ui-muted:#718477;
+  --ui-primary:#167447;
+  --ui-primary-strong:#105B37;
+  --ui-primary-soft:#E7F3E9;
+  --ui-shadow:0 8px 24px rgba(28,66,42,.055);
+}
+html[data-theme="dark"] {
+  --ui-bg:#0A1220;
+  --ui-surface:#111D2C;
+  --ui-surface-soft:#0D1826;
+  --ui-border:#27394A;
+  --ui-text:#E5EEE8;
+  --ui-muted:#91A69A;
+  --ui-primary:#68D3AD;
+  --ui-primary-strong:#8BE4C2;
+  --ui-primary-soft:#17352F;
+  --ui-shadow:0 10px 28px rgba(0,0,0,.16);
+}
+html { scroll-padding-top:100px; }
+body { background:var(--ui-bg); color:var(--ui-text); }
+.app-layout { background:var(--ui-bg); }
+.sidebar {
+  width:252px;
+  padding:25px 16px 17px;
+  background:var(--ui-surface);
+  border-right:1px solid var(--ui-border);
+  box-shadow:4px 0 22px rgba(28,66,42,.025);
+}
+.brand { padding:0 8px 30px; }
+.brand-mark {
+  width:42px;height:42px;border-radius:12px;
+  background:linear-gradient(145deg,#E4F3E8,#CFE8D7);
+  border:1px solid #B8D9C1;color:#176A42;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.8);
+}
+.brand-copy strong { font-size:12px;letter-spacing:1.15px;color:var(--ui-text); }
+.brand-copy small { font-size:8px;letter-spacing:1.35px; }
+.nav-caption { padding:0 12px 11px;font-size:9px;letter-spacing:1.35px; }
+.side-nav { gap:5px; }
+.nav-link {
+  height:42px;padding:0 12px;gap:13px;border-radius:9px;
+  font-size:11px;font-weight:600;transition:background .18s ease,color .18s ease,transform .18s ease;
+}
+.nav-link span { width:18px;font-size:16px; }
+.nav-link:hover { transform:translateX(2px); }
+.nav-link.active { background:var(--ui-primary-soft);color:var(--ui-primary-strong);box-shadow:inset 3px 0 var(--ui-primary); }
+.account-card { padding:12px 9px;border-radius:10px;background:var(--ui-surface-soft);border-color:var(--ui-border); }
+.main-area { margin-left:252px;max-width:1840px;padding:0 36px; }
+.topbar {
+  min-height:82px;position:sticky;top:0;z-index:3;
+  background:color-mix(in srgb,var(--ui-bg) 91%,transparent);
+  backdrop-filter:blur(14px);border-bottom:1px solid var(--ui-border);
+}
+.breadcrumb { font-size:9px;letter-spacing:1.25px; }
+.topbar h1 { font-size:21px;letter-spacing:-.55px; }
+.market-pill,.paper-pill { padding:9px 11px;border-radius:7px;font-size:8px;font-weight:700; }
+.paper-pill { background:var(--ui-primary-soft); }
+.theme-toggle { border-radius:8px; }
+.connect-button,.scan-button {
+  border-radius:8px;padding:11px 15px;font-size:10px;
+  box-shadow:0 3px 9px rgba(22,116,71,.12);transition:transform .16s ease,box-shadow .16s ease,background .16s ease;
+}
+.connect-button:hover,.scan-button:hover { transform:translateY(-1px);box-shadow:0 6px 14px rgba(22,116,71,.17); }
+.notice-bar { border-radius:9px;padding:13px 16px;font-size:9px;box-shadow:var(--ui-shadow); }
+.overview-heading { margin:4px 0 20px; }
+.overview-heading h2 { font-size:24px;letter-spacing:-.65px; }
+.overview-heading p:not(.eyebrow) { font-size:11px; }
+.eyebrow { font-size:9px;letter-spacing:1.35px; }
+.metric-grid { gap:14px;margin-bottom:20px; }
+.metric-card,.panel {
+  border:1px solid var(--ui-border);border-radius:12px;
+  background:var(--ui-surface);box-shadow:var(--ui-shadow);
+}
+.metric-card {
+  padding:17px 18px;min-height:116px;position:relative;overflow:hidden;
+  transition:transform .18s ease,box-shadow .18s ease;
+}
+.metric-card:hover { transform:translateY(-2px);box-shadow:0 12px 28px rgba(28,66,42,.09); }
+.metric-top { font-size:9px;font-weight:700;letter-spacing:.85px; }
+.metric-icon { width:27px;height:27px;border-radius:8px;font-weight:700; }
+.metric-card>strong { font-size:25px;letter-spacing:-.5px;margin:11px 0 4px; }
+.metric-card>small { font-size:9px; }
+.content-grid { gap:16px;margin-bottom:16px; }
+.panel { padding:20px; }
+.panel-heading h3 { font-size:16px;letter-spacing:-.2px; }
+.panel-heading p:not(.eyebrow) { font-size:10px; }
+.scanner-tabs { margin-top:21px;gap:20px; }
+.scanner-tab { font-size:10px;padding-bottom:12px; }
+.table-wrap { max-height:390px;overflow:auto;border-radius:8px; }
+table { min-width:720px; }
+thead { position:sticky;top:0;z-index:1;background:var(--ui-surface); }
+th { padding:13px 9px;font-size:8px; }
+td { padding:0 9px; }
+.table-empty { min-height:185px; }
+.table-empty strong { font-size:11px; }
+.table-empty p { font-size:9px; }
+.panel-foot { padding-top:12px;font-size:9px; }
+.broker-panel { min-height:300px; }
+.broker-status-box { border-radius:9px;padding:16px;margin:24px 0 17px; }
+.broker-status-box strong { font-size:11px; }
+.broker-status-box small { font-size:9px; }
+.secondary-connect {
+  border-radius:8px;padding:11px 12px;font-size:10px;
+  transition:background .16s ease,border-color .16s ease,transform .16s ease;
+}
+.secondary-connect:hover { transform:translateY(-1px); }
+.broker-detail { padding-top:12px;font-size:9px; }
+.broker-note { font-size:9px;line-height:1.65; }
+.coming-tag { border-radius:6px;padding:7px 9px;font-size:8px; }
+.chart-shell { min-height:270px; }
+.price-chart { height:270px; }
+.chart-empty-state { font-size:10px; }
+.chart-toolbar { flex-wrap:wrap; }
+.chart-toolbar select,.pattern-toolbar select {
+  min-height:36px;border-radius:8px;padding:8px 10px;font:10px "DM Sans";
+}
+.indicator-chips { justify-content:flex-start;gap:7px; }
+.indicator-chips span { padding:6px 9px;border-radius:6px;font-size:8px;font-weight:600; }
+.indicator-summary { margin-top:10px; }
+.risk-row { padding:14px 0;font-size:10px; }
+.risk-row strong { font-size:10px; }
+.auto-control { border:1px solid var(--ui-border);border-radius:9px;padding:13px; }
+.auto-control strong { font-size:10px; }
+.bottom-grid { grid-template-columns:1fr 1fr; }
+.paper-order-form {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;
+  padding:15px;margin:16px 0;border:1px solid var(--ui-border);
+  border-radius:10px;background:var(--ui-surface-soft);
+}
+.paper-order-form label,.backtest-controls label {
+  display:grid;gap:6px;color:var(--ui-muted);font-size:9px;font-weight:600;
+}
+.paper-order-form input,.paper-order-form select,
+.backtest-controls input,.backtest-controls select {
+  width:100%;min-height:36px;padding:8px 10px;border:1px solid var(--ui-border);
+  border-radius:7px;background:var(--ui-surface);color:var(--ui-text);font:10px "DM Sans";
+}
+.paper-order-form button,.paper-order-form p { grid-column:1/-1; }
+.record-list { display:grid;gap:8px; }
+.record-heading { margin:18px 0 8px;color:var(--ui-text);font:700 11px Manrope; }
+.settings-panel,.backtest-panel { margin-bottom:16px; }
+.settings-grid { gap:16px; }
+.settings-group { border-radius:10px;padding:17px;background:var(--ui-surface-soft);border-color:var(--ui-border); }
+.settings-group h4 { font-size:12px; }
+.settings-row { font-size:10px; }
+.settings-help { font-size:9px; }
+.market-tools-grid { gap:16px; }
+.pattern-row { border-radius:8px;padding:11px; }
+.depth-summary { border-radius:9px;padding:13px; }
+.depth-head { font-size:7px; }
+.depth-row { padding:11px 3px;font-size:9px; }
+footer { font-size:8px;padding:21px 0 25px; }
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible {
+  outline:3px solid #71B98A;outline-offset:2px;
+}
+button:disabled { cursor:not-allowed;opacity:.58;transform:none; }
+[hidden] { display:none !important; }
+@media(max-width:1100px) {
+  .sidebar { width:224px; }
+  .main-area { margin-left:224px;padding:0 24px; }
+  .topbar { flex-wrap:wrap; }
+}
+@media(max-width:760px) {
+  .sidebar { width:264px; }
+  .main-area { margin-left:0;padding:0 15px; }
+  .topbar { position:relative;min-height:unset;padding:18px 0; }
+  .overview-heading h2 { font-size:21px; }
+  .paper-order-form { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .panel { padding:16px; }
+  .mobile-menu-toggle { border-radius:12px;bottom:16px; }
+}
+@media(max-width:480px) {
+  .main-area { padding:0 11px; }
+  .topbar h1 { font-size:19px; }
+  .metric-card { min-height:108px; }
+  .metric-card>strong { font-size:21px; }
+  .paper-order-form { grid-template-columns:1fr 1fr;gap:9px; }
+  .chart-toolbar { align-items:stretch; }
+  .chart-toolbar select { flex:1;min-width:0; }
+  .chart-toolbar button { width:100%; }
+  .panel-heading { gap:8px; }
+  .coming-tag { font-size:7px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  *,*::before,*::after { scroll-behavior:auto !important;transition:none !important;animation:none !important; }
+}
