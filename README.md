@@ -102,3 +102,18 @@ alembic upgrade head
 ```
 
 Do not deploy a public backend or use live orders until security, broker connectivity, execution and compliance gates are completed and you explicitly approve deployment.
+
+
+## Historical test data: database + CSV export
+
+The historical seeder downloads recent NSE equity candles from Yahoo Finance and stores them in the configured local database with provider `YAHOO_FINANCE` and data type `HISTORICAL_TEST_DATA`. It also writes source-labelled CSV files to `data/historical_test_data/` by default.
+
+```powershell
+python scripts/seed_historical_data.py --period 30d --interval 5m
+```
+
+Use `--interval 1d --period 1y` for daily history. The downloaded CSV files are test/reference data, not official exchange data or a live feed. The scanner excludes Yahoo test candles. The command must be run on the machine hosting the local database; GitHub cannot populate a developer's local SQLite file remotely.
+
+## Workspace navigation
+
+The frontend now has separate module views: Dashboard, Market Scanner, Charts & Analysis, Market Depth, Candlestick Patterns, Orders, Positions, Trade Journal, Backtesting, Risk Management, Broker Connection and Settings. Only the selected module is shown in the workspace; the dashboard is a summary, not a container for every trading tool.
