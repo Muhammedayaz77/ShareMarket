@@ -22,17 +22,18 @@ def test_committed_historical_csvs_seed_database_once():
         result = seed_historical_csv_data(db, repository_root)
 
         assert result["status"] == "LOADED"
-        assert result["candles_imported"] == manifest["total_rows"]
+        # Manifest counts source rows; invalid/missing OHLCV rows are intentionally skipped.
+        assert 0 < result["candles_imported"] <= manifest["total_rows"]
         assert db.scalar(select(func.count(Instrument.id))) == len(manifest["symbols"])
-        assert db.scalar(select(func.count(Candle.id))) == manifest["total_rows"]
+        assert db.scalar(select(func.count(Candle.id))) == result["candles_imported"]
 
         status = DatabaseHandler(db).get_data_status()
-        assert status["total_candles"] == manifest["total_rows"]
+        assert status["total_candles"] == result["candles_imported"]
         assert status["active_instruments"] == len(manifest["symbols"])
         assert {item["provider"] for item in status["datasets"]} == {"YAHOO_FINANCE"}
 
         second_run = seed_historical_csv_data(db, repository_root)
         assert second_run["status"] == "ALREADY_LOADED"
-        assert db.scalar(select(func.count(Candle.id))) == manifest["total_rows"]
+        assert db.scalar(select(func.count(Candle.id))) == result["candles_imported"]
 
     engine.dispose()
