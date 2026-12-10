@@ -14,7 +14,8 @@ from backend.app.db.session import get_db
 from backend.app.models.entities import Instrument, Order, Position, TradeJournal
 from backend.app.services.paper_trading import close_paper_position, open_paper_position
 from backend.app.services.risk import build_trade_plan, remaining_daily_loss
-from backend.app.services.angel_one import angel_one_service
+from backend.app.services.angel_one import AngelOneService
+from backend.app.core.dependencies import get_angel_one_service
 
 router = APIRouter(prefix="/trading", tags=["trading"])
 
@@ -150,7 +151,7 @@ def journal(db: Session = Depends(get_db)) -> dict:
 
 
 @router.post("/live/orders")
-def place_manual_live_order(request: LiveOrderRequest, db: Session = Depends(get_db)) -> dict:
+def place_manual_live_order(request: LiveOrderRequest, db: Session = Depends(get_db), angel_service: AngelOneService = Depends(get_angel_one_service)) -> dict:
     settings = get_settings()
     if not settings.live_orders_enabled:
         raise HTTPException(status_code=403, detail="Manual live orders are locked. Verify static-IP registration, broker permissions and execution controls, then explicitly enable all server-side safety flags.")
@@ -206,7 +207,7 @@ def place_manual_live_order(request: LiveOrderRequest, db: Session = Depends(get
     db.commit()
     db.refresh(order)
     try:
-        placed = angel_one_service.place_order(params)
+        placed = angel_service.place_order(params)
         order.broker_order_id = placed["order_id"]
         order.status = "SUBMITTED"
         order.response_payload = placed["response"]
@@ -230,9 +231,9 @@ def orders(db: Session = Depends(get_db)) -> dict:
 
 
 @router.post("/orders/reconcile")
-def reconcile_live_orders(db: Session = Depends(get_db)) -> dict:
+def reconcile_live_orders(db: Session = Depends(get_db), angel_service: AngelOneService = Depends(get_angel_one_service)) -> dict:
     try:
-        response = angel_one_service.order_book()
+        response = angel_service.order_book()
         broker_orders = response.get("data") or []
         updated = 0
         for broker_order in broker_orders:
