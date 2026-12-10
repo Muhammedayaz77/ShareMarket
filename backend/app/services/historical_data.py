@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 from decimal import Decimal
+from pathlib import Path
 from typing import Any
 
 import pandas as pd
@@ -87,6 +88,7 @@ def store_yahoo_history(
 def download_and_store_yahoo_history(
     db: Session, symbols: tuple[str, ...] = YAHOO_SYMBOLS,
     period: str = "30d", interval: str = "5m",
+    export_dir: str | Path | None = None,
 ) -> dict[str, Any]:
     try:
         import yfinance as yf
@@ -103,6 +105,13 @@ def download_and_store_yahoo_history(
             f"{symbol}.NS", period=period, interval=interval,
             auto_adjust=False, progress=False, threads=False,
         )
+        if export_dir is not None and frame is not None and not frame.empty:
+            output_dir = Path(export_dir)
+            output_dir.mkdir(parents=True, exist_ok=True)
+            export_frame = _flat_columns(frame).copy()
+            export_frame.insert(0, "source", "YAHOO_FINANCE_HISTORICAL_TEST_DATA")
+            export_frame.insert(1, "symbol", symbol.upper())
+            export_frame.to_csv(output_dir / f"{symbol.upper()}_{interval}.csv", index_label="timestamp")
         results.append(store_yahoo_history(db, symbol, frame, interval))
     return {
         "provider": "YAHOO_FINANCE",
