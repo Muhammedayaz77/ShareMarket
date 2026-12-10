@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 import pandas as pd
 from backend.app.services.backtesting import run_backtest
 from backend.app.services.database_handler import DatabaseHandler
+from backend.app.core.dependencies import get_database_handler
 
 router = APIRouter(prefix="/backtest", tags=["backtesting"])
 
@@ -28,7 +29,7 @@ def backtest(request: BacktestRequest) -> dict:
 def backtest_stored_candles(token: str, start: str, end: str, interval: str = "FIVE_MINUTE",
                             starting_capital: Decimal = Decimal("5000"),
                             risk_per_trade: Decimal = Decimal("25"),
-                            db: Session = Depends(get_db)) -> dict:
+                            handler: DatabaseHandler = Depends(get_database_handler)) -> dict:
     from datetime import datetime
     if starting_capital <= 0 or starting_capital > Decimal("10000"):
         raise HTTPException(status_code=422, detail="Starting capital must be between ₹1 and ₹10,000.")
@@ -37,7 +38,7 @@ def backtest_stored_candles(token: str, start: str, end: str, interval: str = "F
     start_dt, end_dt = datetime.fromisoformat(start), datetime.fromisoformat(end)
     if start_dt >= end_dt:
         raise HTTPException(status_code=422, detail="start must be earlier than end.")
-    rows = DatabaseHandler(db).get_candles("NSE", token, interval, start_dt, end_dt)
+    rows = handler.get_candles("NSE", token, interval, start_dt, end_dt)
     if len(rows) < 60:
         raise HTTPException(status_code=422, detail="At least 60 stored historical candles are required.")
     frame = pd.DataFrame([{"timestamp": x.candle_time, "open": float(x.open), "high": float(x.high),
