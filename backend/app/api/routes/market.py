@@ -16,25 +16,26 @@ from backend.app.services.instrument_master import InstrumentMasterService
 from backend.app.services.ranking import score_candidate
 from backend.app.services.scanner import scan_candidates
 from backend.app.services.risk import build_trade_plan
-from backend.app.services.angel_one import angel_one_service
 from backend.app.services.database_handler import DatabaseHandler
+from backend.app.core.dependencies import get_angel_one_service, get_database_handler, get_instrument_master_service
+from backend.app.services.angel_one import AngelOneService
 
 router = APIRouter(prefix="/market", tags=["market-data"])
 
 
 @router.post("/instruments/sync")
-async def sync_instruments(db: Session = Depends(get_db)) -> dict:
+async def sync_instruments(service: InstrumentMasterService = Depends(get_instrument_master_service)) -> dict:
     try:
-        return await InstrumentMasterService(MarketDataRepository(db)).sync_nse_equities()
+        return await service.sync_nse_equities()
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"Instrument master sync failed: {exc}") from exc
 
 
 @router.get("/instruments")
-def list_instruments(limit: int = 500, db: Session = Depends(get_db)) -> dict:
+def list_instruments(limit: int = 500, handler: DatabaseHandler = Depends(get_database_handler)) -> dict:
     if limit < 1 or limit > 2000:
         raise HTTPException(status_code=422, detail="limit must be between 1 and 2000")
-    rows = DatabaseHandler(db).list_instruments()[:limit]
+    rows = handler.list_instruments()[:limit]
     return {"count": len(rows), "items": [
         {"symbol": x.symbol, "token": x.symbol_token, "exchange": x.exchange, "name": x.name}
         for x in rows
@@ -71,10 +72,10 @@ def import_candles(request: CandleImportRequest, db: Session = Depends(get_db)) 
 
 
 @router.get("/candles")
-def get_candles(exchange: str, token: str, interval: str, start: datetime, end: datetime, db: Session = Depends(get_db)) -> dict:
+def get_candles(exchange: str, token: str, interval: str, start: datetime, end: datetime, handler: DatabaseHandler = Depends(get_database_handler)) -> dict:
     if start >= end:
         raise HTTPException(status_code=422, detail="start must be earlier than end.")
-    rows = DatabaseHandler(db).get_candles(exchange, token, interval, start, end)
+    rows = handler.get_candles(exchange, token, interval, start, end)
     providers = sorted({row.provider for row in rows})
     return {"count": len(rows), "providers": providers,
             "data_type": "HISTORICAL_OR_LIVE_SOURCE_LABELLED", "items": [{
@@ -85,8 +86,8 @@ def get_candles(exchange: str, token: str, interval: str, start: datetime, end: 
 
 
 @router.get("/data/status")
-def market_data_status(db: Session = Depends(get_db)) -> dict:
-    return DatabaseHandler(db).get_data_status()
+def market_data_status(handler: DatabaseHandler = Depends(get_database_handler)) -> dict:
+    return handler.get_data_status()
 
 
 @router.post("/scan")
@@ -191,10 +192,10 @@ def scan_saved_market_data(db: Session = Depends(get_db)) -> dict:
 @router.get("/candles/indicators")
 def get_candles_with_indicators(exchange: str, token: str, interval: str,
                                 start: datetime, end: datetime,
-                                db: Session = Depends(get_db)) -> dict:
+                                handler: DatabaseHandler = Depends(get_database_handler)) -> dict:
     if start >= end:
         raise HTTPException(status_code=422, detail="start must be earlier than end.")
-    rows = DatabaseHandler(db).get_candles(exchange, token, interval, start, end)
+    rows = handler.get_candles(exchange, token, interval, start, end)
     if not rows:
         return {"count": 0, "items": [], "provider": None}
     frame = pd.DataFrame([{
@@ -226,7 +227,7 @@ def get_candles_with_indicators(exchange: str, token: str, interval: str,
 
 
 @router.get("/depth")
-def get_market_depth(token: str, db: Session = Depends(get_db)) -> dict:
+def get_market_depth(token: str, db: Session = Depends(get_db), angel_service: AngelOneService = Depends(get_angel_one_service)) -> dict:
     instrument = db.scalar(select(Instrument).where(
         Instrument.exchange == "NSE",
         Instrument.symbol_token == token,
@@ -235,7 +236,7 @@ def get_market_depth(token: str, db: Session = Depends(get_db)) -> dict:
     if instrument is None:
         raise HTTPException(status_code=404, detail="NSE equity token not found in the synced instrument master.")
     try:
-        response = angel_one_service.market_quote("FULL", {"NSE": [token]})
+        response = angel_service.market_quote("FULL", {"NSE": [token]})
         data = (response.get("data") or {}).get("fetched") or []
         if not data:
             raise RuntimeError("Angel One returned no depth snapshot for this token.")
