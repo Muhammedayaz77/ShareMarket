@@ -639,33 +639,43 @@ function renderWorkspacePage() {
   const page=workspaceTitles[requested]?requested:"dashboard";
   const main=document.querySelector(".main-area");
   if(!main)return;
-  main.querySelectorAll("article.panel").forEach((article)=>{
-    const target=workspaceArticlePages[article.id];
-    article.hidden=target!==page && !(article.id==="positions" && page==="orders");
+
+  // Panels may be articles inside content grids OR standalone section.panel views.
+  main.querySelectorAll(".panel[id]").forEach((panel)=>{
+    const target=workspaceArticlePages[panel.id];
+    panel.hidden=target!==page && !(panel.id==="positions" && page==="orders");
   });
-  const panel=document.getElementById("positions");
-  if(panel){
-    const form=panel.querySelector("#paper-order-form");
-    const positions=panel.querySelector("#positions-list");
-    const heading=panel.querySelector(".record-heading");
-    const orders=panel.querySelector("#orders-list");
+
+  // Orders and Positions share the same data panel but have independent views.
+  const positionPanel=document.getElementById("positions");
+  if(positionPanel){
+    const form=positionPanel.querySelector("#paper-order-form");
+    const positions=positionPanel.querySelector("#positions-list");
+    const heading=positionPanel.querySelector(".record-heading");
+    const orders=positionPanel.querySelector("#orders-list");
     if(form)form.hidden=page!=="orders";
     if(positions)positions.hidden=page!=="positions";
     if(heading)heading.hidden=page!=="orders";
     if(orders)orders.hidden=page!=="orders";
-    const title=panel.querySelector(".panel-heading h3");
-    const desc=panel.querySelector(".panel-heading p:not(.eyebrow)");
+    const title=positionPanel.querySelector(".panel-heading h3");
+    const desc=positionPanel.querySelector(".panel-heading p:not(.eyebrow)");
     if(title)title.textContent=page==="orders"?"Orders":"Open Positions";
     if(desc)desc.textContent=page==="orders"?"Paper order entry and order history. Live orders remain locked.":"Monitor and close paper positions. Live positions are not enabled.";
   }
+
   main.querySelectorAll(":scope > section, :scope > .content-grid").forEach((container)=>{
     if(["notice-bar","overview-heading","metric-grid"].some((name)=>container.classList.contains(name))){
       container.hidden=page!=="dashboard";return;
     }
-    const cards=[...container.querySelectorAll("article.panel")];
-    if(cards.length)container.hidden=cards.every((card)=>card.hidden);
+    if(container.classList.contains("panel")){
+      container.hidden=workspaceArticlePages[container.id]!==page;
+      return;
+    }
+    const panels=[...container.querySelectorAll(".panel[id]")];
+    if(panels.length)container.hidden=panels.every((panel)=>panel.hidden);
     else if(container.tagName==="SECTION")container.hidden=true;
   });
+
   const heading=main.querySelector(".topbar h1");
   const crumb=main.querySelector(".breadcrumb");
   if(heading)heading.textContent=workspaceTitles[page];
