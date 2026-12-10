@@ -61,8 +61,8 @@ def main() -> int:
         "datasets": [],
     }
 
-    # Intraday is limited by the upstream source; fetch the latest rolling 5 trading days.
-    for interval, period in (("5m", "5d"), ("1d", "1y")):
+    # Intraday history is limited by Yahoo Finance to a recent rolling window; daily history requests the maximum available period.
+    for interval, period in (("5m", "5d"), ("1d", "max")):
         for symbol in SYMBOLS:
             frame, error = download_one(symbol, interval, period)
             record = {
