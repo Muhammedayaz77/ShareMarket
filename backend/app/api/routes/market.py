@@ -17,6 +17,7 @@ from backend.app.services.ranking import score_candidate
 from backend.app.services.scanner import scan_candidates
 from backend.app.services.risk import build_trade_plan
 from backend.app.services.angel_one import angel_one_service
+from backend.app.services.database_handler import DatabaseHandler
 
 router = APIRouter(prefix="/market", tags=["market-data"])
 
@@ -33,7 +34,7 @@ async def sync_instruments(db: Session = Depends(get_db)) -> dict:
 def list_instruments(limit: int = 500, db: Session = Depends(get_db)) -> dict:
     if limit < 1 or limit > 2000:
         raise HTTPException(status_code=422, detail="limit must be between 1 and 2000")
-    rows = MarketDataRepository(db).list_equity_instruments()[:limit]
+    rows = DatabaseHandler(db).list_instruments()[:limit]
     return {"count": len(rows), "items": [
         {"symbol": x.symbol, "token": x.symbol_token, "exchange": x.exchange, "name": x.name}
         for x in rows
@@ -73,7 +74,7 @@ def import_candles(request: CandleImportRequest, db: Session = Depends(get_db)) 
 def get_candles(exchange: str, token: str, interval: str, start: datetime, end: datetime, db: Session = Depends(get_db)) -> dict:
     if start >= end:
         raise HTTPException(status_code=422, detail="start must be earlier than end.")
-    rows = MarketDataRepository(db).candles(exchange, token, interval, start, end)
+    rows = DatabaseHandler(db).get_candles(exchange, token, interval, start, end)
     providers = sorted({row.provider for row in rows})
     return {"count": len(rows), "providers": providers,
             "data_type": "HISTORICAL_OR_LIVE_SOURCE_LABELLED", "items": [{
@@ -85,20 +86,7 @@ def get_candles(exchange: str, token: str, interval: str, start: datetime, end: 
 
 @router.get("/data/status")
 def market_data_status(db: Session = Depends(get_db)) -> dict:
-    rows = db.execute(select(
-        Candle.provider, Candle.interval, func.count(Candle.id),
-        func.min(Candle.candle_time), func.max(Candle.candle_time),
-    ).group_by(Candle.provider, Candle.interval).order_by(Candle.provider, Candle.interval)).all()
-    instruments = db.scalar(select(func.count(Instrument.id)).where(Instrument.is_active.is_(True))) or 0
-    return {
-        "active_instruments": instruments,
-        "datasets": [{
-            "provider": provider, "interval": interval, "candle_count": count,
-            "first_timestamp": first.isoformat() if first else None,
-            "last_timestamp": last.isoformat() if last else None,
-            "data_type": "HISTORICAL_TEST_DATA" if provider == "YAHOO_FINANCE" else "BROKER_OR_OTHER_SOURCE",
-        } for provider, interval, count, first, last in rows],
-    }
+    return DatabaseHandler(db).get_data_status()
 
 
 @router.post("/scan")
@@ -206,7 +194,7 @@ def get_candles_with_indicators(exchange: str, token: str, interval: str,
                                 db: Session = Depends(get_db)) -> dict:
     if start >= end:
         raise HTTPException(status_code=422, detail="start must be earlier than end.")
-    rows = MarketDataRepository(db).candles(exchange, token, interval, start, end)
+    rows = DatabaseHandler(db).get_candles(exchange, token, interval, start, end)
     if not rows:
         return {"count": 0, "items": [], "provider": None}
     frame = pd.DataFrame([{
