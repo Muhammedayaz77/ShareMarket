@@ -1,7 +1,7 @@
 {
   "source": "Yahoo Finance chart API via yfinance",
   "classification": "HISTORICAL_TEST_DATA_NOT_OFFICIAL_NSE_NOT_LIVE",
-  "generated_at_utc": "2026-12-11T06:04:47.003863+00:00",
+  "generated_at_utc": "2026-12-12T06:02:28.810913+00:00",
   "symbols": [
     "RELIANCE",
     "HDFCBANK",
@@ -19,154 +19,154 @@
       "symbol": "RELIANCE",
       "interval": "5m",
       "period_requested": "5d",
-      "rows": 328,
+      "rows": 375,
       "status": "DOWNLOADED",
       "first_timestamp": "2026-12-07 09:15:00+05:30",
-      "last_timestamp": "2026-12-11 11:30:00+05:30"
+      "last_timestamp": "2026-12-11 15:25:00+05:30"
     },
     {
       "symbol": "HDFCBANK",
       "interval": "5m",
       "period_requested": "5d",
-      "rows": 328,
+      "rows": 375,
       "status": "DOWNLOADED",
       "first_timestamp": "2026-12-07 09:15:00+05:30",
-      "last_timestamp": "2026-12-11 11:30:00+05:30"
+      "last_timestamp": "2026-12-11 15:25:00+05:30"
     },
     {
       "symbol": "ICICIBANK",
       "interval": "5m",
       "period_requested": "5d",
-      "rows": 328,
+      "rows": 375,
       "status": "DOWNLOADED",
       "first_timestamp": "2026-12-07 09:15:00+05:30",
-      "last_timestamp": "2026-12-11 11:30:00+05:30"
+      "last_timestamp": "2026-12-11 15:25:00+05:30"
     },
     {
       "symbol": "SBIN",
       "interval": "5m",
       "period_requested": "5d",
-      "rows": 328,
+      "rows": 375,
       "status": "DOWNLOADED",
       "first_timestamp": "2026-12-07 09:15:00+05:30",
-      "last_timestamp": "2026-12-11 11:30:00+05:30"
+      "last_timestamp": "2026-12-11 15:25:00+05:30"
     },
     {
       "symbol": "TCS",
       "interval": "5m",
       "period_requested": "5d",
-      "rows": 328,
+      "rows": 375,
       "status": "DOWNLOADED",
       "first_timestamp": "2026-12-07 09:15:00+05:30",
-      "last_timestamp": "2026-12-11 11:30:00+05:30"
+      "last_timestamp": "2026-12-11 15:25:00+05:30"
     },
     {
       "symbol": "INFY",
       "interval": "5m",
       "period_requested": "5d",
-      "rows": 328,
+      "rows": 375,
       "status": "DOWNLOADED",
       "first_timestamp": "2026-12-07 09:15:00+05:30",
-      "last_timestamp": "2026-12-11 11:30:00+05:30"
+      "last_timestamp": "2026-12-11 15:25:00+05:30"
     },
     {
       "symbol": "ITC",
       "interval": "5m",
       "period_requested": "5d",
-      "rows": 328,
+      "rows": 375,
       "status": "DOWNLOADED",
       "first_timestamp": "2026-12-07 09:15:00+05:30",
-      "last_timestamp": "2026-12-11 11:30:00+05:30"
+      "last_timestamp": "2026-12-11 15:25:00+05:30"
     },
     {
       "symbol": "LT",
       "interval": "5m",
       "period_requested": "5d",
-      "rows": 328,
+      "rows": 375,
       "status": "DOWNLOADED",
       "first_timestamp": "2026-12-07 09:15:00+05:30",
-      "last_timestamp": "2026-12-11 11:30:00+05:30"
+      "last_timestamp": "2026-12-11 15:25:00+05:30"
     },
     {
       "symbol": "AXISBANK",
       "interval": "5m",
       "period_requested": "5d",
-      "rows": 328,
+      "rows": 375,
       "status": "DOWNLOADED",
       "first_timestamp": "2026-12-07 09:15:00+05:30",
-      "last_timestamp": "2026-12-11 11:30:00+05:30"
+      "last_timestamp": "2026-12-11 15:25:00+05:30"
     },
     {
       "symbol": "BHARTIARTL",
       "interval": "5m",
       "period_requested": "5d",
-      "rows": 328,
+      "rows": 375,
       "status": "DOWNLOADED",
       "first_timestamp": "2026-12-07 09:15:00+05:30",
-      "last_timestamp": "2026-12-11 11:30:00+05:30"
+      "last_timestamp": "2026-12-11 15:25:00+05:30"
     },
     {
       "symbol": "RELIANCE",
       "interval": "1d",
       "period_requested": "max",
-      "rows": 7763,
+      "rows": 7762,
       "status": "DOWNLOADED",
       "first_timestamp": "1996-01-01 00:00:00",
-      "last_timestamp": "2026-12-11 00:00:00"
+      "last_timestamp": "2026-12-10 00:00:00"
     },
     {
       "symbol": "HDFCBANK",
       "interval": "1d",
       "period_requested": "max",
-      "rows": 7766,
+      "rows": 7765,
       "status": "DOWNLOADED",
       "first_timestamp": "1996-01-01 00:00:00",
-      "last_timestamp": "2026-12-11 00:00:00"
+      "last_timestamp": "2026-12-10 00:00:00"
     },
     {
       "symbol": "ICICIBANK",
       "interval": "1d",
       "period_requested": "max",
-      "rows": 6068,
+      "rows": 6067,
       "status": "DOWNLOADED",
       "first_timestamp": "2002-07-01 00:00:00",
-      "last_timestamp": "2026-12-11 00:00:00"
+      "last_timestamp": "2026-12-10 00:00:00"
     },
     {
       "symbol": "SBIN",
       "interval": "1d",
       "period_requested": "max",
-      "rows": 7764,
+      "rows": 7763,
       "status": "DOWNLOADED",
       "first_timestamp": "1996-01-01 00:00:00",
-      "last_timestamp": "2026-12-11 00:00:00"
+      "last_timestamp": "2026-12-10 00:00:00"
     },
     {
       "symbol": "TCS",
       "interval": "1d",
       "period_requested": "max",
-      "rows": 6039,
+      "rows": 6038,
       "status": "DOWNLOADED",
       "first_timestamp": "2002-08-12 00:00:00",
-      "last_timestamp": "2026-12-11 00:00:00"
+      "last_timestamp": "2026-12-10 00:00:00"
     },
     {
       "symbol": "INFY",
       "interval": "1d",
       "period_requested": "max",
-      "rows": 7766,
+      "rows": 7765,
       "status": "DOWNLOADED",
       "first_timestamp": "1996-01-01 00:00:00",
-      "last_timestamp": "2026-12-11 00:00:00"
+      "last_timestamp": "2026-12-10 00:00:00"
     },
     {
       "symbol": "ITC",
       "interval": "1d",
       "period_requested": "max",
-      "rows": 7763,
+      "rows": 7762,
       "status": "DOWNLOADED",
       "first_timestamp": "1996-01-01 00:00:00",
-      "last_timestamp": "2026-12-11 00:00:00"
+      "last_timestamp": "2026-12-10 00:00:00"
     },
     {
       "symbol": "LT",
@@ -175,27 +175,27 @@
       "rows": 6070,
       "status": "DOWNLOADED",
       "first_timestamp": "2002-07-01 00:00:00",
-      "last_timestamp": "2026-12-11 00:00:00"
+      "last_timestamp": "2026-12-10 00:00:00"
     },
     {
       "symbol": "AXISBANK",
       "interval": "1d",
       "period_requested": "max",
-      "rows": 7004,
+      "rows": 7003,
       "status": "DOWNLOADED",
       "first_timestamp": "1998-11-27 00:00:00",
-      "last_timestamp": "2026-12-11 00:00:00"
+      "last_timestamp": "2026-12-10 00:00:00"
     },
     {
       "symbol": "BHARTIARTL",
       "interval": "1d",
       "period_requested": "max",
-      "rows": 6068,
+      "rows": 6067,
       "status": "DOWNLOADED",
       "first_timestamp": "2002-07-01 00:00:00",
-      "last_timestamp": "2026-12-11 00:00:00"
+      "last_timestamp": "2026-12-10 00:00:00"
     }
   ],
-  "total_rows": 73351,
+  "total_rows": 73812,
   "successful_datasets": 20
 }
