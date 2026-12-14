@@ -15,7 +15,7 @@ class CandleAggregator:
 
     def __init__(self) -> None:
         self._states: dict[tuple[str, str, int], dict[str, Any]] = {}
-        self._last_daily_volume: dict[str, int] = {}
+        self._last_daily_volume: dict[str, tuple[object, int]] = {}
         self._lock = RLock()
         self.last_error: str | None = None
 
@@ -31,21 +31,26 @@ class CandleAggregator:
             raw_timestamp = message.get("exchange_timestamp")
             if not token or raw_price is None or raw_timestamp is None:
                 return
-            exchange_type = int(message.get("exchange_type", 1))
-            if exchange_type != 1:
+            if int(message.get("exchange_type", 1)) != 1:
                 return
+
             timestamp = datetime.fromtimestamp(float(raw_timestamp) / 1000, tz=timezone.utc)
             price = self._to_price(raw_price)
-            total_volume = int(message.get("volume_trade_for_the_day") or 0)
-            previous_volume = self._last_daily_volume.get(token)
-            if previous_volume is None:
-                volume_delta = int(message.get("last_traded_quantity") or 0)
-            else:
-                volume_delta = max(0, total_volume - previous_volume)
-            self._last_daily_volume[token] = total_volume
+            total_volume = max(0, int(message.get("volume_trade_for_the_day") or 0))
+            exchange_day = timestamp.date()
 
-            completed: list[dict] = []
+            # Daily traded volume resets at the start of each exchange session.
+            # On the first observed tick, only add its last-traded quantity; do not
+            # incorrectly add the entire day-to-date volume to this partial candle.
             with self._lock:
+                previous = self._last_daily_volume.get(token)
+                if previous is None or previous[0] != exchange_day:
+                    volume_delta = max(0, int(message.get("last_traded_quantity") or 0))
+                else:
+                    volume_delta = max(0, total_volume - previous[1])
+                self._last_daily_volume[token] = (exchange_day, total_volume)
+
+                completed: list[dict] = []
                 for interval_seconds in (60, 300):
                     bucket_epoch = int(timestamp.timestamp() // interval_seconds) * interval_seconds
                     key = ("NSE", token, interval_seconds)
@@ -66,6 +71,7 @@ class CandleAggregator:
                         state["low"] = min(state["low"], price)
                         state["close"] = price
                         state["volume"] += volume_delta
+
             if completed:
                 with SessionLocal() as db:
                     MarketDataRepository(db).upsert_candles(completed)
