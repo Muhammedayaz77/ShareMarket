@@ -5,7 +5,7 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.app.db.session import get_db
@@ -17,10 +17,18 @@ from backend.app.services.ranking import score_candidate
 from backend.app.services.scanner import scan_candidates
 from backend.app.services.risk import build_trade_plan
 from backend.app.services.database_handler import DatabaseHandler
-from backend.app.core.dependencies import get_angel_one_service, get_database_handler, get_instrument_master_service
+from backend.app.core.dependencies import get_database_handler, get_instrument_master_service
 from backend.app.services.angel_one import AngelOneService
+from backend.app.core.dependencies import get_angel_one_service
 
 router = APIRouter(prefix="/market", tags=["market-data"])
+
+
+def _as_utc_aware(value: datetime) -> datetime:
+    """Database timestamps are stored as UTC-naive; API timestamps may be offset-aware."""
+    if value.tzinfo is None:
+        return value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc)
 
 
 @router.post("/instruments/sync")
@@ -72,14 +80,15 @@ def import_candles(request: CandleImportRequest, db: Session = Depends(get_db)) 
 
 
 @router.get("/candles")
-def get_candles(exchange: str, token: str, interval: str, start: datetime, end: datetime, handler: DatabaseHandler = Depends(get_database_handler)) -> dict:
+def get_candles(exchange: str, token: str, interval: str, start: datetime, end: datetime,
+                handler: DatabaseHandler = Depends(get_database_handler)) -> dict:
     if start >= end:
         raise HTTPException(status_code=422, detail="start must be earlier than end.")
     rows = handler.get_candles(exchange, token, interval, start, end)
     providers = sorted({row.provider for row in rows})
     return {"count": len(rows), "providers": providers,
             "data_type": "HISTORICAL_OR_LIVE_SOURCE_LABELLED", "items": [{
-        "time": int(row.candle_time.replace(tzinfo=timezone.utc).timestamp()) if row.candle_time.tzinfo is None else int(row.candle_time.timestamp()),
+        "time": int(_as_utc_aware(row.candle_time).timestamp()),
         "open": float(row.open), "high": float(row.high), "low": float(row.low),
         "close": float(row.close), "volume": row.volume, "provider": row.provider,
     } for row in rows]}
@@ -130,12 +139,15 @@ def scan_saved_market_data(db: Session = Depends(get_db)) -> dict:
         ))
         if instrument is None:
             continue
-        candle_time = candles[-1].candle_time
-        if candle_time.tzinfo is None:
-            candle_time = candle_time.replace(tzinfo=ZoneInfo("Asia/Kolkata"))
-        age_seconds = (now_ist - candle_time.astimezone(ZoneInfo("Asia/Kolkata"))).total_seconds()
+
+        # Candle timestamps in this database are UTC-naive. Treating them as
+        # Asia/Kolkata made every live candle appear 5h30m older and rejected it.
+        candle_utc = _as_utc_aware(candles[-1].candle_time)
+        candle_ist = candle_utc.astimezone(ZoneInfo("Asia/Kolkata"))
+        age_seconds = (now_ist.astimezone(timezone.utc) - candle_utc).total_seconds()
         if age_seconds < -60 or age_seconds > 600:
             continue
+
         indicators = {key: latest.get(key) for key in (
             "close", "ema_9", "ema_20", "ema_50", "vwap", "rsi_14",
             "macd", "macd_signal", "volume_ratio", "atr_14"
@@ -153,7 +165,7 @@ def scan_saved_market_data(db: Session = Depends(get_db)) -> dict:
             continue
         candidates.append({
             "symbol": instrument.symbol, "symbol_token": token, "exchange": "NSE",
-            "timestamp": candle_time.isoformat(), "close": float(latest["close"]),
+            "timestamp": candle_ist.isoformat(), "close": float(latest["close"]),
             "indicators": indicators,
             "trade_plan": {
                 "entry": str(entry), "stop_loss": str(stop), "target_1": str(target),
@@ -205,9 +217,7 @@ def get_candles_with_indicators(exchange: str, token: str, interval: str,
     calculated = calculate_indicators(frame)
     items = []
     for row in calculated.to_dict(orient="records"):
-        timestamp = row["timestamp"]
-        if timestamp.tzinfo is None:
-            timestamp = timestamp.replace(tzinfo=timezone.utc)
+        timestamp = _as_utc_aware(row["timestamp"])
         items.append({
             "time": int(timestamp.timestamp()), "open": row["open"], "high": row["high"],
             "low": row["low"], "close": row["close"], "volume": row["volume"],
@@ -225,9 +235,9 @@ def get_candles_with_indicators(exchange: str, token: str, interval: str,
             "data_type": "HISTORICAL_TEST_DATA" if providers and set(providers) == {"YAHOO_FINANCE"} else "SOURCE_LABELLED_MARKET_DATA"}
 
 
-
 @router.get("/depth")
-def get_market_depth(token: str, db: Session = Depends(get_db), angel_service: AngelOneService = Depends(get_angel_one_service)) -> dict:
+def get_market_depth(token: str, db: Session = Depends(get_db),
+                     angel_service: AngelOneService = Depends(get_angel_one_service)) -> dict:
     instrument = db.scalar(select(Instrument).where(
         Instrument.exchange == "NSE",
         Instrument.symbol_token == token,
@@ -243,16 +253,12 @@ def get_market_depth(token: str, db: Session = Depends(get_db), angel_service: A
         quote = data[0]
         depth = quote.get("depth") or {}
         return {
-            "symbol": instrument.symbol,
-            "token": token,
-            "provider": "ANGEL_ONE_SMARTAPI_FULL",
-            "status": "LIVE_SNAPSHOT",
-            "timestamp": quote.get("exchFeedTime"),
-            "ltp": quote.get("ltp"),
+            "symbol": instrument.symbol, "token": token,
+            "provider": "ANGEL_ONE_SMARTAPI_FULL", "status": "LIVE_SNAPSHOT",
+            "timestamp": quote.get("exchFeedTime"), "ltp": quote.get("ltp"),
             "total_buy_quantity": quote.get("totBuyQuan"),
             "total_sell_quantity": quote.get("totSellQuan"),
-            "bids": depth.get("buy") or [],
-            "asks": depth.get("sell") or [],
+            "bids": depth.get("buy") or [], "asks": depth.get("sell") or [],
         }
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"Angel One market-depth request failed: {exc}") from exc
