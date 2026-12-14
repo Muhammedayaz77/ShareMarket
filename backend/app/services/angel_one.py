@@ -1,8 +1,7 @@
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
 from threading import RLock, Thread
-import time
 from typing import Any
 
 import pyotp
@@ -18,7 +17,7 @@ class AngelOneNotConfiguredError(RuntimeError):
 
 
 class AngelOneService:
-    """Small server-side SmartAPI adapter. No broker tokens are sent to the browser."""
+    """Server-side SmartAPI adapter. Broker tokens never leave the backend."""
 
     def __init__(self) -> None:
         self._client: Any | None = None
@@ -30,49 +29,74 @@ class AngelOneService:
         self._stream_thread: Thread | None = None
         self._latest_ticks: dict[str, Any] = {}
         self._stream_error: str | None = None
-        self._last_historical_request_at: float = 0.0
+        self._stream_connected = False
+        self._stream_started_at: datetime | None = None
+        self._last_tick_at: datetime | None = None
+        self._subscribed_tokens: list[str] = []
+        self._stream_mode: int | None = None
         self._lock = RLock()
 
     def status(self) -> dict[str, Any]:
         settings = get_settings()
-        return {
-            "configured": settings.angel_credentials_configured,
-            "connected": self._client is not None,
-            "connected_at": self._connected_at.isoformat() if self._connected_at else None,
-            "client_name": self._profile.get("name") if self._profile else None,
-            "streaming": bool(self._stream_thread and self._stream_thread.is_alive()),
-            "stream_error": self._stream_error,
-            "candle_aggregator_error": candle_aggregator.last_error,
-        }
+        with self._lock:
+            return {
+                "configured": settings.angel_credentials_configured,
+                "connected": self._client is not None,
+                "connected_at": self._connected_at.isoformat() if self._connected_at else None,
+                "client_name": self._profile.get("name") if self._profile else None,
+                "stream_state": self._stream_state(),
+                "stream_connected": self._stream_connected,
+                "streaming": bool(self._stream_thread and self._stream_thread.is_alive()),
+                "stream_started_at": self._stream_started_at.isoformat() if self._stream_started_at else None,
+                "last_tick_at": self._last_tick_at.isoformat() if self._last_tick_at else None,
+                "subscribed_tokens": len(self._subscribed_tokens),
+                "stream_mode": self._stream_mode,
+                "stream_error": self._stream_error,
+                "candle_aggregator_error": candle_aggregator.last_error,
+            }
+
+    def _stream_state(self) -> str:
+        if self._stream_error:
+            return "ERROR"
+        if self._stream_connected:
+            return "CONNECTED"
+        if self._stream_thread and self._stream_thread.is_alive():
+            return "CONNECTING"
+        return "DISCONNECTED"
 
     def connect(self) -> dict[str, Any]:
         settings = get_settings()
         if not settings.angel_credentials_configured:
             raise AngelOneNotConfiguredError(
-                "Angel One credentials are not configured. Add API key, client code, PIN and TOTP seed to your local .env file."
+                "Angel One credentials are not configured. Add API key, client code, PIN and TOTP seed to the local .env file."
             )
 
         with self._lock:
             client = SmartConnect(api_key=settings.angel_api_key)
             current_totp = pyotp.TOTP(settings.angel_totp_secret).now()
             session = client.generateSession(
-                settings.angel_client_code,
-                settings.angel_pin,
-                current_totp,
+                settings.angel_client_code, settings.angel_pin, current_totp
             )
             if not isinstance(session, dict) or not session.get("status"):
                 message = session.get("message", "Angel One authentication failed") if isinstance(session, dict) else "Invalid Angel One response"
                 raise RuntimeError(message)
 
-            profile_response = client.getProfile(session["data"]["refreshToken"])
+            session_data = session.get("data") or {}
+            refresh_token = session_data.get("refreshToken")
+            jwt_token = session_data.get("jwtToken")
+            feed_token = session_data.get("feedToken")
+            if not all((refresh_token, jwt_token, feed_token)):
+                raise RuntimeError("Angel One login response is missing required session tokens.")
+
+            profile_response = client.getProfile(refresh_token)
             if not isinstance(profile_response, dict) or not profile_response.get("status"):
                 raise RuntimeError("Angel One login succeeded but profile verification failed.")
 
             self._client = client
-            self._jwt_token = session["data"]["jwtToken"]
-            self._feed_token = session["data"]["feedToken"]
+            self._jwt_token = jwt_token
+            self._feed_token = feed_token
             self._profile = profile_response.get("data") or {}
-            self._connected_at = datetime.now().astimezone()
+            self._connected_at = datetime.now(timezone.utc)
             return {
                 "connected": True,
                 "client_name": self._profile.get("name"),
@@ -90,9 +114,19 @@ class AngelOneService:
             raise ValueError("WebSocket mode must be 1 (LTP), 2 (Quote) or 3 (Snap Quote).")
         if not token_list:
             raise ValueError("At least one token group is required.")
-        total_tokens = sum(len(group.get("tokens", [])) for group in token_list)
-        if total_tokens < 1 or total_tokens > 1000:
-            raise ValueError("A stream session must subscribe to between 1 and 1000 tokens.")
+
+        normalized: list[dict[str, Any]] = []
+        all_tokens: list[str] = []
+        for group in token_list:
+            exchange_type = int(group.get("exchangeType", 0))
+            tokens = [str(token) for token in group.get("tokens", [])]
+            if exchange_type not in {1, 2, 3, 4, 5, 7, 13} or not tokens:
+                raise ValueError("Each token group needs a supported exchangeType and at least one token.")
+            normalized.append({"exchangeType": exchange_type, "tokens": tokens})
+            all_tokens.extend(tokens)
+
+        if not all_tokens or len(all_tokens) > 1000:
+            raise ValueError("A stream session may subscribe to between 1 and 1000 tokens.")
 
         with self._lock:
             if self._jwt_token is None or self._feed_token is None:
@@ -104,49 +138,94 @@ class AngelOneService:
             websocket = SmartWebSocketV2(
                 self._jwt_token, settings.angel_api_key,
                 settings.angel_client_code, self._feed_token,
+                max_retry_attempt=2, retry_strategy=1, retry_delay=2,
             )
             self._websocket = websocket
             self._stream_error = None
+            self._stream_connected = False
+            self._stream_started_at = datetime.now(timezone.utc)
+            self._last_tick_at = None
+            self._subscribed_tokens = all_tokens
+            self._stream_mode = mode
             correlation_id = "HTGSTRM01"
 
             def on_open(wsapp: Any) -> None:
-                websocket.subscribe(correlation_id, mode, token_list)
+                try:
+                    websocket.subscribe(correlation_id, mode, normalized)
+                    with self._lock:
+                        self._stream_connected = True
+                        self._stream_error = None
+                except Exception as exc:
+                    with self._lock:
+                        self._stream_connected = False
+                        self._stream_error = f"Subscription failed: {exc}"
 
             def on_data(wsapp: Any, message: Any) -> None:
-                if isinstance(message, dict):
-                    token = str(message.get("token", "unknown"))
+                if not isinstance(message, dict):
+                    return
+                token = str(message.get("token") or "")
+                if not token:
+                    return
+                received_at = datetime.now(timezone.utc)
+                with self._lock:
                     self._latest_ticks[token] = message
-                    candle_aggregator.process_tick(message)
+                    self._last_tick_at = received_at
+                # The aggregator accepts NSE cash-market ticks only. Other
+                # exchange subscriptions remain visible in the raw tick cache.
+                candle_aggregator.process_tick(message)
 
             def on_error(wsapp: Any, error: Any) -> None:
-                self._stream_error = str(error)
+                with self._lock:
+                    self._stream_connected = False
+                    self._stream_error = str(error)
+
+            def on_close(wsapp: Any) -> None:
+                with self._lock:
+                    self._stream_connected = False
 
             websocket.on_open = on_open
             websocket.on_data = on_data
             websocket.on_error = on_error
-            websocket.on_close = lambda wsapp: None
+            websocket.on_close = on_close
 
             def run_socket() -> None:
                 try:
                     websocket.connect()
                 except Exception as exc:
-                    self._stream_error = str(exc)
+                    with self._lock:
+                        self._stream_connected = False
+                        self._stream_error = str(exc)
+                finally:
+                    with self._lock:
+                        self._stream_connected = False
 
-            self._stream_thread = Thread(target=run_socket, name="angel-one-market-stream", daemon=True)
+            self._stream_thread = Thread(
+                target=run_socket, name="angel-one-market-stream", daemon=True
+            )
             self._stream_thread.start()
-            return {"started": True, "subscribed_tokens": total_tokens, "mode": mode}
+            return {
+                "state": "CONNECTING",
+                "subscribed_tokens": len(all_tokens),
+                "mode": mode,
+                "message": "WebSocket connection started. Poll stream status and wait for CONNECTED before expecting ticks.",
+            }
 
     def latest_ticks(self) -> dict[str, Any]:
-        return {
-            "ticks": list(self._latest_ticks.values()),
-            "streaming": bool(self._stream_thread and self._stream_thread.is_alive()),
-            "stream_error": self._stream_error,
-        }
+        with self._lock:
+            return {
+                "ticks": list(self._latest_ticks.values()),
+                "count": len(self._latest_ticks),
+                "stream_state": self._stream_state(),
+                "stream_connected": self._stream_connected,
+                "last_tick_at": self._last_tick_at.isoformat() if self._last_tick_at else None,
+                "stream_error": self._stream_error,
+            }
 
     def stop_stream(self) -> dict[str, bool]:
         with self._lock:
             if self._websocket is not None:
                 self._websocket.close_connection()
+            self._stream_connected = False
             return {"stopped": True}
 
     def market_quote(self, mode: str, exchange_tokens: dict[str, list[str]]) -> dict[str, Any]:
@@ -165,7 +244,6 @@ class AngelOneService:
             raise RuntimeError("Angel One historical candle request failed.")
         return response
 
-    
     def place_order(self, order_params: dict[str, Any]) -> dict[str, Any]:
         response = self._require_client().placeOrder(order_params)
         if isinstance(response, dict):
