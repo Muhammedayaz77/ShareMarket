@@ -64,18 +64,21 @@ class AngelOneService:
             return "CONNECTING"
         return "DISCONNECTED"
 
-    def connect(self) -> dict[str, Any]:
+    def connect(self, pin: str) -> dict[str, Any]:
         settings = get_settings()
         if not settings.angel_credentials_configured:
             raise AngelOneNotConfiguredError(
-                "Angel One credentials are not configured. Add API key, client code, PIN and TOTP seed to the local .env file."
+                "Angel One API key, client code and TOTP seed must be configured in the backend environment."
             )
+
+        if not pin or not pin.isdigit() or len(pin) < 4 or len(pin) > 6:
+            raise ValueError("Enter the valid Angel One PIN (4 to 6 digits).")
 
         with self._lock:
             client = SmartConnect(api_key=settings.angel_api_key)
             current_totp = pyotp.TOTP(settings.angel_totp_secret).now()
             session = client.generateSession(
-                settings.angel_client_code, settings.angel_pin, current_totp
+                settings.angel_client_code, pin, current_totp
             )
             if not isinstance(session, dict) or not session.get("status"):
                 message = session.get("message", "Angel One authentication failed") if isinstance(session, dict) else "Invalid Angel One response"
@@ -103,6 +106,31 @@ class AngelOneService:
                 "exchanges": self._profile.get("exchanges"),
                 "products": self._profile.get("products"),
             }
+
+    def disconnect(self) -> dict[str, bool]:
+        """Close the broker stream and clear in-memory session references."""
+        with self._lock:
+            websocket = self._websocket
+            self._websocket = None
+            self._stream_connected = False
+            self._stream_thread = None
+            self._latest_ticks.clear()
+            self._stream_error = None
+            self._stream_started_at = None
+            self._last_tick_at = None
+            self._subscribed_tokens.clear()
+            self._stream_mode = None
+            self._client = None
+            self._profile = None
+            self._connected_at = None
+            self._jwt_token = None
+            self._feed_token = None
+            if websocket is not None:
+                try:
+                    websocket.close_connection()
+                except Exception:
+                    pass
+            return {"disconnected": True}
 
     def _require_client(self) -> Any:
         if self._client is None:
