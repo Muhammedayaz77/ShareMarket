@@ -65,6 +65,8 @@ function setBrokerUi({ backend, connected, feed, websocket }) {
 }
 
 let angelSessionConnected = false;
+let liveFeedTimer = null;
+let liveTokenSymbols = new Map();
 
 async function refreshBrokerStatus() {
   try {
@@ -98,12 +100,12 @@ function ensureAngelPinDialog() {
   dialog.querySelector('#angel-pin-done').addEventListener('click',close);
   dialog._show=function(){dialog.hidden=false;form.hidden=angelSessionConnected;actions.hidden=!angelSessionConnected;input.value='';if(!angelSessionConnected)input.focus();};
   dialog.querySelector('#angel-disconnect').addEventListener('click',async function(){
-    try{const r=await viewModels.broker.request('/api/v1/broker/angelone/disconnect',{method:'POST'});const d=await r.json();if(!r.ok)throw new Error(d.detail||'Disconnect failed');angelSessionConnected=false;await refreshBrokerStatus();close();window.alert('Angel One disconnected and in-memory session cleared.');}catch(e){error.textContent=e.message||'Disconnect failed.';}
+    try{if(liveFeedTimer){clearInterval(liveFeedTimer);liveFeedTimer=null;}const r=await viewModels.broker.request('/api/v1/broker/angelone/disconnect',{method:'POST'});const d=await r.json();if(!r.ok)throw new Error(d.detail||'Disconnect failed');angelSessionConnected=false;await refreshBrokerStatus();close();window.alert('Angel One disconnected and in-memory session cleared.');}catch(e){error.textContent=e.message||'Disconnect failed.';}
   });
   form.addEventListener('submit',async function(event){
     event.preventDefault(); const pin=input.value; if(!/^[0-9]{4,6}$/.test(pin)){error.textContent='Enter a valid 4–6 digit PIN.';return;}
     submit.disabled=true;submit.textContent='Verifying…';error.textContent='';
-    try{const r=await viewModels.broker.request('/api/v1/broker/angelone/connect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:pin})});const d=await r.json().catch(()=>({}));if(!r.ok||!d.connected)throw new Error(d.detail||'Angel One login failed. Check backend credentials and TOTP clock.');angelSessionConnected=true;input.value='';await refreshBrokerStatus();form.hidden=true;actions.hidden=false;}
+    try{const r=await viewModels.broker.request('/api/v1/broker/angelone/connect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:pin})});const d=await r.json().catch(()=>({}));if(!r.ok||!d.connected)throw new Error(d.detail||'Angel One login failed. Check backend credentials and TOTP clock.');angelSessionConnected=true;input.value='';await refreshBrokerStatus();error.textContent='Login verified. Syncing NSE instruments and starting feed…';await startAngelOneMarketFeed();form.hidden=true;actions.hidden=false;}
     catch(e){input.value='';error.textContent=e.message||'Connection failed.';} finally{submit.disabled=false;submit.textContent='Connect securely';}
   });
   return dialog;
@@ -114,6 +116,44 @@ connectButtons.forEach((button) => {
 });
 refreshBrokerStatus();
 window.addEventListener('pagehide', () => { if (angelSessionConnected && navigator.sendBeacon) navigator.sendBeacon('/api/v1/broker/angelone/disconnect', new Blob(['{}'], {type:'application/json'})); });
+
+async function startAngelOneMarketFeed(){
+ const message=document.getElementById('live-feed-message'),badge=document.getElementById('live-feed-badge');
+ try{
+  if(message)message.textContent='Syncing official Angel One NSE instrument master…';
+  const sr=await viewModels.market.request('/api/v1/market/instruments/sync',{method:'POST'});const sd=await sr.json();if(!sr.ok)throw new Error(sd.detail||'Instrument sync failed.');
+  const ir=await viewModels.market.request('/api/v1/market/instruments?limit=500');const id=await ir.json();if(!ir.ok||!id.items?.length)throw new Error('No NSE equity instruments available after sync.');
+  liveTokenSymbols=new Map(id.items.map(x=>[String(x.token),x.symbol]));
+  const tokens=id.items.map(x=>String(x.token)).filter(Boolean);
+  if(message)message.textContent='Starting SmartWebSocketV2 for '+tokens.length+' NSE equities…';
+  const wr=await viewModels.broker.request('/api/v1/broker/angelone/stream/start',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:2,token_list:[{exchangeType:1,tokens}]})});
+  const wd=await wr.json();if(!wr.ok)throw new Error(wd.detail||'WebSocket start failed.');
+  if(badge)badge.textContent='CONNECTING';
+  document.getElementById('start-live-feed').disabled=true;document.getElementById('stop-live-feed').disabled=false;
+  if(liveFeedTimer)clearInterval(liveFeedTimer);await refreshLiveTicks();liveFeedTimer=setInterval(refreshLiveTicks,2000);
+  await loadChartInstruments();await loadPaperSymbols();
+ }catch(e){if(message)message.textContent=e.message||'Market feed start failed.';if(badge)badge.textContent='FEED ERROR';throw e;}
+}
+async function refreshLiveTicks(){
+ if(!angelSessionConnected)return;const body=document.getElementById('live-ticks'),message=document.getElementById('live-feed-message'),badge=document.getElementById('live-feed-badge');
+ try{
+  const pair=await Promise.all([viewModels.broker.request('/api/v1/broker/angelone/stream/ticks'),viewModels.broker.request('/api/v1/broker/angelone/status')]);
+  const ticks=await pair[0].json(),status=await pair[1].json();if(!pair[0].ok)throw new Error(ticks.detail||'Tick request failed.');
+  if(badge)badge.textContent=status.stream_state||'CONNECTING';
+  if(message)message.textContent=status.last_tick_at?'Last tick '+new Date(status.last_tick_at).toLocaleString('en-IN')+' · '+(ticks.count||0)+' instruments':'WebSocket '+(status.stream_state||'CONNECTING')+' · Waiting for exchange ticks. Outside market hours, no new ticks may arrive.';
+  if(!ticks.ticks?.length)return;body.replaceChildren();
+  ticks.ticks.slice(0,100).forEach(t=>{const tr=document.createElement('tr'),token=String(t.token||''),raw=t.last_traded_price??t.ltp,price=raw==null?'—':'₹'+(Number(raw)/100).toFixed(2),stamp=t.exchange_timestamp?new Date(Number(t.exchange_timestamp)).toLocaleTimeString('en-IN'):'—';
+   [((liveTokenSymbols.get(token)||'NSE EQUITY')+' / '+token),price,stamp,'Angel One SmartWebSocketV2'].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td);});body.append(tr);});
+ }catch(e){if(message)message.textContent=e.message||'Tick refresh failed.';}
+}
+async function stopAngelOneMarketFeed(){
+ if(liveFeedTimer){clearInterval(liveFeedTimer);liveFeedTimer=null;}
+ const r=await viewModels.broker.request('/api/v1/broker/angelone/stream/stop',{method:'POST'}),d=await r.json();if(!r.ok)throw new Error(d.detail||'Feed stop failed.');
+ document.getElementById('live-feed-badge').textContent='STOPPED';document.getElementById('live-feed-message').textContent='Feed stopped. Angel One login session remains connected.';
+ document.getElementById('start-live-feed').disabled=false;document.getElementById('stop-live-feed').disabled=true;
+}
+document.getElementById('start-live-feed')?.addEventListener('click',()=>startAngelOneMarketFeed().catch(e=>window.alert(e.message)));
+document.getElementById('stop-live-feed')?.addEventListener('click',()=>stopAngelOneMarketFeed().catch(e=>window.alert(e.message)));
 
 async function runMarketScan() {
   if (!scanButton) return;
