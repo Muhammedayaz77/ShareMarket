@@ -32,7 +32,6 @@ class Settings(BaseSettings):
 
     angel_api_key: str = ""
     angel_client_code: str = ""
-    angel_pin: str = ""
     angel_totp_secret: str = ""
 
     def validate_trading_limits(self) -> None:
@@ -49,7 +48,7 @@ class Settings(BaseSettings):
 
     @property
     def angel_credentials_configured(self) -> bool:
-        return all((self.angel_api_key, self.angel_client_code, self.angel_pin, self.angel_totp_secret))
+        return all((self.angel_api_key, self.angel_client_code, self.angel_totp_secret))
 
 
 @lru_cache
