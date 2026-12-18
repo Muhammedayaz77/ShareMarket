@@ -105,7 +105,7 @@ function ensureAngelPinDialog() {
   form.addEventListener('submit',async function(event){
     event.preventDefault(); const pin=input.value; if(!/^[0-9]{4,6}$/.test(pin)){error.textContent='Enter a valid 4–6 digit PIN.';return;}
     submit.disabled=true;submit.textContent='Verifying…';error.textContent='';
-    try{const r=await viewModels.broker.request('/api/v1/broker/angelone/connect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:pin})});const d=await r.json().catch(()=>({}));if(!r.ok||!d.connected)throw new Error(d.detail||'Angel One login failed. Check backend credentials and TOTP clock.');angelSessionConnected=true;input.value='';await refreshBrokerStatus();error.textContent='Login verified. Syncing NSE instruments and starting feed…';await startAngelOneMarketFeed();form.hidden=true;actions.hidden=false;}
+    try{const r=await viewModels.broker.request('/api/v1/broker/angelone/connect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:pin})});const d=await r.json().catch(()=>({}));if(!r.ok||!d.connected)throw new Error(d.detail||'Angel One login failed. Check backend credentials and TOTP clock.');angelSessionConnected=true;input.value='';await refreshBrokerStatus();form.hidden=true;actions.hidden=false;try{await startAngelOneMarketFeed();}catch(feedError){error.textContent='Login successful, but feed setup needs attention: '+(feedError.message||'unknown feed error');}}
     catch(e){input.value='';error.textContent=e.message||'Connection failed.';} finally{submit.disabled=false;submit.textContent='Connect securely';}
   });
   return dialog;
