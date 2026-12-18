@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from backend.app.db.session import get_db
 from backend.app.repositories.market_data import MarketDataRepository
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, SecretStr
 
 from backend.app.core.config import get_settings
 from backend.app.services.angel_one import AngelOneNotConfiguredError, AngelOneService
@@ -21,6 +21,10 @@ def normalize_candle_timestamp(value: str) -> datetime:
     if parsed.tzinfo is None:
         parsed = parsed.replace(tzinfo=ZoneInfo("Asia/Kolkata"))
     return parsed.astimezone(timezone.utc).replace(tzinfo=None)
+
+
+class ConnectRequest(BaseModel):
+    pin: SecretStr = Field(min_length=4, max_length=6)
 
 
 class QuoteRequest(BaseModel):
@@ -55,13 +59,18 @@ def broker_status(angel_service: AngelOneService = Depends(get_angel_one_service
 
 
 @router.post("/connect")
-def connect_broker(angel_service: AngelOneService = Depends(get_angel_one_service)) -> dict:
+def connect_broker(request: ConnectRequest, angel_service: AngelOneService = Depends(get_angel_one_service)) -> dict:
     try:
-        return angel_service.connect()
+        return angel_service.connect(request.pin.get_secret_value())
     except AngelOneNotConfiguredError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"Angel One connection failed: {exc}") from exc
+
+
+@router.post("/disconnect")
+def disconnect_broker(angel_service: AngelOneService = Depends(get_angel_one_service)) -> dict:
+    return angel_service.disconnect()
 
 
 @router.post("/stream/start")
