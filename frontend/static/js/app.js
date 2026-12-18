@@ -59,7 +59,7 @@ const websocketStatus = document.querySelector("#websocket-status");
 function setBrokerUi({ backend, connected, feed, websocket }) {
   if (backendStatus) backendStatus.textContent = backend;
   if (brokerStatus) brokerStatus.textContent = connected ? "Session verified" : "Not connected";
-  if (marketDataStatus) marketDataStatus.lastChild.textContent = connected ? " BROKER SESSION READY · FEED NOT STARTED" : " MARKET DATA NOT CONNECTED";
+  if (marketDataStatus) marketDataStatus.lastChild.textContent = connected ? (websocket === "Streaming" ? " LIVE FEED CONNECTED" : " BROKER SESSION READY · FEED STARTING") : " MARKET DATA NOT CONNECTED";
   if (marketFeedStatus) marketFeedStatus.textContent = feed || "Not started";
   if (websocketStatus) websocketStatus.textContent = websocket || "Disconnected";
 }
@@ -78,7 +78,7 @@ async function refreshBrokerStatus() {
       backend: status.configured ? "Backend online · credentials configured" : "Backend online · credentials missing",
       connected: Boolean(status.connected),
       feed: status.connected ? "Session ready; feed pending" : "Unavailable",
-      websocket: status.streaming ? "Streaming" : "Disconnected",
+      websocket: status.stream_connected ? "Streaming" : (status.streaming ? "Connecting" : "Disconnected"),
     });
   } catch {
     setBrokerUi({ backend: "Backend not available on this website", connected: false, feed: "Unavailable", websocket: "Disconnected" });
