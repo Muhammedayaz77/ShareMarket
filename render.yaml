@@ -1,0 +1,52 @@
+# Render Blueprint for ShareMarket.
+# Deploy the complete FastAPI app; it serves the existing vanilla-JS frontend at "/".
+# Auto-deploy is intentionally disabled until the private API access gate is implemented.
+services:
+  - type: web
+    name: sharemarket-api
+    runtime: python
+    plan: free
+    branch: main
+    autoDeploy: false
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: uvicorn backend.app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.11
+      - key: APP_NAME
+        value: ShareMarket
+      - key: APP_ENV
+        value: production
+      - key: APP_HOST
+        value: 0.0.0.0
+      - key: LOG_LEVEL
+        value: INFO
+      - key: TRADING_MODE
+        value: paper
+      - key: AUTO_TRADING_ENABLED
+        value: "false"
+      - key: MANUAL_LIVE_ORDERS_ENABLED
+        value: "false"
+      - key: ANGEL_STATIC_IP_VERIFIED
+        value: "false"
+      - key: LIVE_EXECUTION_CONTROLS_VERIFIED
+        value: "false"
+      - key: PERSONAL_AUTH_VERIFIED
+        value: "false"
+      - key: INITIAL_CAPITAL_INR
+        value: "5000"
+      - key: MAX_CAPITAL_INR
+        value: "10000"
+      - key: MIN_RISK_PER_TRADE_INR
+        value: "25"
+      - key: MAX_RISK_PER_TRADE_INR
+        value: "50"
+      - key: DAILY_LOSS_LIMIT_INR
+        value: "100"
+      - key: MAX_SIMULTANEOUS_POSITIONS
+        value: "1"
+      # Add Angel One credentials only in Render Dashboard > Environment.
+      # Never put API keys, client codes, TOTP seeds or PINs in this file.
+      # SQLite on a free Render instance is ephemeral; use a managed MySQL
+      # database before relying on persistent instruments, candles or journals.
