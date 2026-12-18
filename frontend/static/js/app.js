@@ -139,7 +139,7 @@ async function refreshLiveTicks(){
  try{
   const pair=await Promise.all([viewModels.broker.request('/api/v1/broker/angelone/stream/ticks'),viewModels.broker.request('/api/v1/broker/angelone/status')]);
   const ticks=await pair[0].json(),status=await pair[1].json();if(!pair[0].ok)throw new Error(ticks.detail||'Tick request failed.');
-  if(badge)badge.textContent=status.stream_state||'CONNECTING';
+  if(badge)badge.textContent=status.stream_state||'CONNECTING';setBrokerUi({backend:'Backend online · credentials configured',connected:true,feed:status.stream_connected?'Live feed connected':'Feed '+(status.stream_state||'connecting'),websocket:status.stream_connected?'Streaming':(status.streaming?'Connecting':'Disconnected')});
   if(message)message.textContent=status.last_tick_at?'Last tick '+new Date(status.last_tick_at).toLocaleString('en-IN')+' · '+(ticks.count||0)+' instruments':'WebSocket '+(status.stream_state||'CONNECTING')+' · Waiting for exchange ticks. Outside market hours, no new ticks may arrive.';
   if(!ticks.ticks?.length)return;body.replaceChildren();
   ticks.ticks.slice(0,100).forEach(t=>{const tr=document.createElement('tr'),token=String(t.token||''),raw=t.last_traded_price??t.ltp,price=raw==null?'—':'₹'+(Number(raw)/100).toFixed(2),stamp=t.exchange_timestamp?new Date(Number(t.exchange_timestamp)).toLocaleTimeString('en-IN'):'—';
