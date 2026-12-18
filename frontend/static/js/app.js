@@ -114,7 +114,7 @@ async function connectToAngelOne(button){const dialog=ensureAngelPinDialog();dia
 connectButtons.forEach((button) => {
   button.addEventListener("click", () => connectToAngelOne(button));
 });
-refreshBrokerStatus();
+refreshBrokerStatus().then(()=>{if(!angelSessionConnected)connectToAngelOne(null);});
 window.addEventListener('pagehide', () => { if (angelSessionConnected && navigator.sendBeacon) navigator.sendBeacon('/api/v1/broker/angelone/disconnect', new Blob(['{}'], {type:'application/json'})); });
 
 async function startAngelOneMarketFeed(){
