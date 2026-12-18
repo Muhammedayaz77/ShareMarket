@@ -60,12 +60,16 @@ def broker_status(angel_service: AngelOneService = Depends(get_angel_one_service
 
 @router.post("/connect")
 def connect_broker(request: ConnectRequest, angel_service: AngelOneService = Depends(get_angel_one_service)) -> dict:
+    pin = request.pin.get_secret_value()
     try:
-        return angel_service.connect(request.pin.get_secret_value())
+        return angel_service.connect(pin)
     except AngelOneNotConfiguredError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"Angel One connection failed: {exc}") from exc
+    finally:
+        pin = ""
+        request.pin = SecretStr("")
 
 
 @router.post("/disconnect")
