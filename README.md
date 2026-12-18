@@ -25,7 +25,9 @@ Implemented foundations:
 - Guarded manual live-order adapter and order-book reconciliation route. Live order path remains locked.
 
 Still incomplete / not production-ready:
-- Actual Angel One account authentication and live feed have not been verified.
+- Angel One PIN login dialog is prompted on local dashboard open; PIN is submitted transiently to the backend and removed from the request model after authentication. PIN is not stored in `.env`, browser storage or the database.
+- After successful login, the app syncs the Angel One NSE equity instrument master, starts SmartWebSocketV2 for up to 500 NSE equities, and polls the backend tick cache into the Live NSE Market Feed dashboard table.
+- Actual Angel One account authentication and live feed still require a real login from the user's local machine; GitHub CI cannot validate private broker credentials or receive account ticks.
 - Static IP is an order-execution requirement, not a prerequisite for all market-data access. Market-data login/feed still needs account testing. Static IP, broker order permissions, personal login/security, partial-fill handling, position reconciliation and protective stop execution remain unverified/incomplete.
 - Scanner still needs full liquid-universe history backfill, bid/ask spread/liquidity filters, PDH/PDL, opening-range confirmation, scanner-integrated candlestick context and sector/index context.
 - Strategy needs broad out-of-sample backtest and paper validation.
@@ -71,7 +73,7 @@ Never commit .env, API keys, client codes, PINs, TOTP seeds or session tokens.
 
 - `GET /api/v1/system/status`, `GET /api/v1/system/settings`
 - `POST /api/v1/market/instruments/sync`, `GET /api/v1/market/instruments`
-- `POST /api/v1/broker/angelone/connect`, `GET /api/v1/broker/angelone/status`
+- `POST /api/v1/broker/angelone/connect` (JSON body `{\"pin\": \"...\"}`; transient only), `POST /api/v1/broker/angelone/disconnect`, `GET /api/v1/broker/angelone/status`
 - `POST /api/v1/broker/angelone/market-data/candles` (Angel One history; conservative request throttle)
 - `POST /api/v1/broker/angelone/stream/start`, `POST /api/v1/broker/angelone/stream/stop`
 - `GET /api/v1/market/candles`, `GET /api/v1/market/candles/indicators`, `POST /api/v1/market/scan`
