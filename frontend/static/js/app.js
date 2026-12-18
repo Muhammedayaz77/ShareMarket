@@ -129,7 +129,7 @@ async function startAngelOneMarketFeed(){
   const wr=await viewModels.broker.request('/api/v1/broker/angelone/stream/start',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:2,token_list:[{exchangeType:1,tokens}]})});
   const wd=await wr.json();if(!wr.ok)throw new Error(wd.detail||'WebSocket start failed.');
   if(badge)badge.textContent='CONNECTING';
-  document.getElementById('start-live-feed').disabled=true;document.getElementById('stop-live-feed').disabled=false;
+  const startControl=document.getElementById('start-live-feed');const stopControl=document.getElementById('stop-live-feed');if(startControl)startControl.disabled=true;if(stopControl)stopControl.disabled=false;
   if(liveFeedTimer)clearInterval(liveFeedTimer);await refreshLiveTicks();liveFeedTimer=setInterval(refreshLiveTicks,2000);
   await loadChartInstruments();await loadPaperSymbols();
  }catch(e){if(message)message.textContent=e.message||'Market feed start failed.';if(badge)badge.textContent='FEED ERROR';throw e;}
