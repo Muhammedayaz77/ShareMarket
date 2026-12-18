@@ -659,7 +659,7 @@ const workspaceTitles = {
   risk:"Risk Management", broker:"Broker Connection", settings:"Settings"
 };
 const workspaceArticlePages = {
-  scanner:"scanner", "chart-workspace":"charts", "market-depth":"market-depth",
+  "live-market-panel":"dashboard", scanner:"scanner", "chart-workspace":"charts", "market-depth":"market-depth",
   "candlestick-patterns":"patterns", positions:"positions", journal:"journal",
   backtesting:"backtesting", risk:"risk", broker:"broker", settings:"settings"
 };
