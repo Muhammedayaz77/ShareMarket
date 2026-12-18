@@ -64,11 +64,14 @@ function setBrokerUi({ backend, connected, feed, websocket }) {
   if (websocketStatus) websocketStatus.textContent = websocket || "Disconnected";
 }
 
+let angelSessionConnected = false;
+
 async function refreshBrokerStatus() {
   try {
     const response = await viewModels.broker.request("/api/v1/broker/angelone/status", { headers: { Accept: "application/json" } });
     if (!response.ok) throw new Error("Backend unavailable");
     const status = await response.json();
+    angelSessionConnected = Boolean(status.connected);
     setBrokerUi({
       backend: status.configured ? "Backend online · credentials configured" : "Backend online · credentials missing",
       connected: Boolean(status.connected),
@@ -80,40 +83,37 @@ async function refreshBrokerStatus() {
   }
 }
 
-async function connectToAngelOne(button) {
-  if (button) {
-    button.disabled = true;
-    button.textContent = "Connecting…";
-  }
-  try {
-    const response = await viewModels.broker.request("/api/v1/broker/angelone/connect", {
-      method: "POST",
-      headers: { Accept: "application/json" },
-    });
-    const result = await response.json().catch(() => ({}));
-    if (!response.ok || !result.connected) {
-      const message = response.status === 404 || response.status === 405
-        ? "FastAPI backend is not running here. Start the local FastAPI app or deploy the backend first."
-        : "Angel One login failed. Check your backend .env settings, TOTP clock and server logs.";
-      throw new Error(message);
-    }
-    await refreshBrokerStatus();
-    window.alert("Angel One login and profile verification succeeded. Live market feed is not started yet; instrument tokens and subscriptions are the next step.");
-  } catch (error) {
-    window.alert(error.message || "Could not connect to the FastAPI backend.");
-    await refreshBrokerStatus();
-  } finally {
-    if (button) {
-      button.disabled = false;
-      button.innerHTML = button.id === "connect-broker" ? 'Connect Angel One <b>↗</b>' : 'Connect trading account <span>→</span>';
-    }
-  }
+function ensureAngelPinDialog() {
+  let dialog = document.getElementById('angel-pin-dialog');
+  if (dialog) return dialog;
+  const style = document.createElement('style');
+  style.textContent = '.angel-pin-backdrop{position:fixed;inset:0;z-index:9999;background:rgba(2,8,18,.78);display:grid;place-items:center;padding:20px}.angel-pin-card{width:min(420px,100%);background:#111d2c;color:#f4f7fb;border:1px solid #26364a;border-radius:18px;padding:26px;box-shadow:0 24px 80px #0008}.angel-pin-card h2{margin:0 0 8px}.angel-pin-card p{color:#94a3b8;line-height:1.5}.angel-pin-card input{width:100%;box-sizing:border-box;padding:13px;margin:10px 0;border-radius:10px;background:#0b1522;color:white;border:1px solid #334155;font-size:20px;letter-spacing:5px}.angel-pin-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}.angel-pin-actions button{padding:11px 15px;border:0;border-radius:9px;cursor:pointer}.angel-pin-error{color:#ff9292;min-height:22px}';
+  document.head.append(style);
+  dialog = document.createElement('div'); dialog.id='angel-pin-dialog'; dialog.className='angel-pin-backdrop';
+  dialog.innerHTML = '<section class="angel-pin-card" role="dialog" aria-modal="true"><h2>Connect Angel One</h2><p>Enter your Angel One trading PIN. It is sent to the backend only for this login request and is not stored.</p><form id="angel-pin-form" autocomplete="off"><label for="angel-pin-input">Angel One PIN</label><input id="angel-pin-input" type="password" inputmode="numeric" pattern="[0-9]{4,6}" minlength="4" maxlength="6" autocomplete="off" required><p class="angel-pin-error" id="angel-pin-error"></p><div class="angel-pin-actions"><button type="button" id="angel-pin-cancel">Cancel</button><button type="submit" id="angel-pin-submit">Connect securely</button></div></form><div id="angel-session-actions" hidden><p>Angel One session connected.</p><div class="angel-pin-actions"><button type="button" id="angel-disconnect">Disconnect & clear session</button><button type="button" id="angel-pin-done">Done</button></div></div></section>';
+  document.body.append(dialog);
+  const input=dialog.querySelector('#angel-pin-input'), form=dialog.querySelector('#angel-pin-form'), error=dialog.querySelector('#angel-pin-error'), submit=dialog.querySelector('#angel-pin-submit'), actions=dialog.querySelector('#angel-session-actions');
+  function close(){input.value='';error.textContent='';dialog.remove();}
+  dialog.querySelector('#angel-pin-cancel').addEventListener('click',close);
+  dialog.querySelector('#angel-pin-done').addEventListener('click',close);
+  dialog._show=function(){dialog.hidden=false;form.hidden=angelSessionConnected;actions.hidden=!angelSessionConnected;input.value='';if(!angelSessionConnected)input.focus();};
+  dialog.querySelector('#angel-disconnect').addEventListener('click',async function(){
+    try{const r=await viewModels.broker.request('/api/v1/broker/angelone/disconnect',{method:'POST'});const d=await r.json();if(!r.ok)throw new Error(d.detail||'Disconnect failed');angelSessionConnected=false;await refreshBrokerStatus();close();window.alert('Angel One disconnected and in-memory session cleared.');}catch(e){error.textContent=e.message||'Disconnect failed.';}
+  });
+  form.addEventListener('submit',async function(event){
+    event.preventDefault(); const pin=input.value; if(!/^[0-9]{4,6}$/.test(pin)){error.textContent='Enter a valid 4–6 digit PIN.';return;}
+    submit.disabled=true;submit.textContent='Verifying…';error.textContent='';
+    try{const r=await viewModels.broker.request('/api/v1/broker/angelone/connect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:pin})});const d=await r.json().catch(()=>({}));if(!r.ok||!d.connected)throw new Error(d.detail||'Angel One login failed. Check backend credentials and TOTP clock.');angelSessionConnected=true;input.value='';await refreshBrokerStatus();form.hidden=true;actions.hidden=false;}
+    catch(e){input.value='';error.textContent=e.message||'Connection failed.';} finally{submit.disabled=false;submit.textContent='Connect securely';}
+  });
+  return dialog;
 }
-
+async function connectToAngelOne(button){const dialog=ensureAngelPinDialog();dialog._show();}
 connectButtons.forEach((button) => {
   button.addEventListener("click", () => connectToAngelOne(button));
 });
 refreshBrokerStatus();
+window.addEventListener('pagehide', () => { if (angelSessionConnected && navigator.sendBeacon) navigator.sendBeacon('/api/v1/broker/angelone/disconnect', new Blob(['{}'], {type:'application/json'})); });
 
 async function runMarketScan() {
   if (!scanButton) return;
