@@ -1,5 +1,5 @@
 export class ApiClient {
-  constructor({ baseUrl = "", fetchImplementation = globalThis.fetch } = {}) {
+  constructor({ baseUrl = "", fetchImplementation = globalThis.fetch?.bind(globalThis) } = {}) {
     if (typeof fetchImplementation !== "function") throw new TypeError("A fetch implementation must be injected.");
     this.baseUrl = baseUrl;
     this.fetchImplementation = fetchImplementation;
