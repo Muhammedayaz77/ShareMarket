@@ -14,6 +14,8 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: 3.11.11
+      - key: SHAREMARKET_ACCESS_KEY
+        sync: false
       - key: APP_NAME
         value: ShareMarket
       - key: APP_ENV
