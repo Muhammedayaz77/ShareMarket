@@ -2,7 +2,7 @@ import { initializePriceChart } from "./services/chart.js";
 import { createAppDependencies } from "./dependencies.js";
 
 // Dependency composition root: inject the central API facade into UI workflows.
-const { viewModels } = createAppDependencies();
+const { client, viewModels } = createAppDependencies();
 
 /* Persist the user's Medical Green light/dark theme preference. */
 const themeToggle = document.querySelector("#theme-toggle");
@@ -114,7 +114,46 @@ async function connectToAngelOne(button){const dialog=ensureAngelPinDialog();dia
 connectButtons.forEach((button) => {
   button.addEventListener("click", () => connectToAngelOne(button));
 });
-refreshBrokerStatus().then(()=>{if(!angelSessionConnected)connectToAngelOne(null);});
+function requestApplicationAccess() {
+  let overlay = document.getElementById("sharemarket-access-dialog");
+  if (overlay) return;
+  overlay = document.createElement("div");
+  overlay.id = "sharemarket-access-dialog";
+  overlay.style.cssText = "position:fixed;inset:0;z-index:10000;background:rgba(2,8,18,.88);display:grid;place-items:center;padding:20px";
+  overlay.innerHTML = '<section style="width:min(420px,100%);box-sizing:border-box;background:#111d2c;color:#f4f7fb;border:1px solid #26364a;border-radius:18px;padding:26px"><h2>ShareMarket private access</h2><p style="color:#94a3b8;line-height:1.5">Enter your private application access key. This is different from your Angel One trading PIN. The key stays in this page memory and is not saved in browser storage.</p><form id="sharemarket-access-form"><label for="sharemarket-access-input">Application access key</label><input id="sharemarket-access-input" type="password" autocomplete="off" required style="width:100%;box-sizing:border-box;padding:13px;margin:12px 0;border-radius:10px;background:#0b1522;color:white;border:1px solid #334155"><p id="sharemarket-access-error" role="alert" style="color:#ff9292;min-height:22px"></p><button id="sharemarket-access-submit" type="submit" style="padding:12px 16px;border:0;border-radius:9px;cursor:pointer">Unlock dashboard</button></form></section>';
+  document.body.append(overlay);
+  const form = overlay.querySelector("#sharemarket-access-form");
+  const input = overlay.querySelector("#sharemarket-access-input");
+  const error = overlay.querySelector("#sharemarket-access-error");
+  const submit = overlay.querySelector("#sharemarket-access-submit");
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const key = input.value;
+    if (!key) return;
+    submit.disabled = true;
+    error.textContent = "Verifying…";
+    client.setAccessKey(key);
+    try {
+      const response = await client.request("/api/v1/system/settings");
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.detail || "Access verification failed.");
+      }
+      input.value = "";
+      overlay.remove();
+      await refreshBrokerStatus();
+      if (!angelSessionConnected) connectToAngelOne(null);
+    } catch (err) {
+      client.clearAccessKey();
+      input.value = "";
+      error.textContent = err.message || "Invalid access key.";
+    } finally {
+      submit.disabled = false;
+    }
+  });
+  input.focus();
+}
+requestApplicationAccess();
 window.addEventListener('pagehide', () => { if (angelSessionConnected && navigator.sendBeacon) navigator.sendBeacon('/api/v1/broker/angelone/disconnect', new Blob(['{}'], {type:'application/json'})); });
 
 async function startAngelOneMarketFeed(){
