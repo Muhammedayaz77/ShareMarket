@@ -19,11 +19,15 @@ The Angel One broker endpoints must only be enabled after the access gate is in 
 
 ## Render environment
 
-The blueprint sets safe non-secret defaults. Add these only in the Render Dashboard's Environment page after the private access gate is implemented:
+The Blueprint prompts for the required `SHAREMARKET_ACCESS_KEY` secret. Generate a strong random value locally (for example, `openssl rand -hex 32`) and paste it directly into Render. Do not send it in ChatGPT or commit it to GitHub. The dashboard asks for this key before it makes any protected API request. The key is held in page memory only; re-enter it after reloading the page.
+
+Add these Angel One values only in the Render Dashboard's Environment page:
 
 - `ANGEL_API_KEY`
 - `ANGEL_CLIENT_CODE`
 - `ANGEL_TOTP_SECRET`
+
+The access key protects the API endpoints but is not a replacement for HTTPS, a private device, or secure handling of the secret.
 
 Do not add the Angel One trading PIN as an environment variable. The PIN is entered at runtime for the broker login flow. Do not commit secrets to GitHub.
 
