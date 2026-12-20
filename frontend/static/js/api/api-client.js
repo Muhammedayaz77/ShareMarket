@@ -4,10 +4,23 @@ export class ApiClient {
     this.baseUrl = baseUrl;
     this.fetchImplementation = fetchImplementation;
     this.accessKey = "";
+    this.pendingRequests = [];
   }
-  setAccessKey(value) { this.accessKey = String(value || ""); }
+  setAccessKey(value) {
+    this.accessKey = String(value || "");
+    if (this.accessKey) {
+      const queued = this.pendingRequests.splice(0);
+      queued.forEach(({ path, options, resolve, reject }) => this._send(path, options).then(resolve, reject));
+    }
+  }
   clearAccessKey() { this.accessKey = ""; }
   request(path, options = {}) {
+    if (path.startsWith("/api/") && !this.accessKey) {
+      return new Promise((resolve, reject) => this.pendingRequests.push({ path, options, resolve, reject }));
+    }
+    return this._send(path, options);
+  }
+  _send(path, options) {
     const url = path.startsWith("http") ? path : this.baseUrl + path;
     const headers = { Accept: "application/json", ...(options.headers || {}) };
     if (this.accessKey) headers["X-ShareMarket-Access-Key"] = this.accessKey;
