@@ -154,7 +154,7 @@ function requestApplicationAccess() {
   input.focus();
 }
 requestApplicationAccess();
-window.addEventListener('pagehide', () => { if (angelSessionConnected && navigator.sendBeacon) navigator.sendBeacon('/api/v1/broker/angelone/disconnect', new Blob(['{}'], {type:'application/json'})); });
+window.addEventListener('pagehide', () => { if (angelSessionConnected) { client.request('/api/v1/broker/angelone/disconnect', {method:'POST', keepalive:true}).catch(() => {}); client.clearAccessKey(); } });
 
 async function startAngelOneMarketFeed(){
  const message=document.getElementById('live-feed-message'),badge=document.getElementById('live-feed-badge');
