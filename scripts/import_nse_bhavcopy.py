@@ -62,6 +62,8 @@ def import_bhavcopy(path: Path, db) -> dict:
     repository = MarketDataRepository(db)
     imported = skipped = 0
     trade_dates: set[str] = set()
+    instruments: dict[str, dict] = {}
+    candle_rows: list[dict] = []
     with path.open("r", encoding="utf-8-sig", newline="") as handle:
         reader = csv.DictReader(handle)
         if not reader.fieldnames:
@@ -83,21 +85,23 @@ def import_bhavcopy(path: Path, db) -> dict:
                     skipped += 1
                     continue
                 token = f"NSE-EOD:{symbol}"
-                repository.upsert_instruments([{
+                instruments[token] = {
                     "exchange": "NSE", "symbol": symbol, "name": symbol,
                     "symbol_token": token, "instrument_type": "EQ",
                     "is_active": True, "source": "NSE_BHAVCOPY",
-                }])
-                repository.upsert_candles([{
+                }
+                candle_rows.append({
                     "exchange": "NSE", "symbol_token": token, "interval": "ONE_DAY",
                     "candle_time": candle_time, "open": open_price, "high": high,
                     "low": low, "close": close, "volume": volume,
                     "provider": "NSE_BHAVCOPY",
-                }])
+                })
                 imported += 1
                 trade_dates.add(candle_time.date().isoformat())
             except (ValueError, TypeError):
                 skipped += 1
+    repository.upsert_instruments(list(instruments.values()))
+    repository.upsert_candles(candle_rows)
     return {
         "provider": "NSE_BHAVCOPY",
         "data_type": "OFFICIAL_NSE_END_OF_DAY",
