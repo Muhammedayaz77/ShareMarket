@@ -682,8 +682,8 @@ async function refreshStoredDataStatus() {
     target.textContent = data.active_instruments + " instruments · " + Number(data.total_candles || 0).toLocaleString("en-IN") + " candles · " + data.datasets.map(item => item.provider + " " + item.interval + ": " + Number(item.candle_count).toLocaleString("en-IN") + " candles").join(" | ");
     const marketStatus = document.getElementById("market-data-status");
     if (marketStatus) {
-      marketStatus.innerHTML = "<i></i> HISTORICAL TEST DATA LOADED";
-      marketStatus.title = "Yahoo Finance historical data; not live NSE or Angel One prices.";
+      marketStatus.innerHTML = "<i></i> HISTORICAL DATA LOADED · NOT LIVE";
+      marketStatus.title = data.datasets.map(item => item.provider + " · " + item.data_type).join(" | ") + ". Historical records are not live quotes.";
     }
   } catch (error) { target.textContent = error.message; }
 }
