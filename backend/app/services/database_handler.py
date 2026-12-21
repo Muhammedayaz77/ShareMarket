@@ -61,7 +61,12 @@ class DatabaseHandler:
                 "candle_count": count,
                 "first_timestamp": first.isoformat() if first else None,
                 "last_timestamp": last.isoformat() if last else None,
-                "data_type": "HISTORICAL_TEST_DATA" if provider == "YAHOO_FINANCE" else "BROKER_OR_OTHER_SOURCE",
+                "data_type": ({
+                    "YAHOO_FINANCE": "HISTORICAL_TEST_DATA",
+                    "NSE_BHAVCOPY": "OFFICIAL_NSE_END_OF_DAY",
+                    "ANGEL_ONE_HISTORICAL": "BROKER_HISTORICAL",
+                    "ANGEL_ONE_WEBSOCKET": "LIVE_MARKET_DATA",
+                }.get(provider, "SOURCE_LABELLED_MARKET_DATA")),
             } for provider, interval, count, first, last in rows],
         }
 
