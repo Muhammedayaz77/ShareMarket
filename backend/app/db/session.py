@@ -13,12 +13,15 @@ class Base(DeclarativeBase):
 
 def _build_engine():
     url = get_settings().database_url
-    options = {"pool_pre_ping": True}
+    options = {"pool_pre_ping": True, "pool_recycle": 280}
     if url.startswith("sqlite"):
         database_path = url.removeprefix("sqlite:///")
         if database_path and database_path != ":memory:":
             Path(database_path).parent.mkdir(parents=True, exist_ok=True)
         options["connect_args"] = {"check_same_thread": False}
+    else:
+        # Keep connection use modest for shared cPanel MySQL plans.
+        options.update({"pool_size": 3, "max_overflow": 2, "pool_timeout": 30})
     return create_engine(url, **options)
 
 
