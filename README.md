@@ -45,6 +45,18 @@ python -m uvicorn backend.app.main:app --reload
 
 Open http://127.0.0.1:8000 and http://127.0.0.1:8000/docs.
 
+## Market data sources and default demo mode
+
+The application defaults to `MARKET_DATA_MODE=demo`; local synthetic chart/depth fixtures load for safe UI preview and are never valid for trading or scanner decisions. Angel One SmartAPI remains the primary provider for authenticated live quotes, WebSocket ticks and intraday historical candles. NSE is the secondary source for official daily EOD bhavcopy only; it is not a real-time or intraday candle source.
+
+To import an official NSE UDiFF/legacy equity bhavcopy CSV that you have downloaded from NSE:
+
+```bash
+python scripts/import_nse_bhavcopy.py /path/to/official-nse-bhavcopy.csv
+```
+
+The importer accepts EQ series, validates OHLCV, labels rows `NSE_BHAVCOPY`, and creates separate `NSE-EOD:<SYMBOL>` tokens. These daily candles are for historical reference/charting only and remain excluded from intraday scanner eligibility. Do not scrape NSE pages or unofficial endpoints. See [docs/market-data-sources.md](docs/market-data-sources.md).
+
 ## Historical test data (no Angel One login required)
 
 Install dependencies and start the backend environment first. Then run:
