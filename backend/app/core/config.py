@@ -1,7 +1,7 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     database_url: str = "sqlite:///./data/sharemarket.db"
     sharemarket_access_key: str = ""
+    seed_historical_csv_on_startup: bool = False
     market_data_mode: Literal["demo", "historical", "live"] = "demo"
     trading_mode: str = "paper"
     auto_trading_enabled: bool = False
@@ -33,6 +34,20 @@ class Settings(BaseSettings):
     angel_api_key: str = ""
     angel_client_code: str = ""
     angel_totp_secret: str = ""
+
+    @model_validator(mode="after")
+    def validate_configuration(self):
+        self.validate_trading_limits()
+        if self.app_env.lower() == "production":
+            if len(self.sharemarket_access_key) < 32:
+                raise ValueError("Production requires SHAREMARKET_ACCESS_KEY with at least 32 characters.")
+            if not self.database_url.startswith("mysql+pymysql://"):
+                raise ValueError("Production requires a persistent MySQL DATABASE_URL; SQLite is not supported.")
+            if self.seed_historical_csv_on_startup:
+                raise ValueError("Historical CSV startup seeding must be disabled in production; import data as a controlled maintenance task.")
+            if self.auto_trading_enabled or self.manual_live_orders_enabled:
+                raise ValueError("Live and automatic trading controls must remain disabled during production rollout.")
+        return self
 
     def validate_trading_limits(self) -> None:
         if self.initial_capital_inr > self.max_capital_inr:
@@ -60,6 +75,4 @@ class Settings(BaseSettings):
 
 @lru_cache
 def get_settings() -> Settings:
-    settings = Settings()
-    settings.validate_trading_limits()
-    return settings
+    return Settings()

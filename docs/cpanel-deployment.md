@@ -1,0 +1,126 @@
+# cPanel deployment — ShareMarket
+
+This guide deploys the FastAPI application and its bundled vanilla-JS dashboard through cPanel Python App / CloudLinux Passenger. The cPanel application is a WSGI host, so the repository includes a2wsgi and the root-level passenger_wsgi.py adapter.
+
+## Deployment layout
+
+- Git repository: /home/CPANEL_USER/Repositories/ShareMarket
+- Python application root: repository root (the folder containing passenger_wsgi.py)
+- Startup file: passenger_wsgi.py
+- Entry point: application
+- Application URL: the ShareMarket subdomain, for example https://sharemarket.hindtechgroup.co.in
+- Python: 3.11 (use the newest version offered by the hosting account that is compatible with the selected app)
+
+Do not set the application root to backend/ or frontend/. The FastAPI module imports from backend.app and serves frontend/ relative to the repository root.
+
+## 1. Git clone
+
+In cPanel → Git Version Control → Create:
+- Clone URL: https://github.com/Muhammedayaz77/ShareMarket.git
+- Repository path: Repositories/ShareMarket (use the actual account home path shown by cPanel)
+- Repository name: ShareMarket
+
+Keep the repository outside public_html. Do not upload the .git folder or source code into a public document root.
+
+## 2. Create a separate MySQL database
+
+In cPanel → MySQL Database Wizard:
+- Create a database dedicated to ShareMarket.
+- Create a dedicated database user with a strong unique password.
+- Grant only the privileges needed by this single application (normally ALL on this dedicated database because Alembic must create/alter its schema).
+- Record the exact database name, username, password and host shown by cPanel. cPanel often prefixes database and user names.
+
+Never reuse the PharmaFlow database or credentials.
+
+## 3. Create Python application
+
+In cPanel → Setup Python App:
+- Python version: 3.11 if available.
+- Application root: Repositories/ShareMarket (relative to the cPanel home directory).
+- Application URL: select the ShareMarket subdomain and root path.
+- Application startup file: passenger_wsgi.py
+- Application entry point: application
+- Environment: production
+
+Create the app, then use the virtualenv command displayed by cPanel to activate its environment.
+
+## 4. Install dependencies and migrate database
+
+From the cPanel Python App page, use its virtualenv activation command, then run:
+
+```bash
+cd ~/Repositories/ShareMarket
+pip install --upgrade pip
+pip install -r backend/requirements.txt
+alembic upgrade head
+```
+
+If the cPanel terminal starts outside the repository, change to the actual repository path first. Do not run Alembic until the production DATABASE_URL is set correctly.
+
+## 5. Set environment variables in Python App
+
+Set these in the cPanel Python App environment-variable section. Do not commit them to GitHub and do not send them in chat.
+
+Required:
+- APP_NAME=ShareMarket
+- COMPANY_NAME=Hind Tech Group
+- APP_ENV=production
+- APP_HOST=0.0.0.0
+- LOG_LEVEL=INFO
+- SHAREMARKET_ACCESS_KEY=<random secret at least 32 characters>
+- DATABASE_URL=mysql+pymysql://CPANEL_DB_USER:URL_ENCODED_PASSWORD@localhost:3306/CPANEL_DB_NAME?charset=utf8mb4
+- MARKET_DATA_MODE=demo initially
+- TRADING_MODE=paper
+- AUTO_TRADING_ENABLED=false
+- MANUAL_LIVE_ORDERS_ENABLED=false
+- ANGEL_STATIC_IP_VERIFIED=false
+- LIVE_EXECUTION_CONTROLS_VERIFIED=false
+- PERSONAL_AUTH_VERIFIED=false
+- INITIAL_CAPITAL_INR=5000
+- MAX_CAPITAL_INR=10000
+- MIN_RISK_PER_TRADE_INR=25
+- MAX_RISK_PER_TRADE_INR=50
+- DAILY_LOSS_LIMIT_INR=100
+- MAX_SIMULTANEOUS_POSITIONS=1
+
+Add Angel One values only after verifying the broker account and only in cPanel environment variables:
+- ANGEL_API_KEY
+- ANGEL_CLIENT_CODE
+- ANGEL_TOTP_SECRET
+
+Do not add the trading PIN. It is entered in the dashboard login dialog for the session.
+
+Generate the application access key on your own computer with:
+```bash
+openssl rand -hex 32
+```
+Paste it directly into cPanel. Never paste it into GitHub, source code, screenshots, or this chat.
+
+URL-encode reserved characters in the MySQL username/password before placing them in DATABASE_URL. Keep the database password private.
+
+## 6. Restart and smoke-test
+
+Click Restart on the Python App page. Then verify:
+- https://sharemarket.hindtechgroup.co.in/api/health returns status ok.
+- The root URL serves the dashboard.
+- Static CSS loads from /static/css/styles.css.
+- Enter the private application access key in the dashboard.
+- System settings show paper mode and all live-order controls disabled.
+- Database-backed features work after a test record is saved and read back.
+
+The public /api/health endpoint is a liveness check only. It does not prove database readiness, Angel One connectivity, fresh market data or trading readiness.
+
+## 7. Market data and trading safety
+
+Start with MARKET_DATA_MODE=demo and TRADING_MODE=paper. After the application is stable, configure Angel One credentials and test manual broker login, NSE instrument sync, WebSocket connection, tick freshness and historical candles during market hours. Only then consider MARKET_DATA_MODE=live.
+
+Live order execution remains locked. Do not change any live-order safety flags to true as part of deployment. A working dashboard or live quote feed is not proof that order execution is safe. Static-IP approval, broker permissions, partial fills, reconciliation, protective exits, outage handling and end-to-end paper validation must be independently completed first.
+
+## Troubleshooting
+
+- 404 at /: confirm the Python App URL is mapped to the subdomain and the app root points to the repository root.
+- Passenger startup error: confirm passenger_wsgi.py and backend/requirements.txt are in the repository and dependencies were installed in the cPanel virtualenv.
+- 500 at /: inspect cPanel Errors; common causes are missing dependencies, wrong Python version, incorrect app root or invalid environment variables.
+- API returns 503: SHAREMARKET_ACCESS_KEY is missing or production configuration validation failed.
+- API returns 401: the key entered in the dashboard does not match cPanel's SHAREMARKET_ACCESS_KEY.
+- Database errors: verify the cPanel-prefixed database/user names, host, grants and URL-encoded password, then run alembic upgrade head and restart Passenger.
