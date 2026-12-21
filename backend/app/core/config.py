@@ -1,7 +1,7 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -34,6 +34,18 @@ class Settings(BaseSettings):
     angel_client_code: str = ""
     angel_totp_secret: str = ""
 
+    @model_validator(mode="after")
+    def validate_configuration(self):
+        self.validate_trading_limits()
+        if self.app_env.lower() == "production":
+            if len(self.sharemarket_access_key) < 32:
+                raise ValueError("Production requires SHAREMARKET_ACCESS_KEY with at least 32 characters.")
+            if not self.database_url.startswith(("mysql+pymysql://", "mysql://")):
+                raise ValueError("Production requires a persistent MySQL DATABASE_URL; SQLite is not supported.")
+            if self.auto_trading_enabled or self.manual_live_orders_enabled:
+                raise ValueError("Live and automatic trading controls must remain disabled during production rollout.")
+        return self
+
     def validate_trading_limits(self) -> None:
         if self.initial_capital_inr > self.max_capital_inr:
             raise ValueError("Initial capital cannot exceed maximum capital.")
@@ -60,6 +72,4 @@ class Settings(BaseSettings):
 
 @lru_cache
 def get_settings() -> Settings:
-    settings = Settings()
-    settings.validate_trading_limits()
-    return settings
+    return Settings()
