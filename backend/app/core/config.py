@@ -1,9 +1,13 @@
 from functools import lru_cache
+from typing import Literal
+
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+
 class Settings(BaseSettings):
     """Application settings loaded from environment variables."""
+
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
     app_name: str = "ShareMarket"
     company_name: str = "Hind Tech Group"
@@ -13,6 +17,7 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     database_url: str = "sqlite:///./data/sharemarket.db"
     sharemarket_access_key: str = ""
+    market_data_mode: Literal["demo", "historical", "live"] = "demo"
     trading_mode: str = "paper"
     auto_trading_enabled: bool = False
     manual_live_orders_enabled: bool = False
@@ -28,6 +33,7 @@ class Settings(BaseSettings):
     angel_api_key: str = ""
     angel_client_code: str = ""
     angel_totp_secret: str = ""
+
     def validate_trading_limits(self) -> None:
         if self.initial_capital_inr > self.max_capital_inr:
             raise ValueError("Initial capital cannot exceed maximum capital.")
@@ -35,12 +41,23 @@ class Settings(BaseSettings):
             raise ValueError("Minimum risk cannot exceed maximum risk.")
         if self.max_risk_per_trade_inr > self.daily_loss_limit_inr:
             raise ValueError("Per-trade risk cannot exceed the daily loss limit.")
+
     @property
     def live_orders_enabled(self) -> bool:
-        return self.manual_live_orders_enabled and self.angel_static_ip_verified and self.live_execution_controls_verified and self.personal_auth_verified and self.angel_credentials_configured and not self.auto_trading_enabled
+        return (
+            self.manual_live_orders_enabled
+            and self.angel_static_ip_verified
+            and self.live_execution_controls_verified
+            and self.personal_auth_verified
+            and self.angel_credentials_configured
+            and not self.auto_trading_enabled
+        )
+
     @property
     def angel_credentials_configured(self) -> bool:
         return all((self.angel_api_key, self.angel_client_code, self.angel_totp_secret))
+
+
 @lru_cache
 def get_settings() -> Settings:
     settings = Settings()
