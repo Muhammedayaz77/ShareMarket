@@ -1,8 +1,12 @@
+import os
+
+os.environ.setdefault("SHAREMARKET_ACCESS_KEY", "test-only-sharemarket-access-key-32chars")
+
 from fastapi.testclient import TestClient
 
 from backend.app.main import app
 
-client = TestClient(app)
+client = TestClient(app, headers={"X-ShareMarket-Access-Key": os.environ["SHAREMARKET_ACCESS_KEY"]})
 
 
 def test_health_endpoint_returns_ok() -> None:
