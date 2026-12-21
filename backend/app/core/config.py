@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     database_url: str = "sqlite:///./data/sharemarket.db"
     sharemarket_access_key: str = ""
+    seed_historical_csv_on_startup: bool = False
     market_data_mode: Literal["demo", "historical", "live"] = "demo"
     trading_mode: str = "paper"
     auto_trading_enabled: bool = False
@@ -42,6 +43,8 @@ class Settings(BaseSettings):
                 raise ValueError("Production requires SHAREMARKET_ACCESS_KEY with at least 32 characters.")
             if not self.database_url.startswith(("mysql+pymysql://", "mysql://")):
                 raise ValueError("Production requires a persistent MySQL DATABASE_URL; SQLite is not supported.")
+            if self.seed_historical_csv_on_startup:
+                raise ValueError("Historical CSV startup seeding must be disabled in production; import data as a controlled maintenance task.")
             if self.auto_trading_enabled or self.manual_live_orders_enabled:
                 raise ValueError("Live and automatic trading controls must remain disabled during production rollout.")
         return self
