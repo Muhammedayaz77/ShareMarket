@@ -158,7 +158,8 @@ function requestApplicationAccess() {
   });
   input.focus();
 }
-requestApplicationAccess();
+// Default dashboard is viewable without logging into Angel One or entering the private app key.
+// Protected API calls remain guarded by the backend and require the app access key when configured.
 window.addEventListener('pagehide', () => { if (angelSessionConnected) { client.request('/api/v1/broker/angelone/disconnect', {method:'POST', keepalive:true}).catch(() => {}); client.clearAccessKey(); } });
 
 async function startAngelOneMarketFeed(){
