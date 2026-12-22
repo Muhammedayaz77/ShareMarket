@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+import socket
 from zoneinfo import ZoneInfo
 from typing import Literal
 
@@ -51,6 +52,21 @@ class CandleRequest(BaseModel):
     interval: Literal["ONE_MINUTE", "THREE_MINUTE", "FIVE_MINUTE", "TEN_MINUTE", "FIFTEEN_MINUTE", "THIRTY_MINUTE", "ONE_HOUR", "ONE_DAY"]
     fromdate: datetime
     todate: datetime
+
+
+@router.get("/network-info")
+def broker_network_info() -> dict[str, str | None]:
+    """Return the backend host local interface IP for display only."""
+    local_ip: str | None = None
+    probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        probe.connect(("192.0.2.1", 80))
+        local_ip = probe.getsockname()[0]
+    except OSError:
+        pass
+    finally:
+        probe.close()
+    return {"local_ip": local_ip, "purpose": "display_only"}
 
 
 @router.get("/status")
