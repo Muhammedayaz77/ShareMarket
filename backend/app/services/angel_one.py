@@ -41,6 +41,11 @@ class AngelOneService:
         with self._lock:
             return {
                 "configured": settings.angel_credentials_configured,
+                "configured_fields": {
+                    "api_key": bool(settings.angel_api_key),
+                    "client_code": bool(settings.angel_client_code),
+                    "totp_secret": bool(settings.angel_totp_secret),
+                },
                 "connected": self._client is not None,
                 "connected_at": self._connected_at.isoformat() if self._connected_at else None,
                 "client_name": self._profile.get("name") if self._profile else None,
