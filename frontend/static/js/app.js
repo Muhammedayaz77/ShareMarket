@@ -763,6 +763,24 @@ renderWorkspacePage();
 // Dedicated NIFTY 50 and SENSEX research workflow.
 const indexMessage=document.getElementById("index-data-message");
 const indexTimeframe=document.getElementById("index-timeframe");
+const indexCharts={};
+function ensureIndexChart(key){
+ if(!indexCharts[key]){
+  const container=document.getElementById(key+"-index-chart");
+  if(container)indexCharts[key]=initializePriceChart(container);
+ }
+ return indexCharts[key];
+}
+async function refreshIndexCharts(){
+ const interval=indexTimeframe?.value||"FIVE_MINUTE";
+ const results=await Promise.all(["nifty50","sensex"].map(async key=>{
+  const response=await viewModels.market.request("/api/v1/market/indices/"+key+"/candles?interval="+encodeURIComponent(interval)+"&limit=300");
+  const data=await response.json();if(!response.ok)throw new Error(key.toUpperCase()+": "+(data.detail||"Chart data unavailable"));
+  const chart=ensureIndexChart(key);if(chart&&data.items?.length)chart.setData(data.items);
+  return {key,count:data.count||0};
+ }));
+ return results;
+}
 function formatIndexNumber(value){return value==null?"—":Number(value).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});}
 async function refreshIndexQuotes(){
  if(!angelSessionConnected){if(indexMessage)indexMessage.textContent="Connect Angel One first. No demo prices are presented as live.";return;}
@@ -789,7 +807,7 @@ async function fetchIndexHistory(){
    const response=await viewModels.market.request("/api/v1/market/indices/"+key+"/history",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({interval,days:5})});
    const data=await response.json();if(!response.ok)throw new Error(key.toUpperCase()+": "+(data.detail||"History fetch failed"));return data;
   }));
-  if(indexMessage)indexMessage.textContent=results.map(x=>x.index+": "+x.received_candles+" candles received, "+x.stored_candles+" stored.").join(" · ");
+  const chartCounts=await refreshIndexCharts();\n  if(indexMessage)indexMessage.textContent=results.map(x=>x.index+": "+x.received_candles+" candles received, "+x.stored_candles+" stored.").join(" · ")+" · Charts loaded: "+chartCounts.map(x=>x.key.toUpperCase()+" "+x.count).join(", ");
  }catch(error){if(indexMessage)indexMessage.textContent=error.message||"Index history fetch failed.";}
  finally{if(button){button.disabled=false;button.textContent="Fetch 5 days history";}}
 }
@@ -825,4 +843,4 @@ document.getElementById("refresh-index-quotes")?.addEventListener("click",refres
 document.getElementById("fetch-index-history")?.addEventListener("click",fetchIndexHistory);
 document.getElementById("analyse-indices")?.addEventListener("click",analyseIndices);
 
-window.addEventListener("hashchange",()=>{if(location.hash==="#indices-analysis")refreshIndexQuotes();});
+window.addEventListener("hashchange",()=>{if(location.hash==="#indices-analysis"){refreshIndexQuotes();refreshIndexCharts().catch(e=>{if(indexMessage)indexMessage.textContent=e.message;});}});
