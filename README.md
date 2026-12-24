@@ -39,7 +39,7 @@ The first index-analysis scope is limited to NIFTY 50 (NSE token 99926000) and S
 API routes (all except the public health route require the ShareMarket access-key header):
 - GET /api/v1/market/indices — live NIFTY 50 and SENSEX quote snapshot.
 - POST /api/v1/market/indices/{nifty50|sensex}/history — fetch and store up to 30 days of index candles.
-- GET /api/v1/market/indices/{nifty50|sensex}/analysis?interval=FIVE_MINUTE — analyse stored index candles.
+- GET /api/v1/market/indices/{nifty50|sensex}/candles?interval=FIVE_MINUTE — retrieve stored OHLC candles and EMA overlays for charts.\n- GET /api/v1/market/indices/{nifty50|sensex}/analysis?interval=FIVE_MINUTE — analyse stored index candles.
 
 Index volume is not traded volume and is intentionally excluded from signal scoring. Angel One index WebSocket ticks are aggregated into separate NSE/BSE 1-minute and 5-minute candles. Stale or insufficient data returns WAIT. The score is an explainable research heuristic, not a probability, guarantee or automatic order instruction. No live order is placed by this feature.
 
