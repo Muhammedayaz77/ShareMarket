@@ -87,29 +87,121 @@ async function refreshBrokerStatus() {
 }
 
 function ensureAngelPinDialog() {
-  let dialog = document.getElementById('angel-pin-dialog');
+  let dialog = document.getElementById("angel-pin-dialog");
   if (dialog) return dialog;
-  const style = document.createElement('style');
-  style.textContent = '.angel-pin-backdrop[hidden]{display:none!important}.angel-pin-backdrop{position:fixed;inset:0;z-index:9999;background:rgba(2,8,18,.78);display:grid;place-items:center;padding:20px}.angel-pin-card{width:min(440px,100%);background:#111d2c;color:#f4f7fb;border:1px solid #26364a;border-radius:18px;padding:26px;box-shadow:0 24px 80px #0008}.angel-pin-card h2{margin:0 0 8px}.angel-pin-card p{color:#94a3b8;line-height:1.5}.angel-pin-card label{display:block;margin-top:12px;color:#cbd5e1;font-size:13px}.angel-pin-card input{width:100%;box-sizing:border-box;padding:13px;margin:8px 0;border-radius:10px;background:#0b1522;color:white;border:1px solid #334155;font-size:15px;letter-spacing:1px}.angel-pin-card #angel-pin-input{font-size:20px;letter-spacing:5px}.angel-pin-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}.angel-pin-actions button{padding:11px 15px;border:0;border-radius:9px;cursor:pointer}.angel-pin-error{color:#ff9292;min-height:22px}.angel-ip-note{font-size:12px;margin:2px 0 8px}';
+  const style = document.createElement("style");
+  style.textContent = ".angel-pin-backdrop[hidden],.angel-settings-backdrop[hidden]{display:none!important}.angel-pin-backdrop,.angel-settings-backdrop{position:fixed;inset:0;z-index:9999;background:rgba(2,8,18,.78);display:grid;place-items:center;padding:20px}.angel-pin-card,.angel-settings-card{width:min(440px,100%);box-sizing:border-box;background:var(--surface,#111d2c);color:var(--text,#f4f7fb);border:1px solid var(--border,#26364a);border-radius:18px;padding:26px;box-shadow:0 24px 80px #0008}.angel-pin-card h2,.angel-settings-card h2{margin:0 0 8px}.angel-pin-card p,.angel-settings-card p{color:var(--muted,#94a3b8);line-height:1.5}.angel-pin-card label,.angel-settings-card label{display:block;margin:14px 0 6px;color:var(--text,#cbd5e1);font-size:13px;font-weight:600}.angel-pin-card input,.angel-settings-card input{width:100%;box-sizing:border-box;padding:13px;border-radius:10px;background:var(--surface-2,#0b1522);color:var(--text,#fff);border:1px solid var(--border,#334155);font-size:15px}.angel-pin-card #angel-pin-input{font-size:22px;letter-spacing:7px;text-align:center}.angel-pin-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;flex-wrap:wrap}.angel-pin-actions button{padding:11px 16px;border:1px solid var(--border,#334155);border-radius:9px;cursor:pointer;font-weight:700}#angel-pin-submit{background:#159a73;color:white;border-color:#159a73;min-width:125px}#angel-pin-submit:disabled{opacity:.55;cursor:not-allowed}#angel-pin-cancel,#angel-api-settings-open,#angel-api-settings-close{background:transparent;color:var(--text,#f4f7fb)}.angel-pin-error{color:#ff9292!important;min-height:22px;margin:10px 0 0}.angel-settings-note{font-size:12px}.angel-config-status{font-size:12px;color:#159a73;margin-top:5px}";
   document.head.append(style);
-  dialog = document.createElement('div'); dialog.id='angel-pin-dialog'; dialog.className='angel-pin-backdrop'; dialog.hidden=true;
-  dialog.innerHTML = '<section class="angel-pin-card" role="dialog" aria-modal="true"><h2>Connect Angel One</h2><p>Enter your trading PIN. It is sent to the backend only for this login request and is not stored.</p><form id="angel-pin-form" autocomplete="off"><label for="angel-pin-input">Angel One PIN</label><input id="angel-pin-input" type="password" inputmode="numeric" pattern="[0-9]{4,6}" minlength="4" maxlength="6" autocomplete="off" required><label for="angel-server-ip-input">Observed server public outbound IP</label><input id="angel-server-ip-input" type="text" readonly value="Checking server egress IP…"><p class="angel-ip-note">This is the IP observed by an external IP-check service. It does not prove the IP is static or dedicated. Confirm it with your host and Angel One before IP whitelisting.</p><p class="angel-pin-error" id="angel-pin-error"></p><div class="angel-pin-actions"><button type="button" id="angel-pin-cancel">Cancel</button><button type="submit" id="angel-pin-submit">Connect securely</button></div></form><div id="angel-session-actions" hidden><p>Angel One session connected.</p><div class="angel-pin-actions"><button type="button" id="angel-disconnect">Disconnect &amp; clear session</button><button type="button" id="angel-pin-done">Done</button></div></div></section>';
+  dialog = document.createElement("div");
+  dialog.id = "angel-pin-dialog";
+  dialog.className = "angel-pin-backdrop";
+  dialog.hidden = true;
+  dialog.innerHTML = '<section class="angel-pin-card" role="dialog" aria-modal="true" aria-labelledby="angel-pin-title"><h2 id="angel-pin-title">Connect Angel One</h2><p>Enter your Angel One MPIN to start a secure login session.</p><form id="angel-pin-form" autocomplete="off"><label for="angel-pin-input">Angel One MPIN</label><input id="angel-pin-input" type="password" inputmode="numeric" pattern="[0-9]{4,6}" minlength="4" maxlength="6" autocomplete="off" required><p class="angel-pin-error" id="angel-pin-error" role="alert"></p><div class="angel-pin-actions"><button type="button" id="angel-pin-cancel">Cancel</button><button type="button" id="angel-api-settings-open">API Settings</button><button type="submit" id="angel-pin-submit">Login</button></div></form><div id="angel-session-actions" hidden><p>Angel One session connected.</p><div class="angel-pin-actions"><button type="button" id="angel-disconnect">Disconnect</button><button type="button" id="angel-pin-done">Done</button></div></div></section>';
   document.body.append(dialog);
-  const input=dialog.querySelector('#angel-pin-input'), ipInput=dialog.querySelector('#angel-server-ip-input'), form=dialog.querySelector('#angel-pin-form'), error=dialog.querySelector('#angel-pin-error'), submit=dialog.querySelector('#angel-pin-submit'), actions=dialog.querySelector('#angel-session-actions');
-  function close(){input.value='';error.textContent='';dialog.remove();}
-  async function refreshServerIp(){ipInput.value='Checking server egress IP…';try{const r=await viewModels.broker.request('/api/v1/broker/angelone/network-info',{headers:{Accept:'application/json'}});const d=await r.json();ipInput.value=d.public_ip||'Unable to detect public egress IP';}catch{ipInput.value='Unable to detect public egress IP';}}
-  refreshServerIp();
-  dialog.querySelector('#angel-pin-cancel').addEventListener('click',close);
-  dialog.querySelector('#angel-pin-done').addEventListener('click',close);
-  dialog._show=function(){dialog.hidden=false;form.hidden=angelSessionConnected;actions.hidden=!angelSessionConnected;input.value='';refreshServerIp();if(!angelSessionConnected)input.focus();};
-  dialog.querySelector('#angel-disconnect').addEventListener('click',async function(){
-    try{if(liveFeedTimer){clearInterval(liveFeedTimer);liveFeedTimer=null;}const r=await viewModels.broker.request('/api/v1/broker/angelone/disconnect',{method:'POST'});const d=await r.json();if(!r.ok)throw new Error(d.detail||'Disconnect failed');angelSessionConnected=false;await refreshBrokerStatus();close();window.alert('Angel One disconnected and in-memory session cleared.');}catch(e){error.textContent=e.message||'Disconnect failed.';}
+  const input = dialog.querySelector("#angel-pin-input");
+  const form = dialog.querySelector("#angel-pin-form");
+  const error = dialog.querySelector("#angel-pin-error");
+  const submit = dialog.querySelector("#angel-pin-submit");
+  const actions = dialog.querySelector("#angel-session-actions");
+  let cooldownTimer = null;
+  let cooldownRemaining = 0;
+  function close() {
+    if (cooldownTimer) window.clearInterval(cooldownTimer);
+    input.value = "";
+    error.textContent = "";
+    dialog.hidden = true;
+  }
+  function startCooldown() {
+    if (cooldownTimer) window.clearInterval(cooldownTimer);
+    cooldownRemaining = 30;
+    submit.disabled = true;
+    submit.textContent = "Wait 30s";
+    cooldownTimer = window.setInterval(() => {
+      cooldownRemaining -= 1;
+      if (cooldownRemaining > 0) { submit.textContent = "Wait " + cooldownRemaining + "s"; return; }
+      window.clearInterval(cooldownTimer);
+      cooldownTimer = null;
+      cooldownRemaining = 0;
+      submit.disabled = false;
+      submit.textContent = "Login";
+    }, 1000);
+  }
+  async function openApiSettings() {
+    let panel = document.getElementById("angel-api-settings-dialog");
+    if (!panel) {
+      panel = document.createElement("div");
+      panel.id = "angel-api-settings-dialog";
+      panel.className = "angel-settings-backdrop";
+      panel.hidden = true;
+      panel.innerHTML = '<section class="angel-settings-card" role="dialog" aria-modal="true" aria-labelledby="angel-api-settings-title"><h2 id="angel-api-settings-title">Angel One API Settings</h2><p>Credential status is read from the secure backend configuration.</p><label for="angel-api-key-status">API Key</label><input id="angel-api-key-status" type="text" readonly><label for="angel-client-code-status">Client Code</label><input id="angel-client-code-status" type="text" readonly><label for="angel-totp-status">TOTP Secret</label><input id="angel-totp-status" type="text" readonly><label for="angel-api-ip-status">Server Public IP</label><input id="angel-api-ip-status" type="text" readonly value="Checking…"><p class="angel-settings-note">For security, saved secrets are never sent to the browser or displayed here. To add or replace credentials, update the Python App environment variables in cPanel and restart the application. The observed IP is not proof of a static IP.</p><p id="angel-api-settings-message" class="angel-config-status" role="status"></p><div class="angel-pin-actions"><button type="button" id="angel-api-settings-close">Close</button></div></section>';
+      document.body.append(panel);
+      panel.querySelector("#angel-api-settings-close").addEventListener("click", () => { panel.hidden = true; });
+    }
+    panel.hidden = false;
+    const message = panel.querySelector("#angel-api-settings-message");
+    try {
+      const [statusResponse, ipResponse] = await Promise.all([
+        viewModels.broker.request("/api/v1/broker/angelone/status", { headers: { Accept: "application/json" } }),
+        viewModels.broker.request("/api/v1/broker/angelone/network-info", { headers: { Accept: "application/json" } })
+      ]);
+      const status = await statusResponse.json();
+      const ip = await ipResponse.json();
+      if (!statusResponse.ok) throw new Error(status.detail || "Could not read broker configuration.");
+      const fields = status.configured_fields || {};
+      panel.querySelector("#angel-api-key-status").value = fields.api_key ? "••••••••  Configured on server" : "Not configured";
+      panel.querySelector("#angel-client-code-status").value = fields.client_code ? "••••••••  Configured on server" : "Not configured";
+      panel.querySelector("#angel-totp-status").value = fields.totp_secret ? "••••••••  Configured on server" : "Not configured";
+      panel.querySelector("#angel-api-ip-status").value = ip.public_ip || "Unable to detect server public IP";
+      message.textContent = status.configured ? "All required Angel One credentials are configured." : "One or more required credentials are missing in cPanel.";
+    } catch (settingsError) { message.textContent = settingsError.message || "Settings could not be loaded."; }
+  }
+  dialog.querySelector("#angel-pin-cancel").addEventListener("click", close);
+  dialog.querySelector("#angel-pin-done").addEventListener("click", close);
+  dialog.querySelector("#angel-api-settings-open").addEventListener("click", openApiSettings);
+  dialog._show = function () {
+    dialog.hidden = false;
+    form.hidden = angelSessionConnected;
+    actions.hidden = !angelSessionConnected;
+    input.value = "";
+    error.textContent = "";
+    if (!cooldownRemaining) { submit.disabled = false; submit.textContent = "Login"; }
+    if (!angelSessionConnected) input.focus();
+  };
+  dialog.querySelector("#angel-disconnect").addEventListener("click", async function () {
+    try {
+      if (liveFeedTimer) { window.clearInterval(liveFeedTimer); liveFeedTimer = null; }
+      const response = await viewModels.broker.request("/api/v1/broker/angelone/disconnect", { method: "POST" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.detail || "Disconnect failed");
+      angelSessionConnected = false;
+      await refreshBrokerStatus();
+      close();
+      window.alert("Angel One disconnected.");
+    } catch (disconnectError) { error.textContent = disconnectError.message || "Disconnect failed."; }
   });
-  form.addEventListener('submit',async function(event){
-    event.preventDefault();const pin=input.value;if(!/^[0-9]{4,6}$/.test(pin)){error.textContent='Enter a valid 4–6 digit PIN.';return;}
-    submit.disabled=true;submit.textContent='Verifying…';error.textContent='';
-    try{const r=await viewModels.broker.request('/api/v1/broker/angelone/connect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:pin})});const d=await r.json().catch(()=>({}));if(!r.ok||!d.connected)throw new Error(d.detail||'Angel One login failed. Check backend credentials and TOTP clock.');angelSessionConnected=true;input.value='';await refreshBrokerStatus();form.hidden=true;actions.hidden=false;try{await startAngelOneMarketFeed();}catch(feedError){error.textContent='Login successful, but feed setup needs attention: '+(feedError.message||'unknown feed error');}}
-    catch(e){input.value='';error.textContent=e.message||'Connection failed.';}finally{submit.disabled=false;submit.textContent='Connect securely';}
+  form.addEventListener("submit", async function (event) {
+    event.preventDefault();
+    if (cooldownRemaining > 0) return;
+    const pin = input.value;
+    if (!/^[0-9]{4,6}$/.test(pin)) { error.textContent = "Enter a valid 4–6 digit MPIN."; return; }
+    startCooldown();
+    submit.textContent = "Verifying…";
+    error.textContent = "";
+    try {
+      const response = await viewModels.broker.request("/api/v1/broker/angelone/connect", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pin }) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.connected) throw new Error(data.detail || "Angel One login failed. Check credentials, MPIN and TOTP clock.");
+      angelSessionConnected = true;
+      input.value = "";
+      await refreshBrokerStatus();
+      form.hidden = true;
+      actions.hidden = false;
+      try { await startAngelOneMarketFeed(); }
+      catch (feedError) { error.textContent = "Login successful, but feed setup needs attention: " + (feedError.message || "unknown feed error"); }
+    } catch (loginError) {
+      input.value = "";
+      error.textContent = loginError.message || "Connection failed.";
+    }
   });
   return dialog;
 }
