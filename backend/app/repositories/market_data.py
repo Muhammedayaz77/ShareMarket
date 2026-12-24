@@ -42,8 +42,10 @@ class MarketDataRepository:
             if item is None:
                 self.db.add(Candle(**row))
             else:
-                for field in ("open", "high", "low", "close", "volume", "provider", "received_at"):
-                    setattr(item, field, row[field])
+                for field in ("open", "high", "low", "close", "volume", "provider"):
+                    if field in row:
+                        setattr(item, field, row[field])
+                item.received_at = row.get("received_at", datetime.now(timezone.utc))
             count += 1
         self.db.commit()
         return count
