@@ -823,4 +823,5 @@ async function analyseIndices(){
 document.getElementById("refresh-index-quotes")?.addEventListener("click",refreshIndexQuotes);
 document.getElementById("fetch-index-history")?.addEventListener("click",fetchIndexHistory);
 document.getElementById("analyse-indices")?.addEventListener("click",analyseIndices);
-\nwindow.addEventListener("hashchange",()=>{if(location.hash==="#indices-analysis")refreshIndexQuotes();});\n
+
+window.addEventListener("hashchange",()=>{if(location.hash==="#indices-analysis")refreshIndexQuotes();});
