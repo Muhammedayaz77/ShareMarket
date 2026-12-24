@@ -107,6 +107,10 @@ function ensureAngelPinDialog() {
   let cooldownRemaining = 0;
   function close() {
     if (cooldownTimer) window.clearInterval(cooldownTimer);
+    cooldownTimer = null;
+    cooldownRemaining = 0;
+    submit.disabled = false;
+    submit.textContent = "Login";
     input.value = "";
     error.textContent = "";
     dialog.hidden = true;
