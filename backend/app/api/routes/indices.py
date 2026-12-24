@@ -15,6 +15,7 @@ from backend.app.models.entities import Candle
 from backend.app.services.angel_one import AngelOneService
 from backend.app.services.index_analysis import INDEX_UNIVERSE, build_index_analysis
 from backend.app.repositories.market_data import MarketDataRepository
+from backend.app.services.indicators import calculate_indicators
 
 router = APIRouter(prefix="/market/indices", tags=["index-analysis"])
 
@@ -133,7 +134,7 @@ def get_index_candles(
         "timestamp": row.candle_time, "open": float(row.open), "high": float(row.high),
         "low": float(row.low), "close": float(row.close), "volume": 0,
     } for row in rows])
-    calculated = __import__("backend.app.services.indicators", fromlist=["calculate_indicators"]).calculate_indicators(frame)
+    calculated = calculate_indicators(frame)
     items = []
     for candle in calculated.to_dict(orient="records"):
         stamp = candle["timestamp"].replace(tzinfo=timezone.utc)
