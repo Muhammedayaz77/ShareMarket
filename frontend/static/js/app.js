@@ -758,7 +758,8 @@ function renderWorkspacePage() {
 }
 window.addEventListener("hashchange",renderWorkspacePage);
 renderWorkspacePage();
-\n
+
+
 // Dedicated NIFTY 50 and SENSEX research workflow.
 const indexMessage=document.getElementById("index-data-message");
 const indexTimeframe=document.getElementById("index-timeframe");
