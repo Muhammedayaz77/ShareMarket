@@ -97,7 +97,7 @@ function ensureAngelPinDialog() {
   document.body.append(dialog);
   const input=dialog.querySelector('#angel-pin-input'), ipInput=dialog.querySelector('#angel-server-ip-input'), form=dialog.querySelector('#angel-pin-form'), error=dialog.querySelector('#angel-pin-error'), submit=dialog.querySelector('#angel-pin-submit'), actions=dialog.querySelector('#angel-session-actions');
   function close(){input.value='';error.textContent='';dialog.remove();}
-  async function refreshServerIp(){ipInput.value='Checking server egress IP…';try{const r=await fetch('/api/v1/broker/angelone/network-info',{headers:{Accept:'application/json'}});const d=await r.json();ipInput.value=d.public_ip||'Unable to detect public egress IP';}catch{ipInput.value='Unable to detect public egress IP';}}
+  async function refreshServerIp(){ipInput.value='Checking server egress IP…';try{const r=await viewModels.broker.request('/api/v1/broker/angelone/network-info',{headers:{Accept:'application/json'}});const d=await r.json();ipInput.value=d.public_ip||'Unable to detect public egress IP';}catch{ipInput.value='Unable to detect public egress IP';}}
   refreshServerIp();
   dialog.querySelector('#angel-pin-cancel').addEventListener('click',close);
   dialog.querySelector('#angel-pin-done').addEventListener('click',close);
