@@ -123,7 +123,7 @@ def analyse_index(
             Candle.exchange == item["exchange"],
             Candle.symbol_token == item["symbol_token"],
             Candle.interval == interval,
-            Candle.provider == "ANGEL_ONE_INDEX_HISTORICAL",
+            Candle.provider.in_(["ANGEL_ONE_INDEX_HISTORICAL", "ANGEL_ONE_INDEX_WEBSOCKET"]),
         ).order_by(Candle.candle_time.desc()).limit(limit)
     ).all()
     rows = list(reversed(rows))
