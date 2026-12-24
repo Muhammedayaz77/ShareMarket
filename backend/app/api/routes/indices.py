@@ -110,6 +110,46 @@ def fetch_index_history(
         raise HTTPException(status_code=502, detail=f"Index history request failed: {exc}") from exc
 
 
+@router.get("/{index_key}/candles")
+def get_index_candles(
+    index_key: str,
+    interval: str = Query(default="FIVE_MINUTE", pattern="^(ONE_MINUTE|FIVE_MINUTE|FIFTEEN_MINUTE|THIRTY_MINUTE|ONE_HOUR)$"),
+    limit: int = Query(default=300, ge=50, le=1000),
+    db: Session = Depends(get_db),
+) -> dict:
+    item = _index_or_404(index_key)
+    rows = db.scalars(
+        select(Candle).where(
+            Candle.exchange == item["exchange"],
+            Candle.symbol_token == item["symbol_token"],
+            Candle.interval == interval,
+            Candle.provider.in_(["ANGEL_ONE_INDEX_HISTORICAL", "ANGEL_ONE_INDEX_WEBSOCKET"]),
+        ).order_by(Candle.candle_time.desc()).limit(limit)
+    ).all()
+    rows = list(reversed(rows))
+    if not rows:
+        return {"index": item["name"], "interval": interval, "count": 0, "items": []}
+    frame = pd.DataFrame([{
+        "timestamp": row.candle_time, "open": float(row.open), "high": float(row.high),
+        "low": float(row.low), "close": float(row.close), "volume": 0,
+    } for row in rows])
+    calculated = __import__("backend.app.services.indicators", fromlist=["calculate_indicators"]).calculate_indicators(frame)
+    items = []
+    for candle in calculated.to_dict(orient="records"):
+        stamp = candle["timestamp"].replace(tzinfo=timezone.utc)
+        items.append({
+            "time": int(stamp.timestamp()),
+            "open": float(candle["open"]), "high": float(candle["high"]),
+            "low": float(candle["low"]), "close": float(candle["close"]),
+            "volume": 0,
+            "ema_9": None if pd.isna(candle["ema_9"]) else float(candle["ema_9"]),
+            "ema_20": None if pd.isna(candle["ema_20"]) else float(candle["ema_20"]),
+            "ema_50": None if pd.isna(candle["ema_50"]) else float(candle["ema_50"]),
+            "vwap": None if pd.isna(candle["vwap"]) else float(candle["vwap"]),
+        })
+    return {"index": item["name"], "interval": interval, "count": len(items), "items": items}
+
+
 @router.get("/{index_key}/analysis")
 def analyse_index(
     index_key: str,
