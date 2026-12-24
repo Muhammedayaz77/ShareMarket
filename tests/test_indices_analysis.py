@@ -33,3 +33,26 @@ def test_index_analysis_outputs_price_only_direction_and_levels():
     assert result["direction"] in {"BULLISH", "BEARISH", "WAIT"}
     assert result["levels"]["support"] < result["levels"]["resistance"]
     assert "volume" in result["volume_note"].lower()
+
+
+def test_duplicate_index_candle_upsert_refreshes_existing_row(db):
+    repository = MarketDataRepository(db)
+    candle = {
+        "exchange": "NSE",
+        "symbol_token": "99926000",
+        "interval": "FIVE_MINUTE",
+        "candle_time": pd.Timestamp("2026-12-01T03:45:00Z").to_pydatetime().replace(tzinfo=None),
+        "open": 100.0,
+        "high": 102.0,
+        "low": 99.0,
+        "close": 101.0,
+        "volume": 0,
+        "provider": "ANGEL_ONE_INDEX_HISTORICAL",
+    }
+    repository.upsert_candles([candle])
+    changed = {**candle, "close": 101.5, "provider": "ANGEL_ONE_INDEX_WEBSOCKET"}
+    repository.upsert_candles([changed])
+    rows = list(db.scalars(select(Candle)).all())
+    assert len(rows) == 1
+    assert float(rows[0].close) == 101.5
+    assert rows[0].provider == "ANGEL_ONE_INDEX_WEBSOCKET"
