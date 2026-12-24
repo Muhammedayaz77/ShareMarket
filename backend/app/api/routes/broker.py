@@ -56,8 +56,9 @@ class CandleRequest(BaseModel):
 
 @router.get("/network-info")
 def broker_network_info() -> dict[str, str | None]:
-    """Return the backend host local interface IP for display only."""
+    """Show local interface and observed public egress IP; neither proves static allocation."""
     local_ip: str | None = None
+    public_ip: str | None = None
     probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
         probe.connect(("192.0.2.1", 80))
@@ -66,7 +67,18 @@ def broker_network_info() -> dict[str, str | None]:
         pass
     finally:
         probe.close()
-    return {"local_ip": local_ip, "purpose": "display_only"}
+    try:
+        response = httpx.get("https://api.ipify.org?format=json", timeout=4.0)
+        response.raise_for_status()
+        public_ip = response.json().get("ip")
+    except Exception:
+        public_ip = None
+    return {
+        "local_ip": local_ip,
+        "public_ip": public_ip,
+        "purpose": "display_only",
+        "note": "Observed egress IP is not proof of a static or dedicated IP. Confirm with the hosting provider and Angel One before relying on IP whitelisting.",
+    }
 
 
 @router.get("/status")
