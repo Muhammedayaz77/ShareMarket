@@ -64,7 +64,7 @@ class CandleAggregator:
                             "bucket_epoch": bucket_epoch,
                             "candle_time": datetime.fromtimestamp(bucket_epoch, tz=timezone.utc).replace(tzinfo=None),
                             "open": price, "high": price, "low": price, "close": price,
-                            "volume": volume_delta, "provider": "ANGEL_ONE_WEBSOCKET",
+                            "volume": volume_delta, "provider": provider,
                         }
                     else:
                         state["high"] = max(state["high"], price)
