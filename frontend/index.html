@@ -22,6 +22,7 @@
       <div class="nav-caption">WORKSPACE</div>
       <nav class="side-nav" aria-label="Main navigation">
         <a class="nav-link active" href="#dashboard"><span>▦</span> Dashboard</a>
+        <a class="nav-link" href="#indices-analysis"><span>↗</span> NIFTY 50 &amp; SENSEX</a>
         <a class="nav-link" href="#scanner"><span>⌕</span> Market Scanner</a>
         <a class="nav-link" href="#charts"><span>▥</span> Charts & Analysis</a>
         <a class="nav-link" href="#market-depth"><span>⇅</span> Market Depth</a>
@@ -178,9 +179,27 @@
           <div class="depth-stamp" id="depth-stamp">Demo snapshot · not a live order book</div>
         </article>
       </section>
+      <section class="panel" id="indices-analysis" style="margin:0 0 24px;padding:20px">
+        <div class="panel-heading"><div><p class="eyebrow">INDEX MARKET INTELLIGENCE</p><h3>NIFTY 50 &amp; SENSEX</h3><p>Price-only index analysis using Angel One quotes and stored candles. No volume-based assumptions.</p></div><div class="scanner-actions"><span class="market-pill" id="indices-connection-status"><i></i> NOT CONNECTED</span><button id="refresh-index-quotes" class="secondary-connect" type="button">Refresh live quotes</button></div></div>
+        <div class="content-grid">
+          <article class="metric-card"><div class="metric-top"><span>NIFTY 50 · NSE</span><span class="metric-icon">N</span></div><strong id="nifty50-ltp">—</strong><small id="nifty50-change">Waiting for Angel One quote</small><div class="settings-help">Token: 99926000</div></article>
+          <article class="metric-card"><div class="metric-top"><span>SENSEX · BSE</span><span class="metric-icon">S</span></div><strong id="sensex-ltp">—</strong><small id="sensex-change">Waiting for Angel One quote</small><div class="settings-help">Token: 99919000</div></article>
+        </div>
+        <div class="scanner-actions" style="margin:18px 0;flex-wrap:wrap">
+          <label>Timeframe <select id="index-timeframe"><option value="FIVE_MINUTE">5 minutes</option><option value="ONE_MINUTE">1 minute</option><option value="FIFTEEN_MINUTE">15 minutes</option><option value="THIRTY_MINUTE">30 minutes</option><option value="ONE_HOUR">1 hour</option></select></label>
+          <button id="fetch-index-history" class="secondary-connect" type="button">Fetch 5 days history</button>
+          <button id="analyse-indices" class="scan-button" type="button">Analyse both indices</button>
+        </div>
+        <div id="index-analysis-results" class="content-grid">
+          <article class="panel"><div class="panel-heading"><div><p class="eyebrow">NSE INDEX</p><h3>NIFTY 50 Analysis</h3></div><span class="coming-tag" id="nifty50-bias">WAITING</span></div><div id="nifty50-analysis" class="settings-help">Connect Angel One, fetch history, then analyse.</div></article>
+          <article class="panel"><div class="panel-heading"><div><p class="eyebrow">BSE INDEX</p><h3>SENSEX Analysis</h3></div><span class="coming-tag" id="sensex-bias">WAITING</span></div><div id="sensex-analysis" class="settings-help">Connect Angel One, fetch history, then analyse.</div></article>
+        </div>
+        <p class="settings-help">Direction score combines EMA structure, MACD, RSI and previous-candle momentum. Support/resistance uses the previous 20 candles. WAIT is returned when evidence is mixed or data is stale. This is a research aid, not a guaranteed prediction or an order instruction.</p>
+        <p id="index-data-message" class="settings-help" role="status">Index data has not been requested.</p>
+      </section>
       <footer><span>© 2026 HIND TECH GROUP · SHAREMARKET</span><span>PERSONAL TRADING WORKSPACE · AUTO TRADING OFF</span><button id="bottom-connect-broker" class="connect-button" type="button">Login to Angel One ↗</button></footer>
     </main>
   </div>
-  <script type="module" src="./static/js/app.js?v=dashboard-public-view-3"></script>
+  <script type="module" src="./static/js/app.js?v=index-analysis-phase1-1"></script>
 </body>
 </html>
