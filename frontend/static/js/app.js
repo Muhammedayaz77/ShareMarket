@@ -807,7 +807,8 @@ async function fetchIndexHistory(){
    const response=await viewModels.market.request("/api/v1/market/indices/"+key+"/history",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({interval,days:5})});
    const data=await response.json();if(!response.ok)throw new Error(key.toUpperCase()+": "+(data.detail||"History fetch failed"));return data;
   }));
-  const chartCounts=await refreshIndexCharts();\n  if(indexMessage)indexMessage.textContent=results.map(x=>x.index+": "+x.received_candles+" candles received, "+x.stored_candles+" stored.").join(" · ")+" · Charts loaded: "+chartCounts.map(x=>x.key.toUpperCase()+" "+x.count).join(", ");
+  const chartCounts=await refreshIndexCharts();
+  if(indexMessage)indexMessage.textContent=results.map(x=>x.index+": "+x.received_candles+" candles received, "+x.stored_candles+" stored.").join(" · ")+" · Charts loaded: "+chartCounts.map(x=>x.key.toUpperCase()+" "+x.count).join(", ");
  }catch(error){if(indexMessage)indexMessage.textContent=error.message||"Index history fetch failed.";}
  finally{if(button){button.disabled=false;button.textContent="Fetch 5 days history";}}
 }
