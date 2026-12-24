@@ -32,6 +32,19 @@ The application is intended to be deployed first in demo/paper mode. Auto tradin
 - Risk plan, configurable charge assumptions, paper order, persisted stop/target levels with tick-driven simulated exits, journal and stored-candle backtest.
 - Guarded manual live-order adapter and order-book reconciliation route. Live order path remains locked.
 
+## NIFTY 50 and SENSEX index workspace
+
+The first index-analysis scope is limited to NIFTY 50 (NSE token 99926000) and SENSEX (BSE token 99919000), using the Angel One SmartAPI index segment mapping. The dashboard can request live OHLC quotes, fetch and persist 1m/5m/15m/30m/1h index candles, and calculate EMA 9/20/50, RSI 14, MACD, ATR, recent support/resistance and a transparent bullish/bearish/WAIT score.
+
+API routes (all except the public health route require the ShareMarket access-key header):
+- GET /api/v1/market/indices — live NIFTY 50 and SENSEX quote snapshot.
+- POST /api/v1/market/indices/{nifty50|sensex}/history — fetch and store up to 30 days of index candles.
+- GET /api/v1/market/indices/{nifty50|sensex}/analysis?interval=FIVE_MINUTE — analyse stored index candles.
+
+Index volume is not traded volume and is intentionally excluded from signal scoring. Angel One index WebSocket ticks are aggregated into separate NSE/BSE 1-minute and 5-minute candles. Stale or insufficient data returns WAIT. The score is an explainable research heuristic, not a probability, guarantee or automatic order instruction. No live order is placed by this feature.
+
+The broker network-info endpoint now reports the observed public egress IP (when the external IP-check service is reachable) separately from the local interface IP. An observed IP does not prove static/dedicated allocation; confirm outbound IP stability with the hosting provider and confirm the correct IP/segment with Angel One before any live execution setup.
+
 ## Known validation still required
 
 - Test actual Angel One account authentication and live feed from the deployed server during market hours.
