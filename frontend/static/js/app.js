@@ -175,7 +175,7 @@ async function startAngelOneMarketFeed(){
   if(badge)badge.textContent='CONNECTING';
   const startControl=document.getElementById('start-live-feed');const stopControl=document.getElementById('stop-live-feed');if(startControl)startControl.disabled=true;if(stopControl)stopControl.disabled=false;
   if(liveFeedTimer)clearInterval(liveFeedTimer);await refreshLiveTicks();liveFeedTimer=setInterval(refreshLiveTicks,2000);
-  await loadChartInstruments();await loadPaperSymbols();
+  await loadChartInstruments();await loadPaperSymbols();await refreshIndexQuotes();
  }catch(e){if(message)message.textContent=e.message||'Market feed start failed.';if(badge)badge.textContent='FEED ERROR';throw e;}
 }
 async function refreshLiveTicks(){
@@ -697,13 +697,13 @@ refreshStoredDataStatus();
  
 // Separate page views inspired by Angel One's module-based navigation.
 const workspaceTitles = {
-  dashboard:"Trading Dashboard", scanner:"Market Scanner", charts:"Charts & Analysis",
+  dashboard:"Trading Dashboard", "indices-analysis":"NIFTY 50 & SENSEX", scanner:"Market Scanner", charts:"Charts & Analysis",
   "market-depth":"Market Depth", patterns:"Candlestick Patterns", orders:"Orders",
   positions:"Positions", journal:"Trade Journal", backtesting:"Backtesting",
   risk:"Risk Management", broker:"Broker Connection", settings:"Settings"
 };
 const workspaceArticlePages = {
-  "live-market-panel":"dashboard", scanner:"scanner", "chart-workspace":"charts", "market-depth":"market-depth",
+  "live-market-panel":"dashboard", "indices-analysis":"indices-analysis", scanner:"scanner", "chart-workspace":"charts", "market-depth":"market-depth",
   "candlestick-patterns":"patterns", positions:"positions", journal:"journal",
   backtesting:"backtesting", risk:"risk", broker:"broker", settings:"settings"
 };
@@ -823,3 +823,4 @@ async function analyseIndices(){
 document.getElementById("refresh-index-quotes")?.addEventListener("click",refreshIndexQuotes);
 document.getElementById("fetch-index-history")?.addEventListener("click",fetchIndexHistory);
 document.getElementById("analyse-indices")?.addEventListener("click",analyseIndices);
+\nwindow.addEventListener("hashchange",()=>{if(location.hash==="#indices-analysis")refreshIndexQuotes();});\n
