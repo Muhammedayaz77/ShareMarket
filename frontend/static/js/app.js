@@ -170,8 +170,9 @@ async function startAngelOneMarketFeed(){
   const ir=await viewModels.market.request('/api/v1/market/instruments?limit=500');const id=await ir.json();if(!ir.ok||!id.items?.length)throw new Error('No NSE equity instruments available after sync.');
   liveTokenSymbols=new Map(id.items.map(x=>[String(x.token),x.symbol]));
   const tokens=id.items.map(x=>String(x.token)).filter(Boolean);
+  liveTokenSymbols.set("99926000","NIFTY 50");liveTokenSymbols.set("99919000","SENSEX");
   if(message)message.textContent='Starting SmartWebSocketV2 for '+tokens.length+' NSE equities…';
-  const wr=await viewModels.broker.request('/api/v1/broker/angelone/stream/start',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:2,token_list:[{exchangeType:1,tokens}]})});
+  const wr=await viewModels.broker.request('/api/v1/broker/angelone/stream/start',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:2,token_list:[{exchangeType:1,tokens:[...tokens,"99926000"]},{exchangeType:3,tokens:["99919000"]}]})});
   const wd=await wr.json();if(!wr.ok)throw new Error(wd.detail||'WebSocket start failed.');
   if(badge)badge.textContent='CONNECTING';
   const startControl=document.getElementById('start-live-feed');const stopControl=document.getElementById('stop-live-feed');if(startControl)startControl.disabled=true;if(stopControl)stopControl.disabled=false;
@@ -759,3 +760,68 @@ function renderWorkspacePage() {
 }
 window.addEventListener("hashchange",renderWorkspacePage);
 renderWorkspacePage();
+\n
+// Dedicated NIFTY 50 and SENSEX research workflow.
+const indexMessage=document.getElementById("index-data-message");
+const indexTimeframe=document.getElementById("index-timeframe");
+function formatIndexNumber(value){return value==null?"—":Number(value).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});}
+async function refreshIndexQuotes(){
+ if(!angelSessionConnected){if(indexMessage)indexMessage.textContent="Connect Angel One first. No demo prices are presented as live.";return;}
+ const status=document.getElementById("indices-connection-status");
+ try{
+  const response=await viewModels.market.request("/api/v1/market/indices");
+  const data=await response.json();if(!response.ok)throw new Error(data.detail||"Index quote request failed.");
+  if(status)status.textContent="ANGEL ONE CONNECTED";
+  for(const item of data.items||[]){
+   const key=item.key,quote=item.quote;
+   const price=document.getElementById(key+"-ltp"),change=document.getElementById(key+"-change");
+   if(price)price.textContent=quote?("₹"+formatIndexNumber(quote.ltp)):"—";
+   if(change)change.textContent=quote?("Open "+formatIndexNumber(quote.open)+" · High "+formatIndexNumber(quote.high)+" · Low "+formatIndexNumber(quote.low)+" · Prev close "+formatIndexNumber(quote.close)):item.status;
+  }
+  if(indexMessage)indexMessage.textContent="Live quote snapshot received "+(data.received_at?new Date(data.received_at).toLocaleString("en-IN"):"")+" · Provider: "+data.provider+".";
+ }catch(error){if(indexMessage)indexMessage.textContent=error.message||"Index quotes unavailable.";if(status)status.textContent="QUOTE ERROR";}
+}
+async function fetchIndexHistory(){
+ if(!angelSessionConnected){if(indexMessage)indexMessage.textContent="Connect Angel One before fetching history.";return;}
+ const button=document.getElementById("fetch-index-history");if(button){button.disabled=true;button.textContent="Fetching…";}
+ try{
+  const interval=indexTimeframe?.value||"FIVE_MINUTE";
+  const results=await Promise.all(["nifty50","sensex"].map(async key=>{
+   const response=await viewModels.market.request("/api/v1/market/indices/"+key+"/history",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({interval,days:5})});
+   const data=await response.json();if(!response.ok)throw new Error(key.toUpperCase()+": "+(data.detail||"History fetch failed"));return data;
+  }));
+  if(indexMessage)indexMessage.textContent=results.map(x=>x.index+": "+x.received_candles+" candles received, "+x.stored_candles+" stored.").join(" · ");
+ }catch(error){if(indexMessage)indexMessage.textContent=error.message||"Index history fetch failed.";}
+ finally{if(button){button.disabled=false;button.textContent="Fetch 5 days history";}}
+}
+function renderIndexAnalysis(key,data){
+ const target=document.getElementById(key+"-analysis"),badge=document.getElementById(key+"-bias");
+ if(badge)badge.textContent=data.direction||data.status||"WAIT";
+ if(!target)return;
+ target.replaceChildren();
+ const add=(label,value)=>{const p=document.createElement("p");p.textContent=label+": "+value;target.append(p);};
+ add("Status",data.status||"UNKNOWN");add("Direction",data.direction||"WAIT");add("Score",data.score??0);
+ if(data.last_price!=null)add("Last candle close","₹"+formatIndexNumber(data.last_price));
+ if(data.indicators){add("EMA 9 / 20 / 50",[data.indicators.ema_9,data.indicators.ema_20,data.indicators.ema_50].map(formatIndexNumber).join(" / "));add("RSI 14",formatIndexNumber(data.indicators.rsi_14));add("MACD / Signal",formatIndexNumber(data.indicators.macd)+" / "+formatIndexNumber(data.indicators.macd_signal));add("ATR 14",formatIndexNumber(data.indicators.atr_14));}
+ if(data.levels){add("Support","₹"+formatIndexNumber(data.levels.support));add("Resistance","₹"+formatIndexNumber(data.levels.resistance));}
+ if(data.observation)add("Interpretation",data.observation);
+ if(data.last_candle_at)add("Last candle",new Date(data.last_candle_at).toLocaleString("en-IN")+" · "+data.data_freshness);
+ (data.reasons||[]).forEach(x=>add("Evidence",x));(data.risks||[]).forEach(x=>add("Risk",x));
+ if(data.volume_note)add("Volume",data.volume_note);
+}
+async function analyseIndices(){
+ const button=document.getElementById("analyse-indices");if(button){button.disabled=true;button.textContent="Analysing…";}
+ try{
+  const interval=indexTimeframe?.value||"FIVE_MINUTE";
+  const results=await Promise.all(["nifty50","sensex"].map(async key=>{
+   const response=await viewModels.market.request("/api/v1/market/indices/"+key+"/analysis?interval="+encodeURIComponent(interval));
+   const data=await response.json();if(!response.ok)throw new Error(key.toUpperCase()+": "+(data.detail||"Analysis failed"));return {key,data};
+  }));
+  results.forEach(({key,data})=>renderIndexAnalysis(key,data));
+  if(indexMessage)indexMessage.textContent="Analysis completed. Check each index's data freshness before using its directional bias.";
+ }catch(error){if(indexMessage)indexMessage.textContent=error.message||"Index analysis failed.";}
+ finally{if(button){button.disabled=false;button.textContent="Analyse both indices";}}
+}
+document.getElementById("refresh-index-quotes")?.addEventListener("click",refreshIndexQuotes);
+document.getElementById("fetch-index-history")?.addEventListener("click",fetchIndexHistory);
+document.getElementById("analyse-indices")?.addEventListener("click",analyseIndices);
