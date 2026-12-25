@@ -297,13 +297,43 @@ class AngelOneService:
             raise ValueError("mode must be LTP, OHLC or FULL.")
         if not exchange_tokens or any(not tokens for tokens in exchange_tokens.values()):
             raise ValueError("At least one exchange and symbol token is required.")
-        response = self._require_client().getMarketData(mode, exchange_tokens)
+        event_id = api_audit_logger.request("getMarketData", {"mode": mode, "exchange_tokens": exchange_tokens})
+        started = datetime.now(timezone.utc)
+        try:
+            response = self._require_client().getMarketData(mode, exchange_tokens)
+            api_audit_logger.response(
+                event_id, "getMarketData",
+                success=bool(isinstance(response, dict) and response.get("status")),
+                response=response,
+                duration_ms=(datetime.now(timezone.utc) - started).total_seconds() * 1000,
+            )
+        except Exception as exc:
+            api_audit_logger.response(
+                event_id, "getMarketData", success=False, error=str(exc),
+                duration_ms=(datetime.now(timezone.utc) - started).total_seconds() * 1000,
+            )
+            raise
         if not isinstance(response, dict) or not response.get("status"):
             raise RuntimeError("Angel One market quote request failed.")
         return response
 
     def historical_candles(self, params: dict[str, str]) -> dict[str, Any]:
-        response = self._require_client().getCandleData(params)
+        event_id = api_audit_logger.request("getCandleData", params)
+        started = datetime.now(timezone.utc)
+        try:
+            response = self._require_client().getCandleData(params)
+            api_audit_logger.response(
+                event_id, "getCandleData",
+                success=bool(isinstance(response, dict) and response.get("status")),
+                response=response,
+                duration_ms=(datetime.now(timezone.utc) - started).total_seconds() * 1000,
+            )
+        except Exception as exc:
+            api_audit_logger.response(
+                event_id, "getCandleData", success=False, error=str(exc),
+                duration_ms=(datetime.now(timezone.utc) - started).total_seconds() * 1000,
+            )
+            raise
         if not isinstance(response, dict) or not response.get("status"):
             raise RuntimeError("Angel One historical candle request failed.")
         return response
