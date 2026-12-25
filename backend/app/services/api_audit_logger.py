@@ -15,7 +15,8 @@ from backend.app.core.config import get_settings
 _SENSITIVE_KEYS = {
     "apikey", "clientcode", "pin", "password", "secret", "totp", "totpsecret",
     "otp", "authorization", "jwt", "jwttoken", "refreshtoken", "feedtoken",
-    "accesstoken", "sessiontoken", "token",
+    "accesstoken", "sessiontoken", "token", "name", "email", "mobile",
+    "mobileno", "phone", "phonenumber", "accountnumber",
 }
 _SENSITIVE_TEXT = re.compile(
     r"(?i)(bearer\s+)[A-Za-z0-9._~+/-]+=*|"
