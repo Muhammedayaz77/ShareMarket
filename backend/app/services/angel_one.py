@@ -10,6 +10,7 @@ from SmartApi.smartWebSocketV2 import SmartWebSocketV2
 
 from backend.app.core.config import get_settings
 from backend.app.services.candle_aggregator import candle_aggregator
+from backend.app.services.api_audit_logger import api_audit_logger
 
 
 class AngelOneNotConfiguredError(RuntimeError):
@@ -82,9 +83,24 @@ class AngelOneService:
         with self._lock:
             client = SmartConnect(api_key=settings.angel_api_key)
             current_totp = pyotp.TOTP(settings.angel_totp_secret).now()
-            session = client.generateSession(
-                settings.angel_client_code, pin, current_totp
-            )
+            event_id = api_audit_logger.request("generateSession", {"credentials_configured": True})
+            started = datetime.now(timezone.utc)
+            try:
+                session = client.generateSession(
+                    settings.angel_client_code, pin, current_totp
+                )
+                api_audit_logger.response(
+                    event_id, "generateSession",
+                    success=bool(isinstance(session, dict) and session.get("status")),
+                    response=session,
+                    duration_ms=(datetime.now(timezone.utc) - started).total_seconds() * 1000,
+                )
+            except Exception as exc:
+                api_audit_logger.response(
+                    event_id, "generateSession", success=False, error=str(exc),
+                    duration_ms=(datetime.now(timezone.utc) - started).total_seconds() * 1000,
+                )
+                raise
             if not isinstance(session, dict) or not session.get("status"):
                 message = session.get("message", "Angel One authentication failed") if isinstance(session, dict) else "Invalid Angel One response"
                 raise RuntimeError(message)
@@ -96,7 +112,22 @@ class AngelOneService:
             if not all((refresh_token, jwt_token, feed_token)):
                 raise RuntimeError("Angel One login response is missing required session tokens.")
 
-            profile_response = client.getProfile(refresh_token)
+            event_id = api_audit_logger.request("getProfile", {"session_available": True})
+            started = datetime.now(timezone.utc)
+            try:
+                profile_response = client.getProfile(refresh_token)
+                api_audit_logger.response(
+                    event_id, "getProfile",
+                    success=bool(isinstance(profile_response, dict) and profile_response.get("status")),
+                    response=profile_response,
+                    duration_ms=(datetime.now(timezone.utc) - started).total_seconds() * 1000,
+                )
+            except Exception as exc:
+                api_audit_logger.response(
+                    event_id, "getProfile", success=False, error=str(exc),
+                    duration_ms=(datetime.now(timezone.utc) - started).total_seconds() * 1000,
+                )
+                raise
             if not isinstance(profile_response, dict) or not profile_response.get("status"):
                 raise RuntimeError("Angel One login succeeded but profile verification failed.")
 
@@ -182,13 +213,37 @@ class AngelOneService:
             self._stream_mode = mode
             correlation_id = "HTGSTRM01"
 
+            connection_event_id = api_audit_logger.request(
+                "websocket.connect", {"mode": mode, "token_count": len(all_tokens)}
+            )
+
+            connection_confirmed = False
+
             def on_open(wsapp: Any) -> None:
+                nonlocal connection_confirmed
+                connection_confirmed = True
+                api_audit_logger.response(
+                    connection_event_id, "websocket.connect",
+                    success=True, response={"state": "CONNECTED"},
+                )
+                subscription_event_id = api_audit_logger.request(
+                    "websocket.subscribe",
+                    {"correlation_id": correlation_id, "mode": mode, "token_list": normalized},
+                )
                 try:
                     websocket.subscribe(correlation_id, mode, normalized)
+                    api_audit_logger.response(
+                        subscription_event_id, "websocket.subscribe",
+                        success=True, response={"state": "SUBSCRIBED"},
+                    )
                     with self._lock:
                         self._stream_connected = True
                         self._stream_error = None
                 except Exception as exc:
+                    api_audit_logger.response(
+                        subscription_event_id, "websocket.subscribe",
+                        success=False, error=str(exc),
+                    )
                     with self._lock:
                         self._stream_connected = False
                         self._stream_error = f"Subscription failed: {exc}"
@@ -208,11 +263,27 @@ class AngelOneService:
                 candle_aggregator.process_tick(message)
 
             def on_error(wsapp: Any, error: Any) -> None:
+                error_event_id = api_audit_logger.request(
+                    "websocket.error", {"error": str(error)}
+                )
+                api_audit_logger.response(
+                    error_event_id, "websocket.error", success=False, error=str(error)
+                )
                 with self._lock:
                     self._stream_connected = False
                     self._stream_error = str(error)
 
             def on_close(wsapp: Any) -> None:
+                if not connection_confirmed:
+                    api_audit_logger.response(
+                        connection_event_id, "websocket.connect",
+                        success=False, error="Socket closed before the open callback.",
+                    )
+                close_event_id = api_audit_logger.request("websocket.close", {})
+                api_audit_logger.response(
+                    close_event_id, "websocket.close", success=True,
+                    response={"state": "CLOSED"},
+                )
                 with self._lock:
                     self._stream_connected = False
 
@@ -225,6 +296,19 @@ class AngelOneService:
                 try:
                     websocket.connect()
                 except Exception as exc:
+                    if connection_confirmed:
+                        error_event_id = api_audit_logger.request(
+                            "websocket.runtime_error", {"error": str(exc)}
+                        )
+                        api_audit_logger.response(
+                            error_event_id, "websocket.runtime_error",
+                            success=False, error=str(exc),
+                        )
+                    else:
+                        api_audit_logger.response(
+                            connection_event_id, "websocket.connect",
+                            success=False, error=str(exc),
+                        )
                     with self._lock:
                         self._stream_connected = False
                         self._stream_error = str(exc)
@@ -266,19 +350,64 @@ class AngelOneService:
             raise ValueError("mode must be LTP, OHLC or FULL.")
         if not exchange_tokens or any(not tokens for tokens in exchange_tokens.values()):
             raise ValueError("At least one exchange and symbol token is required.")
-        response = self._require_client().getMarketData(mode, exchange_tokens)
+        event_id = api_audit_logger.request("getMarketData", {"mode": mode, "exchange_tokens": exchange_tokens})
+        started = datetime.now(timezone.utc)
+        try:
+            response = self._require_client().getMarketData(mode, exchange_tokens)
+            api_audit_logger.response(
+                event_id, "getMarketData",
+                success=bool(isinstance(response, dict) and response.get("status")),
+                response=response,
+                duration_ms=(datetime.now(timezone.utc) - started).total_seconds() * 1000,
+            )
+        except Exception as exc:
+            api_audit_logger.response(
+                event_id, "getMarketData", success=False, error=str(exc),
+                duration_ms=(datetime.now(timezone.utc) - started).total_seconds() * 1000,
+            )
+            raise
         if not isinstance(response, dict) or not response.get("status"):
             raise RuntimeError("Angel One market quote request failed.")
         return response
 
     def historical_candles(self, params: dict[str, str]) -> dict[str, Any]:
-        response = self._require_client().getCandleData(params)
+        event_id = api_audit_logger.request("getCandleData", params)
+        started = datetime.now(timezone.utc)
+        try:
+            response = self._require_client().getCandleData(params)
+            api_audit_logger.response(
+                event_id, "getCandleData",
+                success=bool(isinstance(response, dict) and response.get("status")),
+                response=response,
+                duration_ms=(datetime.now(timezone.utc) - started).total_seconds() * 1000,
+            )
+        except Exception as exc:
+            api_audit_logger.response(
+                event_id, "getCandleData", success=False, error=str(exc),
+                duration_ms=(datetime.now(timezone.utc) - started).total_seconds() * 1000,
+            )
+            raise
         if not isinstance(response, dict) or not response.get("status"):
             raise RuntimeError("Angel One historical candle request failed.")
         return response
 
     def place_order(self, order_params: dict[str, Any]) -> dict[str, Any]:
-        response = self._require_client().placeOrder(order_params)
+        event_id = api_audit_logger.request("placeOrder", order_params)
+        started = datetime.now(timezone.utc)
+        try:
+            response = self._require_client().placeOrder(order_params)
+            api_audit_logger.response(
+                event_id, "placeOrder",
+                success=bool(isinstance(response, dict) and response.get("status")) or isinstance(response, str),
+                response=response,
+                duration_ms=(datetime.now(timezone.utc) - started).total_seconds() * 1000,
+            )
+        except Exception as exc:
+            api_audit_logger.response(
+                event_id, "placeOrder", success=False, error=str(exc),
+                duration_ms=(datetime.now(timezone.utc) - started).total_seconds() * 1000,
+            )
+            raise
         if isinstance(response, dict):
             if not response.get("status"):
                 raise RuntimeError(response.get("message", "Angel One rejected the order request."))
@@ -292,7 +421,22 @@ class AngelOneService:
         raise RuntimeError("Angel One did not confirm an order ID.")
 
     def order_book(self) -> dict[str, Any]:
-        response = self._require_client().orderBook()
+        event_id = api_audit_logger.request("orderBook", {})
+        started = datetime.now(timezone.utc)
+        try:
+            response = self._require_client().orderBook()
+            api_audit_logger.response(
+                event_id, "orderBook",
+                success=bool(isinstance(response, dict) and response.get("status")),
+                response=response,
+                duration_ms=(datetime.now(timezone.utc) - started).total_seconds() * 1000,
+            )
+        except Exception as exc:
+            api_audit_logger.response(
+                event_id, "orderBook", success=False, error=str(exc),
+                duration_ms=(datetime.now(timezone.utc) - started).total_seconds() * 1000,
+            )
+            raise
         if not isinstance(response, dict) or not response.get("status"):
             raise RuntimeError("Angel One order-book verification failed.")
         return response
