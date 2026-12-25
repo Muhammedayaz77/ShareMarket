@@ -38,3 +38,7 @@ Thumbs.db
 
 # Alembic / migration cache
 .migration_cache/
+
+# Runtime diagnostics
+logs/
+*.log
