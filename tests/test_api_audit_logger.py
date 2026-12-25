@@ -1,5 +1,4 @@
 import json
-import logging
 from types import SimpleNamespace
 
 from backend.app.services import api_audit_logger as audit_module
@@ -14,6 +13,8 @@ def test_sanitize_redacts_credentials_but_keeps_symbol_tokens():
         "jwtToken": "jwt-value",
         "refreshToken": "refresh-value",
         "feedToken": "feed-value",
+        "angel_totp_secret": "totp-seed",
+        "api_secret": "api-secret",
         "exchange_tokens": {"NSE": ["3045"]},
         "symboltoken": "3045",
     }
@@ -25,6 +26,8 @@ def test_sanitize_redacts_credentials_but_keeps_symbol_tokens():
     assert cleaned["jwtToken"] == "[REDACTED]"
     assert cleaned["refreshToken"] == "[REDACTED]"
     assert cleaned["feedToken"] == "[REDACTED]"
+    assert cleaned["angel_totp_secret"] == "[REDACTED]"
+    assert cleaned["api_secret"] == "[REDACTED]"
     assert cleaned["exchange_tokens"]["NSE"] == ["3045"]
     assert cleaned["symboltoken"] == "3045"
 
