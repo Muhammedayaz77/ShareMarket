@@ -84,19 +84,29 @@ class AngelOneService:
             client = SmartConnect(api_key=settings.angel_api_key)
             current_totp = pyotp.TOTP(settings.angel_totp_secret).now()
             event_id = api_audit_logger.request("generateSession", {
-                "client_code": settings.angel_client_code, "pin": pin, "totp": current_totp
+                "client_code": settings.angel_client_code,
+                "pin": pin,
+                "totp": current_totp,
             })
             started = datetime.now(timezone.utc)
             try:
-                session = client.generateSession(settings.angel_client_code, pin, current_totp)
-                api_audit_logger.response(event_id, "generateSession",
+                session = client.generateSession(
+                    settings.angel_client_code, pin, current_totp
+                )
+                api_audit_logger.response(
+                    event_id,
+                    "generateSession",
                     success=bool(isinstance(session, dict) and session.get("status")),
                     response=session,
-                    duration_ms=(datetime.now(timezone.utc) - started).total_seconds() * 1000)
+                    duration_ms=(datetime.now(timezone.utc) - started).total_seconds() * 1000,
+                )
             except Exception as exc:
-                api_audit_logger.response(event_id, "generateSession", success=False, error=str(exc),
-                    duration_ms=(datetime.now(timezone.utc) - started).total_seconds() * 1000)
+                api_audit_logger.response(
+                    event_id, "generateSession", success=False, error=str(exc),
+                    duration_ms=(datetime.now(timezone.utc) - started).total_seconds() * 1000,
+                )
                 raise
+
             if not isinstance(session, dict) or not session.get("status"):
                 message = session.get("message", "Angel One authentication failed") if isinstance(session, dict) else "Invalid Angel One response"
                 raise RuntimeError(message)
