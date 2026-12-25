@@ -32,7 +32,8 @@ def _normalized_key(key: str) -> str:
 
 def sanitize(value: Any, key: str = "") -> Any:
     """Redact credential-like fields while preserving market symbol tokens."""
-    if _normalized_key(key) in _SENSITIVE_KEYS:
+    normalized_key = _normalized_key(key)
+    if normalized_key in _SENSITIVE_KEYS or normalized_key.endswith("secret"):
         return "[REDACTED]"
     if isinstance(value, dict):
         return {str(k): sanitize(v, str(k)) for k, v in value.items()}
