@@ -29,6 +29,7 @@ The application is intended to be deployed first in demo/paper mode. Auto tradin
 - Initial BUY/SELL confirmation rules, 100-point score foundation, up to 3 candidates per side and risk-based trade plans.
 - TradingView Lightweight Charts with EMA/VWAP overlays, volume histogram and candlestick pattern markers.
 - Angel One FULL market-depth snapshot endpoint for manual depth inspection (not yet a scanner liquidity filter).
+- Correlated, credential-redacted Angel One API request/response diagnostics with rotating log files.
 - Risk plan, configurable charge assumptions, paper order, persisted stop/target levels with tick-driven simulated exits, journal and stored-candle backtest.
 - Guarded manual live-order adapter and order-book reconciliation route. Live order path remains locked.
 
@@ -136,3 +137,7 @@ alembic upgrade head
 python -m pytest -q
 node --input-type=module --check < frontend/static/js/app.js
 ```
+
+## API diagnostic logs
+
+Angel One SDK operations are logged to separate `apiRequest.log` and `apiResponse.log` files under `logs/` by default. Set `API_LOG_DIR` to a private writable directory to change the location. Logs rotate at 2 MB with five backups. Credentials and profile contact fields are redacted. See [docs/api-logging.md](docs/api-logging.md).
