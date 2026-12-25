@@ -1,6 +1,6 @@
 # Render Blueprint for ShareMarket.
-# Deploy the complete FastAPI app; it serves the existing vanilla-JS frontend at "/".
-# Auto-deploy is intentionally disabled until the private API access gate is implemented.
+# Deploy the FastAPI backend and bundled vanilla-JS dashboard.
+# Auto-deploy remains disabled so production updates are manually controlled.
 services:
   - type: web
     name: sharemarket-api
@@ -16,6 +16,10 @@ services:
         value: 3.11.11
       - key: SHAREMARKET_ACCESS_KEY
         sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: API_LOG_DIR
+        value: /tmp/sharemarket-logs
       - key: APP_NAME
         value: ShareMarket
       - key: APP_ENV
@@ -24,6 +28,8 @@ services:
         value: 0.0.0.0
       - key: LOG_LEVEL
         value: INFO
+      - key: MARKET_DATA_MODE
+        value: demo
       - key: TRADING_MODE
         value: paper
       - key: AUTO_TRADING_ENABLED
@@ -48,7 +54,6 @@ services:
         value: "100"
       - key: MAX_SIMULTANEOUS_POSITIONS
         value: "1"
-      # Add Angel One credentials only in Render Dashboard > Environment.
+      # Add Angel One credentials only in the hosting provider's private environment.
       # Never put API keys, client codes, TOTP seeds or PINs in this file.
-      # SQLite on a free Render instance is ephemeral; use a managed MySQL
-      # database before relying on persistent instruments, candles or journals.
+      # A persistent MySQL database is mandatory in production.

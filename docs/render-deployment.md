@@ -1,48 +1,54 @@
 # Render deployment preparation
 
+This is an optional deployment path. The primary cPanel/Passenger instructions are in [cpanel-deployment.md](cpanel-deployment.md). The Render Blueprint is `render.yaml`; automatic deployments are disabled intentionally so changes can be reviewed before a production update.
+
 ## Blueprint
 
-The repository includes `render.yaml` for the `main` branch.
-
-- Runtime: Python
+- Runtime: Python 3.11
 - Build: `pip install -r backend/requirements.txt`
 - Start: `uvicorn backend.app.main:app --host 0.0.0.0 --port $PORT`
 - Health check: `/api/health`
-- Frontend: served by FastAPI at `/`; use the Render service URL for the dashboard.
-- Auto-deploy: disabled intentionally.
+- Frontend: served by FastAPI at `/`
+- Auto-deploy: disabled
 
-## Important deployment blocker
+## Required environment
 
-Do not manually deploy this service publicly yet. The current API does not enforce a private single-user access token or login gate. CORS is not authentication. Until that access gate is implemented and tested, a public service could expose personal paper-trading data and broker-session actions to unauthorised callers.
+The application access-key middleware is implemented. Every API route except the public liveness endpoint `/api/health` requires the `x-sharemarket-access-key` header. The frontend asks for the key and keeps it in page memory; it is not a replacement for secure device and secret handling.
 
-The Angel One broker endpoints must only be enabled after the access gate is in place. Keep all live-order controls OFF.
+Before the production service can start, configure these values privately in Render:
 
-## Render environment
+- `SHAREMARKET_ACCESS_KEY`: a random secret of at least 32 characters.
+- `DATABASE_URL`: a persistent MySQL URL using the `mysql+pymysql://` scheme. Production configuration rejects SQLite.
+- `API_LOG_DIR`: the Blueprint defaults this to `/tmp/sharemarket-logs`. Render ephemeral storage means diagnostic logs may not survive a restart or deploy.
 
-The Blueprint prompts for the required `SHAREMARKET_ACCESS_KEY` secret. Generate a strong random value locally (for example, `openssl rand -hex 32`) and paste it directly into Render. Do not send it in ChatGPT or commit it to GitHub. The dashboard asks for this key before it makes any protected API request. The key is held in page memory only; re-enter it after reloading the page.
+Generate the application key locally with:
 
-Add these Angel One values only in the Render Dashboard's Environment page:
+```bash
+openssl rand -hex 32
+```
+
+Paste it directly into Render. Never send it in chat or commit it to GitHub.
+
+Add Angel One values only in Render's private Environment page, after broker configuration has been verified:
 
 - `ANGEL_API_KEY`
 - `ANGEL_CLIENT_CODE`
 - `ANGEL_TOTP_SECRET`
 
-The access key protects the API endpoints but is not a replacement for HTTPS, a private device, or secure handling of the secret.
+Do not add the trading PIN as an environment variable. It is entered at runtime for broker login. Do not put credentials in `render.yaml`.
 
-Do not add the Angel One trading PIN as an environment variable. The PIN is entered at runtime for the broker login flow. Do not commit secrets to GitHub.
+## Database and service limitations
 
-## Database and instance limitations
+A persistent MySQL database is mandatory because production settings reject SQLite. Do not rely on a free ephemeral filesystem for database persistence. The free web service may spin down while idle and is not suitable for dependable intraday WebSocket streaming or automated trading. Verify uptime, broker connectivity, network/static-IP requirements and supported service plan before considering live-market use.
 
-The blueprint uses the app's existing SQLite default for a temporary smoke test. A free Render filesystem is not durable, so SQLite data can be lost on restart/redeploy. The free web service can also spin down while idle; it is not suitable for dependable intraday WebSocket streaming or automated trading. Configure a persistent production MySQL database and verify broker connectivity, service uptime, and any Angel One static-IP/order requirements before considering live execution.
-
-## Deploy steps (after security gate is completed)
+## Deploy steps (only when explicitly approved)
 
 1. In Render, choose **New +** → **Blueprint**.
-2. Connect GitHub and select `Muhammedayaz77/ShareMarket`.
-3. Select branch `main` and the repository's `render.yaml`.
-4. Review the service settings; keep auto-deploy disabled until the security review is complete.
-5. After the private access gate is implemented, add credentials in Render Environment (never in GitHub).
-6. Deploy and verify `https://<your-render-service>.onrender.com/api/health`.
-7. Open the service root URL for the dashboard. The GitHub Pages URL is static hosting and is not the target for the FastAPI-backed application.
+2. Connect GitHub and select `Muhammedayaz77/ShareMarket`, branch `main`.
+3. Review the service settings and keep auto-deploy disabled.
+4. Configure `SHAREMARKET_ACCESS_KEY` and a persistent MySQL `DATABASE_URL` in the Render Environment page.
+5. Add Angel One credentials only after verifying the broker setup; keep all live-order controls false.
+6. Deploy and verify `/api/health`, the dashboard, protected API access and database operations.
+7. Test broker login, instrument sync, WebSocket tick freshness and historical candles separately during market hours.
 
-A successful health check proves only that FastAPI is running. It does not prove Angel One authentication, live ticks, data accuracy, or order execution.
+A successful health check proves only that FastAPI is running. It does not prove Angel One authentication, live ticks, data accuracy, broker permissions or safe order execution. Auto trading and manual live orders remain OFF.
