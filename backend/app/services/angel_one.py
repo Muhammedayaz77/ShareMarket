@@ -111,7 +111,17 @@ class AngelOneService:
             event_id = api_audit_logger.request("getProfile", {"refresh_token": refresh_token})
             started = datetime.now(timezone.utc)
             try:
+                event_id = api_audit_logger.request("getProfile", {"refresh_token": refresh_token})
+            started = datetime.now(timezone.utc)
+            try:
                 profile_response = client.getProfile(refresh_token)
+                api_audit_logger.response(event_id, "getProfile",
+                    success=bool(isinstance(profile_response, dict) and profile_response.get("status")),
+                    response=profile_response, duration_ms=(datetime.now(timezone.utc) - started).total_seconds() * 1000)
+            except Exception as exc:
+                api_audit_logger.response(event_id, "getProfile", success=False, error=str(exc),
+                    duration_ms=(datetime.now(timezone.utc) - started).total_seconds() * 1000)
+                raise
                 api_audit_logger.response(event_id, "getProfile",
                     success=bool(isinstance(profile_response, dict) and profile_response.get("status")),
                     response=profile_response,
@@ -206,12 +216,18 @@ class AngelOneService:
             correlation_id = "HTGSTRM01"
 
             def on_open(wsapp: Any) -> None:
+                event_id = api_audit_logger.request("websocket.subscribe", {
+                    "correlation_id": correlation_id, "mode": mode, "token_list": normalized
+                })
                 try:
                     websocket.subscribe(correlation_id, mode, normalized)
+                    api_audit_logger.response(event_id, "websocket.subscribe", success=True,
+                        response={"state": "SUBSCRIBED"})
                     with self._lock:
                         self._stream_connected = True
                         self._stream_error = None
                 except Exception as exc:
+                    api_audit_logger.response(event_id, "websocket.subscribe", success=False, error=str(exc))
                     with self._lock:
                         self._stream_connected = False
                         self._stream_error = f"Subscription failed: {exc}"
@@ -231,6 +247,9 @@ class AngelOneService:
                 candle_aggregator.process_tick(message)
 
             def on_error(wsapp: Any, error: Any) -> None:
+                api_audit_logger.write("response", {
+                    "operation": "websocket.event", "success": False, "error": str(error)
+                })
                 with self._lock:
                     self._stream_connected = False
                     self._stream_error = str(error)
@@ -246,8 +265,17 @@ class AngelOneService:
 
             def run_socket() -> None:
                 try:
+                    event_id = api_audit_logger.request("websocket.connect", {
+                        "mode": mode, "token_count": len(all_tokens)
+                    })
+                    started = datetime.now(timezone.utc)
                     websocket.connect()
+                    api_audit_logger.response(event_id, "websocket.connect", success=True,
+                        response={"state": "RETURNED"},
+                        duration_ms=(datetime.now(timezone.utc) - started).total_seconds() * 1000)
                 except Exception as exc:
+                    api_audit_logger.response(locals().get("event_id", ""), "websocket.connect",
+                        success=False, error=str(exc))
                     with self._lock:
                         self._stream_connected = False
                         self._stream_error = str(exc)
@@ -292,7 +320,17 @@ class AngelOneService:
         event_id = api_audit_logger.request("getMarketData", {"mode": mode, "exchange_tokens": exchange_tokens})
         started = datetime.now(timezone.utc)
         try:
+            event_id = api_audit_logger.request("getMarketData", {"mode": mode, "exchange_tokens": exchange_tokens})
+        started = datetime.now(timezone.utc)
+        try:
             response = self._require_client().getMarketData(mode, exchange_tokens)
+            api_audit_logger.response(event_id, "getMarketData",
+                success=bool(isinstance(response, dict) and response.get("status")), response=response,
+                duration_ms=(datetime.now(timezone.utc) - started).total_seconds() * 1000)
+        except Exception as exc:
+            api_audit_logger.response(event_id, "getMarketData", success=False, error=str(exc),
+                duration_ms=(datetime.now(timezone.utc) - started).total_seconds() * 1000)
+            raise
             api_audit_logger.response(event_id, "getMarketData",
                 success=bool(isinstance(response, dict) and response.get("status")), response=response,
                 duration_ms=(datetime.now(timezone.utc) - started).total_seconds() * 1000)
@@ -308,7 +346,17 @@ class AngelOneService:
         event_id = api_audit_logger.request("getCandleData", params)
         started = datetime.now(timezone.utc)
         try:
+            event_id = api_audit_logger.request("getCandleData", params)
+        started = datetime.now(timezone.utc)
+        try:
             response = self._require_client().getCandleData(params)
+            api_audit_logger.response(event_id, "getCandleData",
+                success=bool(isinstance(response, dict) and response.get("status")), response=response,
+                duration_ms=(datetime.now(timezone.utc) - started).total_seconds() * 1000)
+        except Exception as exc:
+            api_audit_logger.response(event_id, "getCandleData", success=False, error=str(exc),
+                duration_ms=(datetime.now(timezone.utc) - started).total_seconds() * 1000)
+            raise
             api_audit_logger.response(event_id, "getCandleData",
                 success=bool(isinstance(response, dict) and response.get("status")), response=response,
                 duration_ms=(datetime.now(timezone.utc) - started).total_seconds() * 1000)
@@ -324,7 +372,17 @@ class AngelOneService:
         event_id = api_audit_logger.request("placeOrder", order_params)
         started = datetime.now(timezone.utc)
         try:
+            event_id = api_audit_logger.request("placeOrder", order_params)
+        started = datetime.now(timezone.utc)
+        try:
             response = self._require_client().placeOrder(order_params)
+            api_audit_logger.response(event_id, "placeOrder",
+                success=bool(isinstance(response, dict) and response.get("status")) or isinstance(response, str),
+                response=response, duration_ms=(datetime.now(timezone.utc) - started).total_seconds() * 1000)
+        except Exception as exc:
+            api_audit_logger.response(event_id, "placeOrder", success=False, error=str(exc),
+                duration_ms=(datetime.now(timezone.utc) - started).total_seconds() * 1000)
+            raise
             api_audit_logger.response(event_id, "placeOrder",
                 success=bool(isinstance(response, dict) and response.get("status")) or isinstance(response, str),
                 response=response,
@@ -349,7 +407,17 @@ class AngelOneService:
         event_id = api_audit_logger.request("orderBook", {})
         started = datetime.now(timezone.utc)
         try:
+            event_id = api_audit_logger.request("orderBook", {})
+        started = datetime.now(timezone.utc)
+        try:
             response = self._require_client().orderBook()
+            api_audit_logger.response(event_id, "orderBook",
+                success=bool(isinstance(response, dict) and response.get("status")), response=response,
+                duration_ms=(datetime.now(timezone.utc) - started).total_seconds() * 1000)
+        except Exception as exc:
+            api_audit_logger.response(event_id, "orderBook", success=False, error=str(exc),
+                duration_ms=(datetime.now(timezone.utc) - started).total_seconds() * 1000)
+            raise
             api_audit_logger.response(event_id, "orderBook",
                 success=bool(isinstance(response, dict) and response.get("status")), response=response,
                 duration_ms=(datetime.now(timezone.utc) - started).total_seconds() * 1000)
