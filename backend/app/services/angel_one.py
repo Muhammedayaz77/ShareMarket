@@ -217,7 +217,11 @@ class AngelOneService:
                 "websocket.connect", {"mode": mode, "token_count": len(all_tokens)}
             )
 
+            connection_confirmed = False
+
             def on_open(wsapp: Any) -> None:
+                nonlocal connection_confirmed
+                connection_confirmed = True
                 api_audit_logger.response(
                     connection_event_id, "websocket.connect",
                     success=True, response={"state": "CONNECTED"},
@@ -270,6 +274,11 @@ class AngelOneService:
                     self._stream_error = str(error)
 
             def on_close(wsapp: Any) -> None:
+                if not connection_confirmed:
+                    api_audit_logger.response(
+                        connection_event_id, "websocket.connect",
+                        success=False, error="Socket closed before the open callback.",
+                    )
                 close_event_id = api_audit_logger.request("websocket.close", {})
                 api_audit_logger.response(
                     close_event_id, "websocket.close", success=True,
@@ -287,10 +296,19 @@ class AngelOneService:
                 try:
                     websocket.connect()
                 except Exception as exc:
-                    api_audit_logger.response(
-                        connection_event_id, "websocket.connect",
-                        success=False, error=str(exc),
-                    )
+                    if connection_confirmed:
+                        error_event_id = api_audit_logger.request(
+                            "websocket.runtime_error", {"error": str(exc)}
+                        )
+                        api_audit_logger.response(
+                            error_event_id, "websocket.runtime_error",
+                            success=False, error=str(exc),
+                        )
+                    else:
+                        api_audit_logger.response(
+                            connection_event_id, "websocket.connect",
+                            success=False, error=str(exc),
+                        )
                     with self._lock:
                         self._stream_connected = False
                         self._stream_error = str(exc)
