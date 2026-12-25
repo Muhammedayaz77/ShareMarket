@@ -18,10 +18,10 @@ _SENSITIVE_KEYS = {
     "accesstoken", "sessiontoken", "token",
 }
 _SENSITIVE_TEXT = re.compile(
-    r"(?i)(bearer\\s+)[A-Za-z0-9._~+/-]+=*|"
+    r"(?i)(bearer\s+)[A-Za-z0-9._~+/-]+=*|"
     r"((?:api[_ -]?key|client[_ -]?code|pin|password|secret|totp|otp|"
     r"jwt[_ -]?token|refresh[_ -]?token|feed[_ -]?token|access[_ -]?token)"
-    r"\\s*[:=]\\s*)[^,;\\s]+"
+    r"\s*[:=]\s*)[^,;\s]+"
 )
 
 
