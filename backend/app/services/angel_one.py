@@ -10,6 +10,7 @@ from SmartApi.smartWebSocketV2 import SmartWebSocketV2
 
 from backend.app.core.config import get_settings
 from backend.app.services.candle_aggregator import candle_aggregator
+from backend.app.services.api_audit_logger import api_audit_logger
 
 
 class AngelOneNotConfiguredError(RuntimeError):
@@ -82,9 +83,24 @@ class AngelOneService:
         with self._lock:
             client = SmartConnect(api_key=settings.angel_api_key)
             current_totp = pyotp.TOTP(settings.angel_totp_secret).now()
-            session = client.generateSession(
-                settings.angel_client_code, pin, current_totp
-            )
+            event_id = api_audit_logger.request("generateSession", {"credentials_configured": True})
+            started = datetime.now(timezone.utc)
+            try:
+                session = client.generateSession(
+                    settings.angel_client_code, pin, current_totp
+                )
+                api_audit_logger.response(
+                    event_id, "generateSession",
+                    success=bool(isinstance(session, dict) and session.get("status")),
+                    response=session,
+                    duration_ms=(datetime.now(timezone.utc) - started).total_seconds() * 1000,
+                )
+            except Exception as exc:
+                api_audit_logger.response(
+                    event_id, "generateSession", success=False, error=str(exc),
+                    duration_ms=(datetime.now(timezone.utc) - started).total_seconds() * 1000,
+                )
+                raise
             if not isinstance(session, dict) or not session.get("status"):
                 message = session.get("message", "Angel One authentication failed") if isinstance(session, dict) else "Invalid Angel One response"
                 raise RuntimeError(message)
@@ -96,7 +112,22 @@ class AngelOneService:
             if not all((refresh_token, jwt_token, feed_token)):
                 raise RuntimeError("Angel One login response is missing required session tokens.")
 
-            profile_response = client.getProfile(refresh_token)
+            event_id = api_audit_logger.request("getProfile", {"session_available": True})
+            started = datetime.now(timezone.utc)
+            try:
+                profile_response = client.getProfile(refresh_token)
+                api_audit_logger.response(
+                    event_id, "getProfile",
+                    success=bool(isinstance(profile_response, dict) and profile_response.get("status")),
+                    response=profile_response,
+                    duration_ms=(datetime.now(timezone.utc) - started).total_seconds() * 1000,
+                )
+            except Exception as exc:
+                api_audit_logger.response(
+                    event_id, "getProfile", success=False, error=str(exc),
+                    duration_ms=(datetime.now(timezone.utc) - started).total_seconds() * 1000,
+                )
+                raise
             if not isinstance(profile_response, dict) or not profile_response.get("status"):
                 raise RuntimeError("Angel One login succeeded but profile verification failed.")
 
