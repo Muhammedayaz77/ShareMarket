@@ -213,13 +213,33 @@ class AngelOneService:
             self._stream_mode = mode
             correlation_id = "HTGSTRM01"
 
+            connection_event_id = api_audit_logger.request(
+                "websocket.connect", {"mode": mode, "token_count": len(all_tokens)}
+            )
+
             def on_open(wsapp: Any) -> None:
+                api_audit_logger.response(
+                    connection_event_id, "websocket.connect",
+                    success=True, response={"state": "CONNECTED"},
+                )
+                subscription_event_id = api_audit_logger.request(
+                    "websocket.subscribe",
+                    {"correlation_id": correlation_id, "mode": mode, "token_list": normalized},
+                )
                 try:
                     websocket.subscribe(correlation_id, mode, normalized)
+                    api_audit_logger.response(
+                        subscription_event_id, "websocket.subscribe",
+                        success=True, response={"state": "SUBSCRIBED"},
+                    )
                     with self._lock:
                         self._stream_connected = True
                         self._stream_error = None
                 except Exception as exc:
+                    api_audit_logger.response(
+                        subscription_event_id, "websocket.subscribe",
+                        success=False, error=str(exc),
+                    )
                     with self._lock:
                         self._stream_connected = False
                         self._stream_error = f"Subscription failed: {exc}"
@@ -239,11 +259,22 @@ class AngelOneService:
                 candle_aggregator.process_tick(message)
 
             def on_error(wsapp: Any, error: Any) -> None:
+                error_event_id = api_audit_logger.request(
+                    "websocket.error", {"error": str(error)}
+                )
+                api_audit_logger.response(
+                    error_event_id, "websocket.error", success=False, error=str(error)
+                )
                 with self._lock:
                     self._stream_connected = False
                     self._stream_error = str(error)
 
             def on_close(wsapp: Any) -> None:
+                close_event_id = api_audit_logger.request("websocket.close", {})
+                api_audit_logger.response(
+                    close_event_id, "websocket.close", success=True,
+                    response={"state": "CLOSED"},
+                )
                 with self._lock:
                     self._stream_connected = False
 
@@ -256,6 +287,10 @@ class AngelOneService:
                 try:
                     websocket.connect()
                 except Exception as exc:
+                    api_audit_logger.response(
+                        connection_event_id, "websocket.connect",
+                        success=False, error=str(exc),
+                    )
                     with self._lock:
                         self._stream_connected = False
                         self._stream_error = str(exc)
