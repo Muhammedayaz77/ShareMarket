@@ -17,8 +17,8 @@ _SENSITIVE_KEYS = re.compile(
     re.IGNORECASE,
 )
 _SENSITIVE_TEXT = re.compile(
-    r"(?i)(bearer\\s+)[A-Za-z0-9._~+/-]+=*|"
-    r"((?:api.?key|client.?code|pin|password|secret|jwt.?token|refresh.?token|feed.?token|otp)\\s*[:=]\\s*)[^,\\s]+"
+    r"(?i)(bearer\s+)[A-Za-z0-9._~+/-]+=*|"
+    r"((?:api.?key|client.?code|pin|password|secret|jwt.?token|refresh.?token|feed.?token|otp)\s*[:=]\s*)[^,\s]+"
 )
 
 
