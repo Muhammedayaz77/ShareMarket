@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     app_host: str = "127.0.0.1"
     app_port: int = 8000
     log_level: str = "INFO"
+    api_log_dir: str = ""
     database_url: str = "sqlite:///./data/sharemarket.db"
     sharemarket_access_key: str = ""
     seed_historical_csv_on_startup: bool = False
