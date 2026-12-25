@@ -339,7 +339,22 @@ class AngelOneService:
         return response
 
     def place_order(self, order_params: dict[str, Any]) -> dict[str, Any]:
-        response = self._require_client().placeOrder(order_params)
+        event_id = api_audit_logger.request("placeOrder", order_params)
+        started = datetime.now(timezone.utc)
+        try:
+            response = self._require_client().placeOrder(order_params)
+            api_audit_logger.response(
+                event_id, "placeOrder",
+                success=bool(isinstance(response, dict) and response.get("status")) or isinstance(response, str),
+                response=response,
+                duration_ms=(datetime.now(timezone.utc) - started).total_seconds() * 1000,
+            )
+        except Exception as exc:
+            api_audit_logger.response(
+                event_id, "placeOrder", success=False, error=str(exc),
+                duration_ms=(datetime.now(timezone.utc) - started).total_seconds() * 1000,
+            )
+            raise
         if isinstance(response, dict):
             if not response.get("status"):
                 raise RuntimeError(response.get("message", "Angel One rejected the order request."))
@@ -353,7 +368,22 @@ class AngelOneService:
         raise RuntimeError("Angel One did not confirm an order ID.")
 
     def order_book(self) -> dict[str, Any]:
-        response = self._require_client().orderBook()
+        event_id = api_audit_logger.request("orderBook", {})
+        started = datetime.now(timezone.utc)
+        try:
+            response = self._require_client().orderBook()
+            api_audit_logger.response(
+                event_id, "orderBook",
+                success=bool(isinstance(response, dict) and response.get("status")),
+                response=response,
+                duration_ms=(datetime.now(timezone.utc) - started).total_seconds() * 1000,
+            )
+        except Exception as exc:
+            api_audit_logger.response(
+                event_id, "orderBook", success=False, error=str(exc),
+                duration_ms=(datetime.now(timezone.utc) - started).total_seconds() * 1000,
+            )
+            raise
         if not isinstance(response, dict) or not response.get("status"):
             raise RuntimeError("Angel One order-book verification failed.")
         return response
