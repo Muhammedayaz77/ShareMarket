@@ -7,7 +7,8 @@ const encoded = Buffer.from(source, "utf8").toString("base64");
 const { PATTERN_CATALOG, detectCandlestickPatterns, patternBias } = await import(`data:text/javascript;base64,${encoded}`);
 
 test("pattern library contains a broad searchable catalogue with directional metadata", () => {
-  assert.ok(PATTERN_CATALOG.length >= 45);
+  assert.ok(PATTERN_CATALOG.length >= 60);
+  assert.equal(new Set(PATTERN_CATALOG.map((item) => item.name)).size, PATTERN_CATALOG.length);
   assert.ok(PATTERN_CATALOG.some((item) => item.name === "Morning Star"));
   assert.ok(PATTERN_CATALOG.some((item) => item.name === "Rising Three Methods"));
   assert.ok(PATTERN_CATALOG.some((item) => item.name === "Abandoned Baby Bullish"));
