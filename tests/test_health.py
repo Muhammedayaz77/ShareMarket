@@ -178,8 +178,12 @@ def test_angel_settings_update_persists_only_ciphertext(monkeypatch):
             row = db.get(AppConfiguration, 1)
             if row is not None:
                 db.delete(row)
-        monkeypatch.delenv("ANGEL_CREDENTIALS_ENCRYPTION_KEY", raising=False)
+        monkeypatch.setenv("ANGEL_CREDENTIALS_ENCRYPTION_KEY", "YWJjZGVmMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODk=")
         get_settings.cache_clear()
+        _restored_session, _restored_csrf = issue_session()
+        client.cookies.set("sharemarket_session", _restored_session)
+        client.cookies.set("sharemarket_csrf", _restored_csrf)
+        client.headers.update({"X-CSRF-Token": _restored_csrf})
 
 
 def test_github_preview_cannot_read_private_api_without_personal_session():
