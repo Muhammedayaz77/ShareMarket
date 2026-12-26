@@ -14,6 +14,22 @@ client.cookies.set("sharemarket_csrf", _csrf)
 
 
 
+def test_personal_session_uses_unique_tokens_and_expires():
+    from backend.app.core.personal_session import issue_session, validate_session
+    first, first_csrf = issue_session(now=1_800_000_000)
+    second, second_csrf = issue_session(now=1_800_000_000)
+    assert first != second
+    assert first_csrf != second_csrf
+    assert validate_session(first, now=1_800_000_000)
+    assert not validate_session(first, now=1_800_000_000 + 8 * 60 * 60 + 1)
+
+
+def test_csrf_token_must_match_cookie_and_header():
+    from backend.app.core.personal_session import issue_session, validate_csrf
+    _, csrf = issue_session(now=1_800_000_000)
+    assert validate_csrf(csrf, csrf)
+    assert not validate_csrf(csrf, "tampered")
+
 def test_private_api_rejects_missing_personal_session():
     unauthenticated = TestClient(app)
     response = unauthenticated.get("/api/v1/system/settings")
