@@ -35,6 +35,7 @@ jobs:
       - run: for file in frontend/static/js/api/*.js frontend/static/js/viewmodels/*.js frontend/static/js/config/*.js frontend/static/js/dependencies.js; do node --input-type=module --check < "$file"; done
       - run: node --input-type=module --check < frontend/static/js/services/chart.js
       - run: node --input-type=module --check < frontend/static/js/services/candlestick-patterns.js
+      - run: node --test tests/environment-routing.test.mjs
       - run: python -m compileall -q backend passenger_wsgi.py
       - run: alembic upgrade head
       - run: python -m pytest -q
