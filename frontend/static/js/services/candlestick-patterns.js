@@ -35,7 +35,6 @@ export const PATTERN_CATALOG = [
  {name:"Abandoned Baby Bearish",bias:"BEARISH",type:"Reversal",candles:3,context:"After an advance",detail:"Long bullish candle, isolated doji gap-up, then bearish gap-down candle.",confirm:"Third candle closes into first body; gaps are required.",strength:"Rare"},
  {name:"Tri-Star Bullish",bias:"BULLISH",type:"Reversal",candles:3,context:"After a decline",detail:"Three consecutive doji candles with the middle doji lower than neighbours.",confirm:"Break above third doji high.",strength:"Rare"},
  {name:"Tri-Star Bearish",bias:"BEARISH",type:"Reversal",candles:3,context:"After an advance",detail:"Three consecutive doji candles with the middle doji higher than neighbours.",confirm:"Break below third doji low.",strength:"Rare"},
- {name:"Three White Soldiers",bias:"BULLISH",type:"Reversal / continuation",candles:3,context:"After decline or base",detail:"Three strong advancing bullish candles with progressively higher closes.",confirm:"Avoid chasing an extended move; check resistance and volume.",strength:"Medium–high"},
  {name:"Rising Three Methods",bias:"BULLISH",type:"Continuation",candles:5,context:"Within an uptrend",detail:"Long bullish candle, three small contained pullback candles, then bullish breakout.",confirm:"Close above first candle high.",strength:"Medium"},
  {name:"Falling Three Methods",bias:"BEARISH",type:"Continuation",candles:5,context:"Within a downtrend",detail:"Long bearish candle, three small contained recovery candles, then bearish breakdown.",confirm:"Close below first candle low.",strength:"Medium"},
  {name:"Bullish Separating Lines",bias:"BULLISH",type:"Continuation",candles:2,context:"Within an uptrend",detail:"Bearish candle followed by bullish candle opening near the same price.",confirm:"Bullish continuation above second high.",strength:"Low–medium"},
@@ -75,6 +74,8 @@ export function detectCandlestickPatterns(candles) {
   const c=candles[i],p=candles[i-1],p2=candles[i-2],p3=candles[i-3],b=body(c),r=range(c);
   const prev=candles.slice(Math.max(0,i-5),i);
   const avgBody=prev.length?prev.reduce((s,x)=>s+body(x),0)/prev.length:0;
+  const trendUp=i>=3&&candles[i-1].close>candles[i-2].close&&candles[i-2].close>candles[i-3].close;
+  const trendDown=i>=3&&candles[i-1].close<candles[i-2].close&&candles[i-2].close<candles[i-3].close;
   if(doji(c))add(i,"Doji","Open and close are almost equal; wait for a range break.");
   if(doji(c)&&upper(c)>.35*r&&lower(c)>.35*r)add(i,"Long-Legged Doji","Long shadows on both sides indicate strong indecision.");
   if(doji(c)&&upper(c)<=.1*r&&lower(c)>=.6*r)add(i,"Dragonfly Doji","Long lower-shadow rejection; bullish only with support and follow-through.");
@@ -85,12 +86,12 @@ export function detectCandlestickPatterns(candles) {
   if(avgBody>0&&b>=avgBody*1.8&&green(c))add(i,"Long Bullish Body","Real body is unusually large versus recent candles.");
   if(avgBody>0&&b>=avgBody*1.8&&red(c))add(i,"Long Bearish Body","Real body is unusually large versus recent candles.");
   if(b>0&&lower(c)>=2*b&&upper(c)<=.35*b&&b/r<.4){
-   if(i>0&&green(p))add(i,"Hanging Man","Hammer geometry after a bullish candle; confirm bearish break.");
-   else add(i,"Hammer","Long lower shadow with small body; require downtrend context and confirmation.");
+   if(trendUp)add(i,"Hanging Man","Hammer geometry after a sequence of rising closes; confirm bearish break.");
+   else add(i,"Hammer","Long lower shadow with small body; strongest after a decline, confirm bullish break.");
   }
   if(b>0&&upper(c)>=2*b&&lower(c)<=.35*b&&b/r<.4){
-   if(i>0&&green(p))add(i,"Shooting Star","Long upper shadow after bullish action; require downside confirmation.");
-   else add(i,"Inverted Hammer","Long upper shadow; bullish candidate after decline only.");
+   if(trendUp)add(i,"Shooting Star","Long upper shadow after a sequence of rising closes; confirm downside break.");
+   else add(i,"Inverted Hammer","Long upper shadow; bullish candidate after decline, confirmation required.");
   }
   if(i>=1){
    if(green(c)&&red(p)&&c.open<=p.close&&c.close>=p.open)add(i,"Bullish Engulfing","Bullish real body engulfs previous bearish real body.");
