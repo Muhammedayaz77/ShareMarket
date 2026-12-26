@@ -154,7 +154,12 @@ def nifty_option_chain(
         raise HTTPException(status_code=422, detail="Selected NIFTY expiry is invalid or expired. Refresh the NFO contract master.")
     selected = [item for item in contracts if str(item.expiry).upper() == selected_expiry]
     def strike_of(item):
-        match = re.search(r"([0-9]+(?:[.][0-9]+)?)(CE|PE)$", item.symbol.upper())
+        symbol = item.symbol.upper()
+        expiry_prefix = "NIFTY" + str(item.expiry or "").upper()
+        if not symbol.startswith(expiry_prefix):
+            return None
+        contract_suffix = symbol[len(expiry_prefix):]
+        match = re.fullmatch(r"([0-9]+(?:[.][0-9]+)?)(CE|PE)", contract_suffix)
         return float(match.group(1)) if match else None
     by_strike = {}
     for item in selected:
