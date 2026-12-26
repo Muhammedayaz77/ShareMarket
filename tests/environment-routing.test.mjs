@@ -33,7 +33,7 @@ test("production frontend continues to use its same-origin API", () => {
   assert.equal(result.readOnly, false);
 });
 
-test("ApiClient sends the environment marker and private access key to the configured API", async () => {
+test("ApiClient sends same-origin credentials and environment marker without an access key", async () => {
   const requests = [];
   const client = new ApiClient({
     baseUrl: "https://sharemarket.hindtechgroup.co.in/",
@@ -43,9 +43,29 @@ test("ApiClient sends the environment marker and private access key to the confi
       return new Response(JSON.stringify({ ok: true }), { status: 200 });
     },
   });
-  client.setAccessKey("test-only-key");
   await client.request("/api/v1/system/settings");
   assert.equal(requests[0].url, "https://sharemarket.hindtechgroup.co.in/api/v1/system/settings");
-  assert.equal(requests[0].options.headers["X-ShareMarket-Access-Key"], "test-only-key");
+  assert.equal(requests[0].options.credentials, "include");
   assert.equal(requests[0].options.headers["X-ShareMarket-Client-Environment"], "github-preview");
+  assert.equal(requests[0].options.headers["X-ShareMarket-Access-Key"], undefined);
+});
+
+test("ApiClient attaches the double-submit CSRF token to state-changing requests", async () => {
+  const previousDocument = globalThis.document;
+  globalThis.document = { cookie: "sharemarket_csrf=csrf-test-token" };
+  try {
+    let captured;
+    const client = new ApiClient({
+      fetchImplementation: async (_url, options) => {
+        captured = options;
+        return new Response(JSON.stringify({ ok: true }), { status: 200 });
+      },
+    });
+    await client.request("/api/v1/system/log-retention", { method: "PUT" });
+    assert.equal(captured.headers["X-CSRF-Token"], "csrf-test-token");
+    assert.equal(captured.credentials, "same-origin");
+  } finally {
+    if (previousDocument === undefined) delete globalThis.document;
+    else globalThis.document = previousDocument;
+  }
 });
