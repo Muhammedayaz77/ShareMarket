@@ -3,7 +3,6 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from collections.abc import AsyncIterator
 import logging
-import secrets
 import json
 import time
 
@@ -24,6 +23,7 @@ from backend.app.core.config import get_settings
 from backend.app.db.session import SessionLocal, init_db
 from backend.app.services.database_handler import seed_historical_csv_data
 from backend.app.services.api_audit_logger import api_audit_logger
+from backend.app.core.personal_session import SESSION_COOKIE, validate_session, validate_csrf
 
 settings = get_settings()
 logger = logging.getLogger(__name__)
@@ -70,21 +70,24 @@ app = FastAPI(
 
 @app.middleware("http")
 async def require_personal_app_access(request: Request, call_next):
-    if request.url.path.startswith("/api/") and request.url.path != "/api/health":
-        expected = get_settings().sharemarket_access_key
-        supplied = request.headers.get("x-sharemarket-access-key", "")
-        if not expected:
-            return JSONResponse(status_code=503, content={"detail": "Application access is not configured on the backend."})
-        if not secrets.compare_digest(supplied, expected):
-            return JSONResponse(status_code=401, content={"detail": "Application access key is missing or invalid."})
+    path = request.url.path
+    if path.startswith("/api/") and path not in {"/api/health", "/api/v1/health"}:
         client_environment = request.headers.get("x-sharemarket-client-environment", "").lower()
         if client_environment == "github-preview" and request.method not in {"GET", "HEAD", "OPTIONS"}:
-            return JSONResponse(
-                status_code=403,
-                content={"detail": "GitHub preview is read-only. Use the local FastAPI environment for write and broker-session workflows."},
-            )
+            return JSONResponse(status_code=403, content={"detail": "GitHub preview is read-only. Use the production website for personal session workflows."})
+        # MPIN connect and public-IP refresh are the only unauthenticated broker operations.
+        public_paths = {
+            ("/api/v1/broker/angelone/connect", "POST"),
+            ("/api/v1/broker/angelone/network-info", "GET"),
+            ("/api/v1/broker/angelone/network-info/refresh", "POST"),
+        }
+        if (path, request.method) not in public_paths:
+            if not validate_session(request.cookies.get(SESSION_COOKIE)):
+                return JSONResponse(status_code=401, content={"detail": "Personal session expired or missing. Connect Angel One using your MPIN."})
+            if request.method not in {"GET", "HEAD", "OPTIONS"}:
+                if not validate_csrf(request.cookies.get("sharemarket_csrf"), request.headers.get("x-csrf-token")):
+                    return JSONResponse(status_code=403, content={"detail": "CSRF validation failed. Refresh the page and try again."})
     return await call_next(request)
-
 
 # CORS is deliberately restricted to the exact GitHub Pages origin. The app
 # continues to use same-origin requests on local and production deployments.
@@ -96,12 +99,12 @@ allowed_origins = [
 app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins,
-    allow_credentials=False,
+    allow_credentials=True,
     allow_methods=["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=[
         "Accept",
         "Content-Type",
-        "X-ShareMarket-Access-Key",
+        "X-CSRF-Token",
         "X-ShareMarket-Client-Environment",
     ],
     max_age=600,
