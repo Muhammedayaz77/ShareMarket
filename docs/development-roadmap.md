@@ -66,7 +66,7 @@ This roadmap reports implemented code separately from items that still require b
 - [x] Guarded manual LIVE limit-order API and broker order-book reconciliation endpoint
 - [ ] Verify partial fills, cancellations, rejected orders and broker/local position reconciliation
 - [ ] Implement and test protective stop-loss order placement, target exits and emergency kill switch
-- [ ] Complete personal login/session and CSRF protection before any public backend deployment
+- [x] Implement expiring signed personal browser session after Angel One MPIN login, HttpOnly session cookie and CSRF checks for state-changing requests
 - [ ] Enable live manual orders only after all safety gates and broker compliance are independently verified
 
 ## Stage 8 — Backtesting and paper trading
@@ -83,4 +83,4 @@ This roadmap reports implemented code separately from items that still require b
 - [ ] Keep auto trading OFF until manual trading, paper trading, backtesting, broker reconciliation and all Angel One/NSE/SEBI compliance checks pass
 - [ ] Implement controlled auto trading only after explicit user approval
 
-**Current status:** development foundation and paper-trading/backtesting workflows are in progress. This is not yet a production-ready live trading system. No live broker order or live account connection has been verified.
+**Current status:** personal session authentication is implemented in code and covered by regression tests. Full production readiness still requires the external cPanel, Angel One and market-hours checks listed above. This is not a live-trading-ready system.
