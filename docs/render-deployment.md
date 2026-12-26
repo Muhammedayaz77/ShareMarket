@@ -18,6 +18,7 @@ The application access-key middleware is implemented. Every API route except the
 Before the production service can start, configure these values privately in Render:
 
 - `SHAREMARKET_ACCESS_KEY`: a random secret of at least 32 characters.
+- `CORS_ALLOWED_ORIGINS`: `https://muhammedayaz77.github.io` for the GitHub Pages preview.
 - `DATABASE_URL`: a persistent MySQL URL using the `mysql+pymysql://` scheme. Production configuration rejects SQLite.
 - `API_LOG_DIR`: the Blueprint defaults this to `/tmp/sharemarket-logs`. Render ephemeral storage means diagnostic logs may not survive a restart or deploy.
 
