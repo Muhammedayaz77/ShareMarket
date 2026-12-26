@@ -82,7 +82,11 @@ async def require_personal_app_access(request: Request, call_next):
             ("/api/v1/broker/angelone/network-info/refresh", "POST"),
         }
         if (path, request.method) not in public_paths:
-            if not validate_session(request.cookies.get(SESSION_COOKIE)):
+            try:
+                session_valid = validate_session(request.cookies.get(SESSION_COOKIE))
+            except RuntimeError as exc:
+                return JSONResponse(status_code=503, content={"detail": str(exc)})
+            if not session_valid:
                 return JSONResponse(status_code=401, content={"detail": "Personal session expired or missing. Connect Angel One using your MPIN."})
             if request.method not in {"GET", "HEAD", "OPTIONS"}:
                 if not validate_csrf(request.cookies.get("sharemarket_csrf"), request.headers.get("x-csrf-token")):
