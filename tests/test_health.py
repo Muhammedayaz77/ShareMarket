@@ -30,6 +30,41 @@ def test_csrf_token_must_match_cookie_and_header():
     assert validate_csrf(csrf, csrf)
     assert not validate_csrf(csrf, "tampered")
 
+def test_successful_mpin_connect_issues_secure_personal_session(monkeypatch):
+    from fastapi.testclient import TestClient
+    from backend.app.core.dependencies import get_angel_one_service
+    from backend.app.core.personal_session import SESSION_COOKIE, validate_session
+    class FakeAngel:
+        def connect(self, pin):
+            assert pin == "1234"
+            return {"connected": True}
+    app.dependency_overrides[get_angel_one_service] = lambda: FakeAngel()
+    try:
+        response = TestClient(app).post("/api/v1/broker/angelone/connect", json={"pin": "1234"})
+        assert response.status_code == 200
+        assert response.json()["connected"] is True
+        cookie = response.cookies.get(SESSION_COOKIE)
+        assert validate_session(cookie)
+        assert "httponly" in response.headers.get("set-cookie", "").lower()
+    finally:
+        app.dependency_overrides.pop(get_angel_one_service, None)
+
+
+def test_failed_mpin_connect_does_not_issue_session():
+    from fastapi.testclient import TestClient
+    from backend.app.core.dependencies import get_angel_one_service
+    from backend.app.core.personal_session import SESSION_COOKIE
+    class FakeAngel:
+        def connect(self, pin):
+            raise RuntimeError("Invalid MPIN")
+    app.dependency_overrides[get_angel_one_service] = lambda: FakeAngel()
+    try:
+        response = TestClient(app).post("/api/v1/broker/angelone/connect", json={"pin": "1234"})
+        assert response.status_code == 502
+        assert response.cookies.get(SESSION_COOKIE) is None
+    finally:
+        app.dependency_overrides.pop(get_angel_one_service, None)
+
 def test_private_api_rejects_missing_personal_session():
     unauthenticated = TestClient(app)
     response = unauthenticated.get("/api/v1/system/settings")
