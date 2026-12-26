@@ -1040,9 +1040,48 @@ document.querySelectorAll("[data-log-category]").forEach((button) => {
   });
 });
 document.getElementById("refresh-api-logs")?.addEventListener("click", () => loadApiLogs());
+async function loadLogRetention() {
+  const select = document.getElementById("log-retention-days");
+  const status = document.getElementById("log-retention-status");
+  if (!select || !status) return;
+  try {
+    const response = await viewModels.system.request("/api/v1/system/log-retention");
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || "Could not load retention setting.");
+    select.value = String(data.days);
+    status.textContent = "Currently retaining logs for " + data.days + " day(s). Older records are automatically deleted.";
+  } catch (error) {
+    status.textContent = error.message || "Retention setting unavailable.";
+  }
+}
+document.getElementById("save-log-retention")?.addEventListener("click", async () => {
+  const select = document.getElementById("log-retention-days");
+  const button = document.getElementById("save-log-retention");
+  const status = document.getElementById("log-retention-status");
+  if (!select || !button || !status) return;
+  if (!client.accessKey && !(await requestApplicationAccess())) return;
+  button.disabled = true;
+  button.textContent = "Saving…";
+  try {
+    const response = await viewModels.system.request("/api/v1/system/log-retention", {
+      method: "PUT", headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({days:Number(select.value)})
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.detail || "Could not save retention setting.");
+    status.textContent = data.message || "Retention setting saved.";
+    await loadApiLogs(activeLogCategory);
+  } catch (error) {
+    status.textContent = error.message || "Retention setting could not be saved.";
+  } finally {
+    button.disabled = false;
+    button.textContent = "Save retention";
+  }
+});
+
 
 window.addEventListener("hashchange", () => {
-  if (location.hash === "#logs") loadApiLogs(activeLogCategory);
+  if (location.hash === "#logs") { loadApiLogs(activeLogCategory); loadLogRetention(); }
 });
 if (location.hash === "#logs") loadApiLogs(activeLogCategory);
 
