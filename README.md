@@ -81,7 +81,7 @@ alembic upgrade head
 python -m uvicorn backend.app.main:app --reload
 ```
 
-Open http://127.0.0.1:8000 and http://127.0.0.1:8000/docs. The dashboard prompts for the application access key before protected API requests.
+Open http://127.0.0.1:8000 and http://127.0.0.1:8000/docs. Protected API requests require a short-lived personal browser session created by connecting Angel One with your MPIN.
 
 ## Market data sources and default demo mode
 
