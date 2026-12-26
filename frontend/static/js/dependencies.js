@@ -1,3 +1,4 @@
+import { environment } from "./config/environment.js";
 import { ApiClient } from "./api/api-client.js";
 import { ApiHandler } from "./api/api-handler.js";
 import { MarketApi } from "./api/market-api.js";
@@ -15,7 +16,11 @@ import { StaticDataViewModel } from "./viewmodels/static-data-viewmodel.js";
 
 /** Composition root: construct dependencies once and inject them into ViewModels. */
 export function createAppDependencies(overrides = {}) {
-  const client = overrides.client || new ApiClient({ fetchImplementation: overrides.fetchImplementation });
+  const client = overrides.client || new ApiClient({
+    baseUrl: environment.apiBaseUrl,
+    clientEnvironment: environment.apiClientHeader,
+    fetchImplementation: overrides.fetchImplementation,
+  });
   const marketApi = overrides.marketApi || new MarketApi(client);
   const brokerApi = overrides.brokerApi || new BrokerApi(client);
   const tradingApi = overrides.tradingApi || new TradingApi(client);
@@ -33,5 +38,5 @@ export function createAppDependencies(overrides = {}) {
     backtest: new BacktestViewModel({ apiHandler }),
     staticData: new StaticDataViewModel({ apiHandler }),
   };
-  return { client, marketApi, brokerApi, tradingApi, systemApi, backtestApi, staticDataApi, apiHandler, viewModels };
+  return { client, marketApi, brokerApi, tradingApi, systemApi, backtestApi, staticDataApi, apiHandler, viewModels, environment };
 }
