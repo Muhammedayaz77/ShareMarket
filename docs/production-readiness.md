@@ -4,7 +4,7 @@
 - [x] Root-level Passenger WSGI adapter for FastAPI.
 - [x] ASGI-to-WSGI dependency declared.
 - [x] Dedicated production MySQL required by production configuration.
-- [x] 32-character minimum private application access key required.
+- [x] Expiring signed personal browser session with CSRF protection implemented; requires ANGEL_CREDENTIALS_ENCRYPTION_KEY.
 - [x] Auto trading and manual live orders rejected when enabled in production configuration.
 - [x] cPanel-specific setup and troubleshooting guide.
 - [ ] cPanel MySQL database and user created.
