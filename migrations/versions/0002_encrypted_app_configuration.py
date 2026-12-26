@@ -19,7 +19,7 @@ def upgrade() -> None:
             "app_configuration",
             Column("id", Integer(), primary_key=True),
             Column("encrypted_payload", Text(), nullable=False),
-            Column("updated_at", DateTime(timezone=True), nullable=True),
+            Column("updated_at", DateTime(timezone=True), nullable=False),
         )
 
 
