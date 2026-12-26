@@ -1043,6 +1043,7 @@ document.getElementById("refresh-api-logs")?.addEventListener("click", () => loa
 window.addEventListener("hashchange", () => {
   if (location.hash === "#logs") loadApiLogs(activeLogCategory);
 });
+if (location.hash === "#logs") loadApiLogs(activeLogCategory);
 
 
 // Dedicated NIFTY 50 and SENSEX research workflow.
