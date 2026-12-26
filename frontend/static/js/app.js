@@ -2,7 +2,25 @@ import { initializePriceChart } from "./services/chart.js";
 import { createAppDependencies } from "./dependencies.js";
 
 // Dependency composition root: inject the central API facade into UI workflows.
-const { client, viewModels } = createAppDependencies();
+const { client, viewModels, environment } = createAppDependencies();
+
+document.documentElement.dataset.environment = environment.mode;
+const environmentBadge = document.querySelector("#deployment-environment");
+if (environmentBadge) {
+  environmentBadge.textContent = environment.label;
+  environmentBadge.title = environment.mode === "github-preview"
+    ? "GitHub Pages uses the live production API in read-only mode."
+    : environment.label;
+}
+const environmentAccountLabel = document.querySelector("#deployment-environment-label");
+if (environmentAccountLabel) environmentAccountLabel.textContent = environment.label;
+if (environment.mode === "github-preview") {
+  const notice = document.querySelector("#environment-notice");
+  if (notice) {
+    notice.hidden = false;
+    notice.textContent = "GitHub preview · Connected to the live production API for reading data. Write actions and broker session controls are blocked to protect production.";
+  }
+}
 
 /* Persist the user's Medical Green light/dark theme preference. */
 const themeToggle = document.querySelector("#theme-toggle");

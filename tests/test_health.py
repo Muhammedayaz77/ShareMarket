@@ -142,3 +142,32 @@ def test_angel_settings_update_persists_only_ciphertext(monkeypatch):
                 db.delete(row)
         monkeypatch.delenv("ANGEL_CREDENTIALS_ENCRYPTION_KEY", raising=False)
         get_settings.cache_clear()
+
+
+def test_github_preview_can_read_production_api_data():
+    response = client.get("/api/v1/system/settings", headers={
+        "X-ShareMarket-Client-Environment": "github-preview",
+    })
+    assert response.status_code == 200
+    assert response.json()["trading_mode"] == "paper"
+
+
+def test_github_preview_blocks_mutating_requests_before_route_execution():
+    response = client.post("/api/v1/trading/paper/orders", json={}, headers={
+        "X-ShareMarket-Client-Environment": "github-preview",
+    })
+    assert response.status_code == 403
+    assert "read-only" in response.json()["detail"].lower()
+
+
+def test_github_pages_cors_preflight_allows_required_headers():
+    response = client.options(
+        "/api/v1/system/settings",
+        headers={
+            "Origin": "https://muhammedayaz77.github.io",
+            "Access-Control-Request-Method": "GET",
+            "Access-Control-Request-Headers": "x-sharemarket-access-key,x-sharemarket-client-environment",
+        },
+    )
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == "https://muhammedayaz77.github.io"

@@ -5,6 +5,7 @@ import logging
 import secrets
 
 from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -55,7 +56,35 @@ async def require_personal_app_access(request: Request, call_next):
             return JSONResponse(status_code=503, content={"detail": "Application access is not configured on the backend."})
         if not secrets.compare_digest(supplied, expected):
             return JSONResponse(status_code=401, content={"detail": "Application access key is missing or invalid."})
+        client_environment = request.headers.get("x-sharemarket-client-environment", "").lower()
+        if client_environment == "github-preview" and request.method not in {"GET", "HEAD", "OPTIONS"}:
+            return JSONResponse(
+                status_code=403,
+                content={"detail": "GitHub preview is read-only. Use the local FastAPI environment for write and broker-session workflows."},
+            )
     return await call_next(request)
+
+
+# CORS is deliberately restricted to the exact GitHub Pages origin. The app
+# continues to use same-origin requests on local and production deployments.
+allowed_origins = [
+    origin.strip()
+    for origin in settings.cors_allowed_origins.split(",")
+    if origin.strip()
+]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=allowed_origins,
+    allow_credentials=False,
+    allow_methods=["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=[
+        "Accept",
+        "Content-Type",
+        "X-ShareMarket-Access-Key",
+        "X-ShareMarket-Client-Environment",
+    ],
+    max_age=600,
+)
 
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
