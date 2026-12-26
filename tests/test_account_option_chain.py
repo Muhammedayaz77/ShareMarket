@@ -18,9 +18,9 @@ def test_nifty_option_master_filters_and_normalizes_only_nfo_index_options():
 
 
 def test_nifty_option_chain_returns_live_quotes_greeks_and_refresh_oi_delta(monkeypatch):
-    import os
     from fastapi.testclient import TestClient
     from backend.app.main import app
+    from backend.app.core.personal_session import issue_session
     from backend.app.core.dependencies import get_angel_one_service
     from backend.app.db.session import SessionLocal, init_db
     from backend.app.models.entities import Instrument, OptionQuoteSnapshot
@@ -65,8 +65,10 @@ def test_nifty_option_chain_returns_live_quotes_greeks_and_refresh_oi_delta(monk
 
     fake = FakeAngel()
     app.dependency_overrides[get_angel_one_service] = lambda: fake
-    client = TestClient(app, headers={"X-ShareMarket-Access-Key": os.environ.get(
-        "SHAREMARKET_ACCESS_KEY", "test-only-sharemarket-access-key-32chars")})
+    session_token, csrf_token = issue_session()
+    client = TestClient(app)
+    client.cookies.set("sharemarket_session", session_token)
+    client.cookies.set("sharemarket_csrf", csrf_token)
     try:
         first = client.get(f"/api/v1/broker/angelone/option-chain?expiry={expiry}&strikes_each_side=1")
         assert first.status_code == 200, first.text
