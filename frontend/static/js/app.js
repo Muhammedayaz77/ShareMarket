@@ -137,31 +137,50 @@ function ensureAngelPinDialog() {
       panel.id = "angel-api-settings-dialog";
       panel.className = "angel-settings-backdrop";
       panel.hidden = true;
-      panel.innerHTML = '<section class="angel-settings-card" role="dialog" aria-modal="true" aria-labelledby="angel-api-settings-title"><h2 id="angel-api-settings-title">Angel One API Settings</h2><p>Credential status is read from the secure backend configuration.</p><label for="angel-api-key-status">API Key</label><input id="angel-api-key-status" type="text" readonly><label for="angel-client-code-status">Client Code</label><input id="angel-client-code-status" type="text" readonly><label for="angel-totp-status">TOTP Secret</label><input id="angel-totp-status" type="text" readonly><label for="angel-api-ip-status">Server Public IP</label><input id="angel-api-ip-status" type="text" readonly value="Checking…"><p class="angel-settings-note">For security, saved secrets are never sent to the browser or displayed here. To add or replace credentials, update the Python App environment variables in cPanel and restart the application. The observed IP is not proof of a static IP.</p><p id="angel-api-settings-message" class="angel-config-status" role="status"></p><div class="angel-pin-actions"><button type="button" id="angel-api-settings-close">Close</button></div></section>';
+      panel.innerHTML = '<section class="angel-settings-card" role="dialog" aria-modal="true" aria-labelledby="angel-api-settings-title"><h2 id="angel-api-settings-title">Angel One API Settings</h2><p>Update credentials securely. Values are encrypted on the backend and are never returned to this page.</p><form id="angel-api-settings-form" autocomplete="off"><label for="angel-api-key-status">Angel One API Key</label><input id="angel-api-key-status" type="password" autocomplete="new-password" required><label for="angel-client-code-status">Client Code</label><input id="angel-client-code-status" type="password" autocomplete="new-password" required><label for="angel-totp-status">TOTP Secret</label><input id="angel-totp-status" type="password" autocomplete="new-password" required><label for="angel-api-ip-status">Observed Server Public IP</label><input id="angel-api-ip-status" type="text" readonly value="Checking…"><p class="angel-settings-note">The observed egress IP may change and does not prove a static IP. If it changes, contact your hosting provider and update the registered IP through Angel One official process. This app cannot change Angel One whitelist.</p><p id="angel-api-settings-message" class="angel-config-status" role="status"></p><div class="angel-pin-actions"><button type="button" id="angel-api-settings-close">Cancel</button><button type="submit" id="angel-api-settings-update">Update</button></div></form></section>';
       document.body.append(panel);
-      panel.querySelector("#angel-api-settings-close").addEventListener("click", () => { panel.hidden = true; });
+      const settingsForm = panel.querySelector("#angel-api-settings-form");
+      panel.querySelector("#angel-api-settings-close").addEventListener("click", () => { settingsForm.reset(); panel.hidden = true; });
+      settingsForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const updateButton = panel.querySelector("#angel-api-settings-update");
+        const settingsMessage = panel.querySelector("#angel-api-settings-message");
+        updateButton.disabled = true;
+        settingsMessage.textContent = "Encrypting and saving credentials…";
+        try {
+          const response = await viewModels.broker.request("/api/v1/broker/angelone/settings", {
+            method: "PUT", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ api_key: panel.querySelector("#angel-api-key-status").value.trim(), client_code: panel.querySelector("#angel-client-code-status").value.trim(), totp_secret: panel.querySelector("#angel-totp-status").value.trim() })
+          });
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(data.detail || "Credential update failed.");
+          settingsForm.reset(); settingsMessage.textContent = data.message || "Credentials updated. Reconnect Angel One.";
+          await refreshBrokerStatus();
+        } catch (settingsError) { settingsMessage.textContent = settingsError.message || "Credential update failed."; }
+        finally { updateButton.disabled = false; }
+      });
     }
     panel.hidden = false;
     const message = panel.querySelector("#angel-api-settings-message");
     try {
       const [statusResponse, ipResponse] = await Promise.all([
-        viewModels.broker.request("/api/v1/broker/angelone/status", { headers: { Accept: "application/json" } }),
+        viewModels.broker.request("/api/v1/broker/angelone/settings", { headers: { Accept: "application/json" } }),
         viewModels.broker.request("/api/v1/broker/angelone/network-info", { headers: { Accept: "application/json" } })
       ]);
-      const status = await statusResponse.json();
-      const ip = await ipResponse.json();
+      const status = await statusResponse.json(); const ip = await ipResponse.json();
       if (!statusResponse.ok) throw new Error(status.detail || "Could not read broker configuration.");
       const fields = status.configured_fields || {};
-      panel.querySelector("#angel-api-key-status").value = fields.api_key ? "••••••••  Configured on server" : "Not configured";
-      panel.querySelector("#angel-client-code-status").value = fields.client_code ? "••••••••  Configured on server" : "Not configured";
-      panel.querySelector("#angel-totp-status").value = fields.totp_secret ? "••••••••  Configured on server" : "Not configured";
+      panel.querySelector("#angel-api-key-status").placeholder = fields.api_key ? "Configured — enter replacement API key" : "Enter API key";
+      panel.querySelector("#angel-client-code-status").placeholder = fields.client_code ? "Configured — enter replacement client code" : "Enter client code";
+      panel.querySelector("#angel-totp-status").placeholder = fields.totp_secret ? "Configured — enter replacement TOTP secret" : "Enter TOTP secret";
       panel.querySelector("#angel-api-ip-status").value = ip.public_ip || "Unable to detect server public IP";
-      message.textContent = status.configured ? "All required Angel One credentials are configured." : "One or more required credentials are missing in cPanel.";
+      message.textContent = status.storage_ready ? (status.configured ? "Credentials are configured. Enter all three values to replace them." : "Credential storage ready. Enter all three credentials.") : "Configure ANGEL_CREDENTIALS_ENCRYPTION_KEY in the backend environment before using Update.";
     } catch (settingsError) { message.textContent = settingsError.message || "Settings could not be loaded."; }
   }
   dialog.querySelector("#angel-pin-cancel").addEventListener("click", close);
   dialog.querySelector("#angel-pin-done").addEventListener("click", close);
   dialog.querySelector("#angel-api-settings-open").addEventListener("click", openApiSettings);
+  dialog._openApiSettings = openApiSettings;
   dialog._show = function () {
     dialog.hidden = false;
     form.hidden = angelSessionConnected;
@@ -227,6 +246,7 @@ async function connectToAngelOne(button) {
 connectButtons.forEach((button) => {
   button.addEventListener("click", () => connectToAngelOne(button));
 });
+document.getElementById("open-angel-api-settings")?.addEventListener("click", () => ensureAngelPinDialog()._openApiSettings());
 function requestApplicationAccess() {
   if (client.accessKey) return Promise.resolve(true);
 
