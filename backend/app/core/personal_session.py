@@ -4,6 +4,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import hmac
+import secrets
 import time
 
 from backend.app.core.config import get_settings
@@ -30,36 +31,38 @@ def _signature(value: str, purpose: str) -> str:
     return hmac.new(_signing_key(), f"{purpose}:{value}".encode(), hashlib.sha256).hexdigest()
 
 
-def issue_session(now: int | None = None) -> tuple[str, str]:
-    issued_at = int(time.time() if now is None else now)
-    session = f"{issued_at}.{_signature(str(issued_at), 'session')}"
-    csrf_nonce = f"{issued_at}.{_signature(str(issued_at), 'csrf')}"
-    return session, csrf_nonce
-
-
-def validate_session(value: str | None, now: int | None = None) -> bool:
+def _valid_signed_value(value: str | None, purpose: str, now: int | None = None) -> bool:
     if not value:
         return False
     try:
-        issued_text, supplied = value.split(".", 1)
+        issued_text, nonce, supplied = value.split(".", 2)
         issued_at = int(issued_text)
     except (ValueError, TypeError):
         return False
     current = int(time.time() if now is None else now)
     if issued_at > current + 60 or current - issued_at > SESSION_TTL_SECONDS:
         return False
-    return hmac.compare_digest(supplied, _signature(issued_text, "session"))
+    payload = f"{issued_text}.{nonce}"
+    return hmac.compare_digest(supplied, _signature(payload, purpose))
+
+
+def issue_session(now: int | None = None) -> tuple[str, str]:
+    issued_at = str(int(time.time() if now is None else now))
+    session_nonce = secrets.token_urlsafe(32)
+    csrf_nonce = secrets.token_urlsafe(32)
+    session_payload = f"{issued_at}.{session_nonce}"
+    csrf_payload = f"{issued_at}.{csrf_nonce}"
+    return (
+        f"{session_payload}.{_signature(session_payload, 'session')}",
+        f"{csrf_payload}.{_signature(csrf_payload, 'csrf')}",
+    )
+
+
+def validate_session(value: str | None, now: int | None = None) -> bool:
+    return _valid_signed_value(value, "session", now)
 
 
 def validate_csrf(cookie_value: str | None, header_value: str | None) -> bool:
     if not cookie_value or not header_value or not hmac.compare_digest(cookie_value, header_value):
         return False
-    try:
-        issued_text, supplied = cookie_value.split(".", 1)
-        issued_at = int(issued_text)
-    except (ValueError, TypeError):
-        return False
-    current = int(time.time())
-    if issued_at > current + 60 or current - issued_at > SESSION_TTL_SECONDS:
-        return False
-    return hmac.compare_digest(supplied, _signature(issued_text, "csrf"))
+    return _valid_signed_value(cookie_value, "csrf")
