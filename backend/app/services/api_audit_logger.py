@@ -4,13 +4,15 @@ from __future__ import annotations
 import json
 import logging
 import re
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
 from backend.app.core.config import get_settings
+from backend.app.db.session import SessionLocal
+from backend.app.models.entities import ApiAuditLog, AppRuntimeSetting
 
 _SENSITIVE_KEYS = {
     "apikey", "clientcode", "pin", "password", "secret", "totp", "totpsecret",
@@ -92,8 +94,21 @@ class ApiAuditLogger:
                 json.dumps(record, ensure_ascii=False, separators=(",", ":"), default=str)
             )
         except OSError:
-            # Diagnostics must never take down a market-data or broker request.
             logging.getLogger("sharemarket.api_audit").exception("Could not write API audit log")
+        try:
+            with SessionLocal() as db:
+                db.add(ApiAuditLog(
+                    event_id=str(record.get("event_id", "")),
+                    category=kind,
+                    operation=str(record.get("operation", "API event"))[:255],
+                    timestamp=datetime.fromisoformat(record["timestamp"]),
+                    payload={key: value for key, value in record.items()
+                             if key not in {"event_id", "operation", "timestamp"}},
+                ))
+                db.commit()
+                self.purge_expired(session=db)
+        except Exception:
+            logging.getLogger("sharemarket.api_audit").exception("Could not persist API audit record")
 
     def request(self, operation: str, payload: Any = None) -> str:
         event_id = uuid4().hex
@@ -127,29 +142,86 @@ class ApiAuditLogger:
             "error": error, "duration_ms": round(duration_ms, 2) if duration_ms is not None else None,
         })
 
+    DEFAULT_RETENTION_DAYS = 3
+
+    def retention_days(self, db=None) -> int:
+        own_session = db is None
+        session = db or SessionLocal()
+        try:
+            setting = session.get(AppRuntimeSetting, "api_log_retention_days")
+            if setting is None:
+                return self.DEFAULT_RETENTION_DAYS
+            try:
+                return max(1, min(30, int(setting.value)))
+            except (TypeError, ValueError):
+                return self.DEFAULT_RETENTION_DAYS
+        finally:
+            if own_session:
+                session.close()
+
+    def set_retention_days(self, days: int, db=None) -> int:
+        if not 1 <= int(days) <= 30:
+            raise ValueError("Log retention must be between 1 and 30 days.")
+        own_session = db is None
+        session = db or SessionLocal()
+        try:
+            setting = session.get(AppRuntimeSetting, "api_log_retention_days")
+            now = datetime.now(timezone.utc)
+            if setting is None:
+                session.add(AppRuntimeSetting(key="api_log_retention_days", value=str(days), updated_at=now))
+            else:
+                setting.value = str(days)
+                setting.updated_at = now
+            session.commit()
+            self.purge_expired(session=session)
+            return int(days)
+        except Exception:
+            session.rollback()
+            raise
+        finally:
+            if own_session:
+                session.close()
+
+    def purge_expired(self, session=None) -> int:
+        """Delete DB records older than the selected retention window."""
+        own_session = session is None
+        db = session or SessionLocal()
+        try:
+            days = self.retention_days(db)
+            cutoff = datetime.now(timezone.utc) - timedelta(days=days)
+            deleted = db.query(ApiAuditLog).filter(ApiAuditLog.timestamp < cutoff).delete(synchronize_session=False)
+            db.commit()
+            return int(deleted)
+        except Exception:
+            db.rollback()
+            logging.getLogger("sharemarket.api_audit").exception("Could not purge expired API audit records")
+            return 0
+        finally:
+            if own_session:
+                db.close()
+
     def records(self, kind: str, limit: int = 100) -> list[dict[str, Any]]:
         if kind not in {"request", "response", "error"}:
             raise ValueError("Unsupported log category.")
-        configured = get_settings().api_log_dir
-        repo_root = Path(__file__).resolve().parents[3]
-        log_dir = Path(configured).expanduser() if configured else repo_root / "logs"
-        filename = {"request": "apiRequest.log", "response": "apiResponse.log", "error": "apiError.log"}[kind]
-        path = log_dir / filename
-        if not path.exists():
-            return []
-        result: list[dict[str, Any]] = []
-        try:
-            with path.open("r", encoding="utf-8") as handle:
-                for line in handle:
-                    try:
-                        item = json.loads(line)
-                    except (json.JSONDecodeError, TypeError):
-                        continue
-                    if isinstance(item, dict):
-                        result.append(item)
-        except OSError:
-            return []
-        return list(reversed(result[-max(1, min(int(limit), 200)):]))
+        self.purge_expired()
+        with SessionLocal() as db:
+            rows = (
+                db.query(ApiAuditLog)
+                .filter(ApiAuditLog.category == kind)
+                .order_by(ApiAuditLog.timestamp.desc(), ApiAuditLog.id.desc())
+                .limit(max(1, min(int(limit), 200)))
+                .all()
+            )
+            return [
+                {
+                    "timestamp": row.timestamp.isoformat() if row.timestamp else None,
+                    "event_id": row.event_id,
+                    "operation": row.operation,
+                    **(row.payload or {}),
+                }
+                for row in rows
+            ]
+
 
 
 api_audit_logger = ApiAuditLogger()
