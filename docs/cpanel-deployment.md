@@ -57,6 +57,21 @@ alembic upgrade head
 
 If the cPanel terminal starts outside the repository, change to the actual repository path first. Do not run Alembic until the production DATABASE_URL is set correctly.
 
+### If cPanel Terminal is not available
+
+You do not need cPanel Terminal just to create the new tables in this release. On application startup, `init_db()` calls SQLAlchemy `Base.metadata.create_all()`; it creates missing tables, including `api_audit_logs` and `option_quote_snapshots`, after the updated models are deployed. Therefore:
+1. Use **Git Version Control → Update from Remote**.
+2. Open **Setup Python App → Restart**.
+3. Open the website and check **Logs**, **My Profile & Funds**, and **NIFTY Option Chain**.
+
+For Alembic revision tracking (recommended, but not required for these additive tables), use **cPanel → Cron Jobs** as a one-time command if Terminal is unavailable. Copy the exact Python executable path shown on the Setup Python App page and use this command, replacing the placeholders:
+
+```bash
+cd /home/CPANEL_USER/Repositories/ShareMarket && /home/CPANEL_USER/virtualenv/Repositories/ShareMarket/3.11/bin/python -m alembic upgrade head >> /home/CPANEL_USER/sharemarket-migration.log 2>&1
+```
+
+Schedule it every minute temporarily, check `sharemarket-migration.log` for a successful upgrade, then remove the cron entry immediately. Do not guess the virtualenv path or run the command against the wrong database. The application must already have the production `DATABASE_URL` configured.
+
 ## 5. Set environment variables in Python App
 
 Set these in the cPanel Python App environment-variable section. Do not commit them to GitHub and do not send them in chat.
