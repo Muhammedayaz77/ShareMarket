@@ -131,6 +131,10 @@ function ensureAngelPinDialog() {
     }, 1000);
   }
   async function openApiSettings() {
+    if (!client.accessKey) {
+      const unlocked = await requestApplicationAccess();
+      if (!unlocked) return;
+    }
     let panel = document.getElementById("angel-api-settings-dialog");
     if (!panel) {
       panel = document.createElement("div");
