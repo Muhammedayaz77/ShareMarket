@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     api_log_dir: str = ""
     database_url: str = "sqlite:///./data/sharemarket.db"
     sharemarket_access_key: str = ""
+    cors_allowed_origins: str = "https://muhammedayaz77.github.io"
     seed_historical_csv_on_startup: bool = False
     market_data_mode: Literal["demo", "historical", "live"] = "demo"
     trading_mode: str = "paper"
