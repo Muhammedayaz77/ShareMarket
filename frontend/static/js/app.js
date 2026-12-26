@@ -294,13 +294,13 @@ function requestApplicationAccess() {
     if (!key) return;
     submit.disabled = true;
     error.textContent = "Verifying…";
-    client.setAccessKey(key);
     try {
-      const response = await client.request("/api/v1/system/settings");
+      const response = await client.verifyAccessKey(key);
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
         throw new Error(data.detail || "Access verification failed.");
       }
+      client.setAccessKey(key);
       input.value = "";
       overlay.remove();
       await refreshBrokerStatus();
