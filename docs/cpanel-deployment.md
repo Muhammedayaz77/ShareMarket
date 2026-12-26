@@ -89,7 +89,7 @@ Add Angel One values only after verifying the broker account and only in cPanel 
 - ANGEL_CLIENT_CODE
 - ANGEL_TOTP_SECRET
 - ANGEL_CREDENTIALS_ENCRYPTION_KEY (required for in-dashboard encrypted credential updates; generate once using the command in the section below)
-- `API_LOG_DIR` (optional; use a private writable directory for `apiRequest.log` and `apiResponse.log`; default is the repository-root `logs/` directory)
+- `API_LOG_DIR` (optional; use a private writable directory for `apiRequest.log`, `apiResponse.log` and `apiError.log`; default is the repository-root `logs/` directory)
 
 Do not add the trading PIN. It is entered in the dashboard login dialog for the session.
 
@@ -110,6 +110,8 @@ Click Restart on the Python App page. Then verify:
 - Enter the private application access key in the dashboard.
 - System settings show paper mode and all live-order controls disabled.
 - Database-backed features work after a test record is saved and read back.
+- Open the Angel One login dialog, click **Update** beside Submit/Cancel, and confirm the server public IP is saved and remains visible after closing/reopening the dialog.
+- Open **Logs** in the sidebar and check API Request, API Response and Error tabs.
 
 The public /api/health endpoint is a liveness check only. It does not prove database readiness, Angel One connectivity, fresh market data or trading readiness.
 
@@ -136,4 +138,6 @@ Set `ANGEL_CREDENTIALS_ENCRYPTION_KEY` as a cPanel Python App environment variab
 python -c "import secrets,base64; print(base64.urlsafe_b64encode(secrets.token_bytes(32)).decode())"
 ```
 
-Keep the same key in a secure password manager/backup and do not rotate or delete it while encrypted credentials exist in the database. The dashboard stores API Key, Client Code and TOTP seed encrypted with AES-256-GCM. The private `SHAREMARKET_ACCESS_KEY` is separate and remains environment-only. The observed public IP is informational; Angel One IP registration must be completed through the broker's official process and cannot be changed by this app.
+Keep the same key in a secure password manager/backup and do not rotate or delete it while encrypted credentials exist in the database. The dashboard stores API Key, Client Code and TOTP seed encrypted with AES-256-GCM. The private `SHAREMARKET_ACCESS_KEY` is separate and remains environment-only. The Angel One login dialog's **Update** button fetches the current server public egress IP and stores it in the `app_runtime_settings` database table. It displays the saved IP and last-updated time; if the lookup fails, the previous saved IP remains unchanged. Run `alembic upgrade head` after pulling this release so the table exists. The app does not change Angel One's IP whitelist; update that manually through the broker's official process.
+
+The sidebar **Logs** page shows API Request, API Response and Error records from the server. The viewer is protected by `SHAREMARKET_ACCESS_KEY`. The middleware records API method/path/query/client metadata, HTTP status and sanitized JSON response data; request bodies and headers are intentionally excluded. Credentials and tokens are redacted. Configure `API_LOG_DIR` to a private writable directory with persistent storage if logs must survive deployments.

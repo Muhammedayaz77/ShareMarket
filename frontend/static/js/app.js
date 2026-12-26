@@ -114,7 +114,7 @@ function ensureAngelPinDialog() {
   dialog.id = "angel-pin-dialog";
   dialog.className = "angel-pin-backdrop";
   dialog.hidden = true;
-  dialog.innerHTML = '<section class="angel-pin-card" role="dialog" aria-modal="true" aria-labelledby="angel-pin-title"><h2 id="angel-pin-title">Connect Angel One</h2><p>Enter your Angel One MPIN to start a secure login session.</p><form id="angel-pin-form" autocomplete="off"><label for="angel-pin-input">Angel One MPIN</label><input id="angel-pin-input" type="password" inputmode="numeric" pattern="[0-9]{4,6}" minlength="4" maxlength="6" autocomplete="off" required><p class="angel-pin-error" id="angel-pin-error" role="alert"></p><div class="angel-pin-actions"><button type="button" id="angel-pin-cancel">Cancel</button><button type="button" id="angel-api-settings-open">API Settings</button><button type="submit" id="angel-pin-submit">Login</button></div></form><div id="angel-session-actions" hidden><p>Angel One session connected.</p><div class="angel-pin-actions"><button type="button" id="angel-disconnect">Disconnect</button><button type="button" id="angel-pin-done">Done</button></div></div></section>';
+  dialog.innerHTML = '<section class="angel-pin-card" role="dialog" aria-modal="true" aria-labelledby="angel-pin-title"><h2 id="angel-pin-title">Connect Angel One</h2><p>Enter your Angel One MPIN to start a secure login session.</p><form id="angel-pin-form" autocomplete="off"><label for="angel-pin-input">Angel One MPIN</label><input id="angel-pin-input" type="password" inputmode="numeric" pattern="[0-9]{4,6}" minlength="4" maxlength="6" autocomplete="off" required><p class="angel-pin-error" id="angel-pin-error" role="alert"></p><div class="angel-pin-actions"><button type="submit" id="angel-pin-submit">Submit</button><button type="button" id="angel-pin-cancel">Cancel</button></div></form><div class="angel-pin-actions"><button type="button" id="angel-pin-update-ip">Update</button></div><p class="angel-pin-ip">Server public IP: <strong id="angel-pin-public-ip">Not saved yet</strong></p><p class="angel-pin-error" id="angel-pin-ip-status" role="status"></p><div id="angel-session-actions" hidden><p>Angel One session connected.</p><div class="angel-pin-actions"><button type="button" id="angel-disconnect">Disconnect</button><button type="button" id="angel-pin-done">Done</button></div></div></section>';
   document.body.append(dialog);
   const input = dialog.querySelector("#angel-pin-input");
   const form = dialog.querySelector("#angel-pin-form");
@@ -128,7 +128,7 @@ function ensureAngelPinDialog() {
     cooldownTimer = null;
     cooldownRemaining = 0;
     submit.disabled = false;
-    submit.textContent = "Login";
+    submit.textContent = "Submit";
     input.value = "";
     error.textContent = "";
     dialog.hidden = true;
@@ -145,7 +145,7 @@ function ensureAngelPinDialog() {
       cooldownTimer = null;
       cooldownRemaining = 0;
       submit.disabled = false;
-      submit.textContent = "Login";
+      submit.textContent = "Submit";
     }, 1000);
   }
   async function openApiSettings() {
@@ -211,7 +211,47 @@ function ensureAngelPinDialog() {
   }
   dialog.querySelector("#angel-pin-cancel").addEventListener("click", close);
   dialog.querySelector("#angel-pin-done").addEventListener("click", close);
-  dialog.querySelector("#angel-api-settings-open").addEventListener("click", openApiSettings);
+  async function refreshSavedServerIp() {
+    const ipLabel = dialog.querySelector("#angel-pin-public-ip");
+    const statusLabel = dialog.querySelector("#angel-pin-ip-status");
+    try {
+      const response = await viewModels.broker.request("/api/v1/broker/angelone/network-info", { headers: { Accept: "application/json" } });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.detail || "Could not load saved server IP.");
+      if (ipLabel) ipLabel.textContent = data.public_ip || "Not saved yet — click Update";
+      if (statusLabel) statusLabel.textContent = data.updated_at ? "Last saved: " + new Date(data.updated_at).toLocaleString("en-IN") : "No IP has been saved yet.";
+    } catch (error) {
+      if (ipLabel) ipLabel.textContent = "Unavailable";
+      if (statusLabel) statusLabel.textContent = error.message || "Could not load saved server IP.";
+    }
+  }
+  async function updateServerIp() {
+    const updateButton = dialog.querySelector("#angel-pin-update-ip");
+    const ipLabel = dialog.querySelector("#angel-pin-public-ip");
+    const statusLabel = dialog.querySelector("#angel-pin-ip-status");
+    if (environment.readOnly) {
+      if (statusLabel) statusLabel.textContent = "GitHub preview is read-only. Use the production website to save the server IP.";
+      return;
+    }
+    updateButton.disabled = true;
+    updateButton.textContent = "Updating…";
+    if (statusLabel) statusLabel.textContent = "Fetching current server public IP…";
+    try {
+      const response = await viewModels.broker.request("/api/v1/broker/angelone/network-info/refresh", { method: "POST" });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.detail || "Server IP update failed.");
+      if (ipLabel) ipLabel.textContent = data.public_ip || "Unavailable";
+      if (statusLabel) statusLabel.textContent = data.message || "Server IP saved.";
+    } catch (error) {
+      const failureMessage = error.message || "Server IP update failed.";
+      await refreshSavedServerIp();
+      if (statusLabel) statusLabel.textContent = failureMessage + " Previous saved IP was kept.";
+    } finally {
+      updateButton.disabled = false;
+      updateButton.textContent = "Update";
+    }
+  }
+  dialog.querySelector("#angel-pin-update-ip").addEventListener("click", updateServerIp);
   dialog._openApiSettings = openApiSettings;
   dialog._show = function () {
     dialog.hidden = false;
@@ -219,7 +259,8 @@ function ensureAngelPinDialog() {
     actions.hidden = !angelSessionConnected;
     input.value = "";
     error.textContent = "";
-    if (!cooldownRemaining) { submit.disabled = false; submit.textContent = "Login"; }
+    if (!cooldownRemaining) { submit.disabled = false; submit.textContent = "Submit"; }
+    refreshSavedServerIp();
     if (!angelSessionConnected) input.focus();
   };
   dialog.querySelector("#angel-disconnect").addEventListener("click", async function () {
@@ -878,12 +919,12 @@ const workspaceTitles = {
   dashboard:"Trading Dashboard", "indices-analysis":"NIFTY 50 & SENSEX", scanner:"Market Scanner", charts:"Charts & Analysis",
   "market-depth":"Market Depth", patterns:"Candlestick Patterns", orders:"Orders",
   positions:"Positions", journal:"Trade Journal", backtesting:"Backtesting",
-  risk:"Risk Management", broker:"Broker Connection", settings:"Settings"
+  risk:"Risk Management", broker:"Broker Connection", settings:"Settings", logs:"Logs"
 };
 const workspaceArticlePages = {
   "live-market-panel":"dashboard", "indices-analysis":"indices-analysis", scanner:"scanner", "chart-workspace":"charts", "market-depth":"market-depth",
   "candlestick-patterns":"patterns", positions:"positions", journal:"journal",
-  backtesting:"backtesting", risk:"risk", broker:"broker", settings:"settings"
+  backtesting:"backtesting", risk:"risk", broker:"broker", settings:"settings", logs:"logs"
 };
 function renderWorkspacePage() {
   const requested=(location.hash||"#dashboard").slice(1);
@@ -936,6 +977,74 @@ function renderWorkspacePage() {
 }
 window.addEventListener("hashchange",renderWorkspacePage);
 renderWorkspacePage();
+
+let activeLogCategory = "request";
+function renderApiLogs(items) {
+  const list = document.getElementById("api-logs-list");
+  if (!list) return;
+  list.replaceChildren();
+  if (!items?.length) {
+    const empty = document.createElement("p");
+    empty.className = "compact-empty";
+    empty.textContent = "No records found for this category.";
+    list.append(empty);
+    return;
+  }
+  for (const item of items) {
+    const article = document.createElement("article");
+    article.className = "api-log-entry";
+    const heading = document.createElement("div");
+    heading.className = "api-log-entry-heading";
+    const operation = document.createElement("strong");
+    operation.textContent = item.operation || "API event";
+    const timestamp = document.createElement("time");
+    timestamp.textContent = item.timestamp ? new Date(item.timestamp).toLocaleString("en-IN") : "Unknown time";
+    heading.append(operation, timestamp);
+    const detail = document.createElement("pre");
+    detail.textContent = JSON.stringify(item, null, 2);
+    article.append(heading, detail);
+    list.append(article);
+  }
+}
+async function loadApiLogs(category = activeLogCategory) {
+  const status = document.getElementById("api-logs-status");
+  const refresh = document.getElementById("refresh-api-logs");
+  activeLogCategory = category;
+  if (!client.accessKey) {
+    const unlocked = await requestApplicationAccess();
+    if (!unlocked) return;
+  }
+  if (status) status.textContent = "Loading " + category + " logs…";
+  if (refresh) refresh.disabled = true;
+  try {
+    const response = await viewModels.system.request("/api/v1/system/logs?category=" + encodeURIComponent(category) + "&limit=100");
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.detail || "Could not load API logs.");
+    renderApiLogs(data.items || []);
+    if (status) status.textContent = (data.count || 0) + " " + category + " records · newest first · sensitive values redacted.";
+  } catch (error) {
+    if (status) status.textContent = error.message || "API logs unavailable.";
+    renderApiLogs([]);
+  } finally {
+    if (refresh) refresh.disabled = false;
+  }
+}
+document.querySelectorAll("[data-log-category]").forEach((button) => {
+  button.addEventListener("click", () => {
+    document.querySelectorAll("[data-log-category]").forEach((tab) => {
+      const selected = tab === button;
+      tab.classList.toggle("active", selected);
+      tab.setAttribute("aria-selected", String(selected));
+    });
+    loadApiLogs(button.dataset.logCategory);
+  });
+});
+document.getElementById("refresh-api-logs")?.addEventListener("click", () => loadApiLogs());
+
+window.addEventListener("hashchange", () => {
+  if (location.hash === "#logs") loadApiLogs(activeLogCategory);
+});
+if (location.hash === "#logs") loadApiLogs(activeLogCategory);
 
 
 // Dedicated NIFTY 50 and SENSEX research workflow.

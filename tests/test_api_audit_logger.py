@@ -73,3 +73,23 @@ def test_request_and_response_are_written_to_separate_files(tmp_path, monkeypatc
         for handler in logger.handlers:
             handler.close()
             logger.removeHandler(handler)
+
+
+
+def test_error_records_are_written_and_read_newest_first(tmp_path, monkeypatch):
+    monkeypatch.setattr(
+        audit_module,
+        "get_settings",
+        lambda: SimpleNamespace(api_log_dir=str(tmp_path)),
+    )
+    audit = audit_module.ApiAuditLogger()
+    event_one = audit.request("GET /api/v1/test")
+    audit.error(event_one, "GET /api/v1/test", status_code=500, error={"detail": "failure"})
+    event_two = audit.request("GET /api/v1/other")
+    audit.response(event_two, "GET /api/v1/other", success=True, status_code=200, response={"ok": True})
+    assert audit.records("error", 10)[0]["event_id"] == event_one
+    assert audit.records("response", 10)[0]["event_id"] == event_two
+    for logger in audit._loggers.values():
+        for handler in logger.handlers:
+            handler.close()
+            logger.removeHandler(handler)

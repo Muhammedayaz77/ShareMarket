@@ -118,3 +118,11 @@ class AppConfiguration(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     encrypted_payload: Mapped[str] = mapped_column(Text, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, onupdate=utc_now)
+
+
+class AppRuntimeSetting(Base):
+    """Persistent runtime values such as the last observed server public IP."""
+    __tablename__ = "app_runtime_settings"
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    value: Mapped[str] = mapped_column(String(255), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, onupdate=utc_now)

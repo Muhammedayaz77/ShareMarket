@@ -37,6 +37,7 @@
         <a class="nav-link" href="#risk"><span>◈</span> Risk Management</a>
         <a class="nav-link" href="#broker"><span>⌘</span> Broker Connection</a>
         <a class="nav-link" href="#settings"><span>⚙</span> Settings</a>
+        <a class="nav-link" href="#logs"><span>▤</span> Logs</a>
       </nav>
       <div class="sidebar-bottom">
         <div class="account-card"><span class="account-avatar">A</span><span><strong>Personal Account</strong><small id="deployment-environment-label">LOCAL · LOCAL FASTAPI</small></span><span class="account-dot"></span></div>
@@ -127,6 +128,19 @@
       </section>
 
 
+      <section class="panel logs-panel" id="logs">
+        <div class="panel-heading">
+          <div><p class="eyebrow">SYSTEM DIAGNOSTICS</p><h3>API Logs</h3><p>Inspect requests, responses and errors recorded by this server. Sensitive credentials are redacted.</p></div>
+          <button id="refresh-api-logs" class="secondary-connect" type="button">Refresh logs</button>
+        </div>
+        <div class="log-tabs" role="tablist" aria-label="API log categories">
+          <button class="log-tab active" type="button" role="tab" aria-selected="true" data-log-category="request">API Request</button>
+          <button class="log-tab" type="button" role="tab" aria-selected="false" data-log-category="response">API Response</button>
+          <button class="log-tab" type="button" role="tab" aria-selected="false" data-log-category="error">Error</button>
+        </div>
+        <p id="api-logs-status" class="settings-help" role="status">Open this page to load recent API logs.</p>
+        <div id="api-logs-list" class="api-logs-list"><p class="compact-empty">No logs loaded.</p></div>
+      </section>
       <section class="panel settings-panel" id="settings">
         <div class="panel-heading">
           <div><p class="eyebrow">APPLICATION CONFIGURATION</p><h3>Settings</h3><p>Safe defaults loaded from the backend. Secret credentials are never displayed here.</p></div>

@@ -56,8 +56,8 @@ class ApiAuditLogger:
         self._loggers: dict[str, logging.Logger] = {}
 
     def _logger(self, kind: str) -> logging.Logger:
-        if kind not in {"request", "response"}:
-            raise ValueError("kind must be 'request' or 'response'.")
+        if kind not in {"request", "response", "error"}:
+            raise ValueError("kind must be 'request', 'response' or 'error'.")
         if kind in self._loggers:
             return self._loggers[kind]
 
@@ -70,7 +70,7 @@ class ApiAuditLogger:
         logger.setLevel(logging.INFO)
         logger.propagate = False
         if not logger.handlers:
-            filename = "apiRequest.log" if kind == "request" else "apiResponse.log"
+            filename = {"request": "apiRequest.log", "response": "apiResponse.log", "error": "apiError.log"}[kind]
             handler = RotatingFileHandler(
                 log_dir / filename,
                 maxBytes=2_000_000,
@@ -87,9 +87,13 @@ class ApiAuditLogger:
             "timestamp": datetime.now(timezone.utc).isoformat(),
             **sanitize(event),
         }
-        self._logger(kind).info(
-            json.dumps(record, ensure_ascii=False, separators=(",", ":"), default=str)
-        )
+        try:
+            self._logger(kind).info(
+                json.dumps(record, ensure_ascii=False, separators=(",", ":"), default=str)
+            )
+        except OSError:
+            # Diagnostics must never take down a market-data or broker request.
+            logging.getLogger("sharemarket.api_audit").exception("Could not write API audit log")
 
     def request(self, operation: str, payload: Any = None) -> str:
         event_id = uuid4().hex
@@ -109,15 +113,43 @@ class ApiAuditLogger:
         response: Any = None,
         error: str | None = None,
         duration_ms: float | None = None,
+        status_code: int | None = None,
     ) -> None:
         self._write("response", {
-            "event_id": event_id,
-            "operation": operation,
-            "success": success,
-            "response": response,
-            "error": error,
+            "event_id": event_id, "operation": operation, "success": success,
+            "status_code": status_code, "response": response, "error": error,
             "duration_ms": round(duration_ms, 2) if duration_ms is not None else None,
         })
+
+    def error(self, event_id: str, operation: str, *, error: Any, status_code: int | None = None, duration_ms: float | None = None) -> None:
+        self._write("error", {
+            "event_id": event_id, "operation": operation, "status_code": status_code,
+            "error": error, "duration_ms": round(duration_ms, 2) if duration_ms is not None else None,
+        })
+
+    def records(self, kind: str, limit: int = 100) -> list[dict[str, Any]]:
+        if kind not in {"request", "response", "error"}:
+            raise ValueError("Unsupported log category.")
+        configured = get_settings().api_log_dir
+        repo_root = Path(__file__).resolve().parents[3]
+        log_dir = Path(configured).expanduser() if configured else repo_root / "logs"
+        filename = {"request": "apiRequest.log", "response": "apiResponse.log", "error": "apiError.log"}[kind]
+        path = log_dir / filename
+        if not path.exists():
+            return []
+        result: list[dict[str, Any]] = []
+        try:
+            with path.open("r", encoding="utf-8") as handle:
+                for line in handle:
+                    try:
+                        item = json.loads(line)
+                    except (json.JSONDecodeError, TypeError):
+                        continue
+                    if isinstance(item, dict):
+                        result.append(item)
+        except OSError:
+            return []
+        return list(reversed(result[-max(1, min(int(limit), 200)):]))
 
 
 api_audit_logger = ApiAuditLogger()

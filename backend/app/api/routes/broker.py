@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-import socket
+import ipaddress
 
 import httpx
 from zoneinfo import ZoneInfo
@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field, SecretStr
 from backend.app.core.config import get_settings
 from backend.app.services.angel_one import AngelOneNotConfiguredError, AngelOneService, angel_one_service
 from backend.app.services.credential_vault import CredentialVaultError, get_saved_credentials, save_credentials
+from backend.app.models.entities import AppRuntimeSetting
 from backend.app.core.dependencies import get_angel_one_service, get_market_data_repository
 
 router = APIRouter(prefix="/broker/angelone", tags=["broker"])
@@ -106,29 +107,41 @@ class CandleRequest(BaseModel):
 
 
 @router.get("/network-info")
-def broker_network_info() -> dict[str, str | None]:
-    """Show local interface and observed public egress IP; neither proves static allocation."""
-    local_ip: str | None = None
-    public_ip: str | None = None
-    probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    try:
-        probe.connect(("192.0.2.1", 80))
-        local_ip = probe.getsockname()[0]
-    except OSError:
-        pass
-    finally:
-        probe.close()
-    try:
-        response = httpx.get("https://api.ipify.org?format=json", timeout=4.0)
-        response.raise_for_status()
-        public_ip = response.json().get("ip")
-    except Exception:
-        public_ip = None
+def broker_network_info(db: Session = Depends(get_db)) -> dict[str, str | None]:
+    """Return the saved server public IP without changing it on page load."""
+    row = db.get(AppRuntimeSetting, "angelone_public_ip")
     return {
-        "local_ip": local_ip,
-        "public_ip": public_ip,
-        "purpose": "display_only",
-        "note": "Observed egress IP is not proof of a static or dedicated IP. Confirm with the hosting provider and Angel One before relying on IP whitelisting.",
+        "public_ip": row.value if row else None,
+        "updated_at": row.updated_at.isoformat() if row and row.updated_at else None,
+        "purpose": "saved_server_egress_ip",
+        "note": "Register this observed server IP separately with Angel One.",
+    }
+
+
+@router.post("/network-info/refresh")
+def refresh_broker_network_info(db: Session = Depends(get_db)) -> dict[str, str | None]:
+    """Fetch the current server public IP and persist it."""
+    try:
+        response = httpx.get("https://api.ipify.org?format=json", timeout=8.0)
+        response.raise_for_status()
+        public_ip = str(response.json().get("ip") or "").strip()
+        ipaddress.ip_address(public_ip)
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail="Could not detect a valid server public IP. The previously saved IP was not changed.") from exc
+    row = db.get(AppRuntimeSetting, "angelone_public_ip")
+    now = datetime.now(timezone.utc)
+    if row is None:
+        row = AppRuntimeSetting(key="angelone_public_ip", value=public_ip, updated_at=now)
+        db.add(row)
+    else:
+        row.value = public_ip
+        row.updated_at = now
+    db.commit()
+    db.refresh(row)
+    return {
+        "public_ip": row.value,
+        "updated_at": row.updated_at.isoformat() if row.updated_at else now.isoformat(),
+        "message": "Current server public IP saved. Update Angel One's IP whitelist manually if required.",
     }
 
 

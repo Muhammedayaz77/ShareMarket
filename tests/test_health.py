@@ -61,6 +61,10 @@ def test_settings_navigation_target_exists() -> None:
     response = client.get("/")
     assert response.status_code == 200
     assert 'id="settings"' in response.text
+    assert 'id="logs"' in response.text
+    assert 'data-log-category="request"' in response.text
+    assert 'data-log-category="response"' in response.text
+    assert 'data-log-category="error"' in response.text
     assert 'id="mobile-menu-toggle"' in response.text
 
 
@@ -68,7 +72,7 @@ def test_database_models_initialize_and_include_trading_tables():
     from backend.app.db.session import Base, init_db
     from backend.app.models import entities  # noqa: F401
     init_db()
-    expected = {"instruments", "market_candles", "scan_runs", "signals", "orders", "positions", "trade_journal", "app_configuration"}
+    expected = {"instruments", "market_candles", "scan_runs", "signals", "orders", "positions", "trade_journal", "app_configuration", "app_runtime_settings"}
     assert expected.issubset(set(Base.metadata.tables))
 
 
@@ -171,3 +175,44 @@ def test_github_pages_cors_preflight_allows_required_headers():
     )
     assert response.status_code == 200
     assert response.headers["access-control-allow-origin"] == "https://muhammedayaz77.github.io"
+
+
+def test_server_public_ip_refresh_is_persisted(monkeypatch):
+    from types import SimpleNamespace
+    from backend.app.api.routes import broker as broker_routes
+    from backend.app.db.session import SessionLocal, init_db
+    from backend.app.models.entities import AppRuntimeSetting
+
+    class FakeResponse:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {"ip": "203.0.113.45"}
+
+    monkeypatch.setattr(broker_routes.httpx, "get", lambda *args, **kwargs: FakeResponse())
+    init_db()
+    try:
+        response = client.post("/api/v1/broker/angelone/network-info/refresh")
+        assert response.status_code == 200
+        assert response.json()["public_ip"] == "203.0.113.45"
+        saved = client.get("/api/v1/broker/angelone/network-info")
+        assert saved.status_code == 200
+        assert saved.json()["public_ip"] == "203.0.113.45"
+        with SessionLocal() as db:
+            row = db.get(AppRuntimeSetting, "angelone_public_ip")
+            assert row is not None
+            assert row.value == "203.0.113.45"
+    finally:
+        with SessionLocal.begin() as db:
+            row = db.get(AppRuntimeSetting, "angelone_public_ip")
+            if row is not None:
+                db.delete(row)
+
+
+def test_system_logs_endpoint_returns_supported_categories():
+    for category in ("request", "response", "error"):
+        response = client.get(f"/api/v1/system/logs?category={category}")
+        assert response.status_code == 200
+        assert response.json()["category"] == category
+        assert isinstance(response.json()["items"], list)
