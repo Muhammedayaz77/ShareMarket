@@ -31,6 +31,7 @@ logger = logging.getLogger(__name__)
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     init_db()
+    api_audit_logger.purge_expired()
     app.state.historical_seed_status = {"status": "DISABLED"}
     if settings.seed_historical_csv_on_startup:
         with SessionLocal() as db:
