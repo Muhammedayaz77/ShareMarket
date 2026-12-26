@@ -344,11 +344,6 @@ def disconnect_broker(response: Response, angel_service: AngelOneService = Depen
     return result
 
 
-@router.post("/disconnect")
-def disconnect_broker(angel_service: AngelOneService = Depends(get_angel_one_service)) -> dict:
-    return angel_service.disconnect()
-
-
 @router.post("/stream/start")
 def start_market_stream(request: StreamStartRequest, angel_service: AngelOneService = Depends(get_angel_one_service)) -> dict:
     try:
