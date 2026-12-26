@@ -138,3 +138,17 @@ class ApiAuditLog(Base):
     timestamp: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utc_now, index=True)
     payload: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
     __table_args__ = (Index("ix_api_audit_category_time", "category", "timestamp"),)
+
+
+class OptionQuoteSnapshot(Base):
+    """Previous live option-chain observations used to calculate app-to-app OI change."""
+    __tablename__ = "option_quote_snapshots"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    symbol_token: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
+    expiry: Mapped[str] = mapped_column(String(24), nullable=False)
+    strike: Mapped[Decimal] = mapped_column(Numeric(16, 4), nullable=False)
+    option_type: Mapped[str] = mapped_column(String(2), nullable=False)
+    open_interest: Mapped[int | None] = mapped_column(Integer)
+    ltp: Mapped[Decimal | None] = mapped_column(Numeric(16, 4))
+    captured_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, index=True)
+    __table_args__ = (Index("ix_option_snapshot_token_time", "symbol_token", "captured_at"),)
