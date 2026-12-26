@@ -252,11 +252,18 @@ def nifty_option_chain(
                     "lot_size": contract.lot_size,
                 }
             rows.append({"strike": strike, "call": leg(call, "CE"), "put": leg(put, "PE")})
+        quote_feed_times = [str(item.get("exchFeedTime")) for item in quotes.values() if item.get("exchFeedTime")]
+        quote_response_data = quote_response.get("data") or {}
         return {
             "underlying": "NIFTY 50", "spot": spot, "atm_strike": atm,
             "expiry": selected_expiry, "available_expiries": expiries,
             "strikes_each_side": strikes_each_side, "items": rows,
-            "provider": "Angel One SmartAPI", "data_status": "LIVE_SNAPSHOT",
+            "provider": "Angel One SmartAPI",
+            "data_status": "BROKER_QUOTE_SNAPSHOT" if quotes else "NO_OPTION_QUOTES",
+            "quote_coverage": {"received": len(quotes), "requested": len(tokens)},
+            "quote_feed_time": quote_feed_times[0] if quote_feed_times else None,
+            "spot_feed_time": spot_rows[0].get("exchFeedTime") if spot_rows else None,
+            "unfetched": quote_response_data.get("unfetched") or [],
             "received_at": datetime.now(timezone.utc).isoformat(),
             "oi_change_note": "OI change is calculated by this application against its previous saved refresh. First refresh shows unavailable; it is not exchange-day OI change.",
             "greeks_status": "LIVE_API" if greeks else "UNAVAILABLE",
