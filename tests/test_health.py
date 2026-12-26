@@ -26,7 +26,7 @@ def test_personal_session_uses_unique_tokens_and_expires():
 
 def test_csrf_token_must_match_cookie_and_header():
     from backend.app.core.personal_session import issue_session, validate_csrf
-    _, csrf = issue_session(now=1_800_000_000)
+    _, csrf = issue_session()
     assert validate_csrf(csrf, csrf)
     assert not validate_csrf(csrf, "tampered")
 
