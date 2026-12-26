@@ -13,6 +13,28 @@ client.cookies.set("sharemarket_session", _session)
 client.cookies.set("sharemarket_csrf", _csrf)
 
 
+
+def test_private_api_rejects_missing_personal_session():
+    unauthenticated = TestClient(app)
+    response = unauthenticated.get("/api/v1/system/settings")
+    assert response.status_code == 401
+
+
+def test_personal_session_rejects_tampered_cookie():
+    unauthenticated = TestClient(app)
+    unauthenticated.cookies.set("sharemarket_session", "1.invalid")
+    response = unauthenticated.get("/api/v1/system/settings")
+    assert response.status_code == 401
+
+
+def test_personal_session_requires_csrf_for_mutating_private_requests():
+    no_csrf = TestClient(app)
+    no_csrf.cookies.set("sharemarket_session", _session)
+    no_csrf.cookies.set("sharemarket_csrf", _csrf)
+    response = no_csrf.put("/api/v1/system/log-retention", json={"days": 5})
+    assert response.status_code == 403
+
+
 def test_health_endpoint_returns_ok() -> None:
     response = client.get("/api/health")
     assert response.status_code == 200
