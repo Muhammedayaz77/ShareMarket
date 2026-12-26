@@ -68,7 +68,7 @@ class ApiAuditLogger:
         log_dir = Path(configured).expanduser() if configured else repo_root / "logs"
         log_dir.mkdir(parents=True, exist_ok=True)
 
-        logger = logging.getLogger(f"sharemarket.api_audit.{kind}")
+        logger = logging.getLogger(f"sharemarket.api_audit.{id(self)}.{kind}")
         logger.setLevel(logging.INFO)
         logger.propagate = False
         if not logger.handlers:
