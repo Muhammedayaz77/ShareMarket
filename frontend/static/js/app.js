@@ -580,6 +580,7 @@ async function loadSelectedChart() {
     const data = await response.json();
     if (!response.ok) throw new Error(data.detail || "Chart candles unavailable");
     chart.setData(data.items || []);
+    renderDetectedPatternResults(data.items || [], (data.data_type || "STORED CANDLES") + " · " + (data.providers || []).join(", ") + " · " + (data.count || 0) + " candles");
     const sourceLabel = document.getElementById("stored-data-status");
     if (sourceLabel) sourceLabel.textContent = data.count + " stored candles · Source: " + (data.providers || []).join(", ") + " · " + (data.data_type || "SOURCE LABELLED");
     if (data.items?.length) {
@@ -854,6 +855,35 @@ renderPatternLibrary();
 
 // Clearly labelled local fixtures let the UI be exercised without broker credentials.
 import { detectCandlestickPatterns, PATTERN_CATALOG } from "./services/candlestick-patterns.js";
+
+function renderDetectedPatternResults(candles, sourceDescription) {
+ const patternList=document.getElementById("pattern-list");
+ const source=document.getElementById("pattern-source");
+ if(!patternList)return;
+ const patterns=detectCandlestickPatterns(candles||[]);
+ patternList.replaceChildren();
+ if(!patterns.length){
+  const empty=document.createElement("p");empty.className="compact-empty";
+  empty.textContent="No recognised formations in the loaded candles. This does not mean the market has no setup.";
+  patternList.append(empty);
+ } else {
+  patterns.slice().reverse().slice(0,80).forEach(pattern=>{
+   const row=document.createElement("article");row.className="pattern-row";
+   const heading=document.createElement("div");heading.className="pattern-row-heading";
+   const name=document.createElement("strong");name.textContent=pattern.name;
+   const bias=document.createElement("span");bias.className="pattern-bias "+pattern.bias.toLowerCase();bias.textContent=pattern.bias;
+   heading.append(name,bias);
+   const detail=document.createElement("p");detail.textContent=pattern.detail;
+   const candle=candles[pattern.index];
+   const stamp=pattern.time?new Date(typeof pattern.time==="number"?pattern.time*1000:pattern.time).toLocaleString("en-IN"):"Candle "+(pattern.index+1);
+   const meta=document.createElement("small");meta.textContent=stamp+" · "+pattern.confidence+(candle?.volume!=null?" · Volume "+Number(candle.volume).toLocaleString("en-IN"):"");
+   row.append(heading,detail,meta);patternList.append(row);
+  });
+ }
+ if(source)source.textContent=sourceDescription||"SOURCE NOT SPECIFIED";
+ return patterns;
+}
+
 async function loadDemoMarketPanels() {
   const patternList=document.getElementById("pattern-list");
   const depthRows=document.getElementById("depth-rows");
@@ -863,25 +893,9 @@ async function loadDemoMarketPanels() {
     ]);
     if(!candleResponse.ok||!depthResponse.ok) throw new Error("Demo fixture files could not be loaded.");
     const demo=await candleResponse.json(), depth=await depthResponse.json();
-    const patterns=detectCandlestickPatterns(demo.candles);
-    if(chart){chart.setData(demo.candles);chart.setMarkers(patterns);}
+    const patterns=renderDetectedPatternResults(demo.candles,demo.source+" · NOT MARKET HISTORY");
+    if(chart){chart.setData(demo.candles);chart.setMarkers(patterns); }
     if(chartEmptyState){chartEmptyState.hidden=true;}
-    if(patternList){
-      patternList.replaceChildren();
-      if(!patterns.length) patternList.textContent="No recognised patterns in the selected candle set.";
-      patterns.slice().reverse().forEach(pattern=>{
-        const row=document.createElement("article");row.className="pattern-row";
-        const heading=document.createElement("div");heading.className="pattern-row-heading";
-        const name=document.createElement("strong");name.textContent=pattern.name;
-        const bias=document.createElement("span");bias.className="pattern-bias "+pattern.bias.toLowerCase();bias.textContent=pattern.bias;
-        heading.append(name,bias);
-        const detail=document.createElement("p");detail.textContent=pattern.detail;
-        const meta=document.createElement("small");meta.textContent="Candle "+(pattern.index+1)+" · "+pattern.confidence;
-        row.append(heading,detail,meta);patternList.append(row);
-      });
-    }
-    const source=document.getElementById("pattern-source");
-    if(source) source.textContent=demo.source+" · NOT MARKET HISTORY";
     const bids=depth.bids||[],asks=depth.asks||[];
     const bidTotal=bids.reduce((sum,x)=>sum+Number(x.quantity),0),askTotal=asks.reduce((sum,x)=>sum+Number(x.quantity),0);
     const put=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value;};
@@ -1078,6 +1092,7 @@ async function loadLogRetention() {
   const select = document.getElementById("log-retention-days");
   const status = document.getElementById("log-retention-status");
   if (!select || !status) return;
+  if (!client.accessKey && !(await requestApplicationAccess())) return;
   try {
     const response = await viewModels.system.request("/api/v1/system/log-retention");
     const data = await response.json();
@@ -1117,7 +1132,7 @@ document.getElementById("save-log-retention")?.addEventListener("click", async (
 window.addEventListener("hashchange", () => {
   if (location.hash === "#logs") { loadApiLogs(activeLogCategory); loadLogRetention(); }
 });
-if (location.hash === "#logs") loadApiLogs(activeLogCategory);
+if (location.hash === "#logs") { loadApiLogs(activeLogCategory); loadLogRetention(); }
 
 
 // Dedicated NIFTY 50 and SENSEX research workflow.
