@@ -57,6 +57,12 @@ The broker network-info endpoint now reports the observed public egress IP (when
 - Run broad out-of-sample backtests and sustained paper trading.
 - Validate partial-fill handling, position reconciliation, protective exits, rate limits, reconnects, duplicate requests and server restart behavior before any live execution.
 
+## Local, GitHub preview and production environments
+
+The app selects its API destination from the hostname. Local development (`localhost`) calls the local FastAPI service; the GitHub Pages preview (`https://muhammedayaz77.github.io/ShareMarket/`) calls the existing production API at `https://sharemarket.hindtechgroup.co.in`; the live production site uses same-origin API calls. GitHub Pages hosts only the static frontend and does not run Python/FastAPI. The GitHub preview is GET-only: the backend blocks its POST/PUT/PATCH/DELETE requests so preview testing cannot change production records or broker-session state. Use local FastAPI + SQLite for write-workflow testing. See [docs/github-pages-preview.md](docs/github-pages-preview.md).
+
+The production backend must allow the exact GitHub Pages origin through `CORS_ALLOWED_ORIGINS` (default: `https://muhammedayaz77.github.io`). The preview still requires the private `SHAREMARKET_ACCESS_KEY` at runtime; never embed it in frontend code.
+
 ## Local setup
 
 Python 3.11+ and Node.js 22+ are recommended.
