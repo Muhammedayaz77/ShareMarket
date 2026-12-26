@@ -1025,6 +1025,7 @@ function renderWorkspacePage() {
 }
 
 function formatAccountMoney(value) {
+  if(value===null||value===undefined||value==="")return "—";
   const number = Number(value);
   return Number.isFinite(number) ? "₹" + number.toLocaleString("en-IN", {minimumFractionDigits:2, maximumFractionDigits:2}) : "—";
 }
