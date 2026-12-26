@@ -15,7 +15,7 @@
 
 The repository contains a cPanel Passenger entry point at root-level passenger_wsgi.py. Configure cPanel's Python application root to the repository root, startup file to passenger_wsgi.py, and entry point to application. Follow [docs/cpanel-deployment.md](docs/cpanel-deployment.md).
 
-Production configuration intentionally fails closed unless a 32+ character SHAREMARKET_ACCESS_KEY and persistent MySQL DATABASE_URL are configured. Never commit secrets or send them in chat.
+Production configuration intentionally fails closed unless a 32+ character personal browser session (issued after Angel One MPIN login) and persistent MySQL DATABASE_URL are configured. Never commit secrets or send them in chat.
 
 The application is intended to be deployed first in demo/paper mode. Auto trading and manual live orders remain disabled. A successful deployment does not mean Angel One connectivity, fresh market data, broker permissions, or order execution has been verified. Do not enable live orders until the separate broker, risk, execution, reconciliation and outage-safety checks are completed.
 
