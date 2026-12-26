@@ -137,7 +137,7 @@ def nifty_option_chain(
     )).all()
     if not contracts:
         raise HTTPException(status_code=409, detail="NIFTY option contracts are not synced. Use Sync NIFTY contracts first.")
-    expiries = sorted({str(item.expiry).upper() for item in contracts if item.expiry})
+    expiries = list({str(item.expiry).upper() for item in contracts if item.expiry})
     today = datetime.now(ZoneInfo("Asia/Kolkata")).date()
     def expiry_date(value: str):
         for fmt in ("%d%b%Y", "%d%b%y", "%Y-%m-%d"):
@@ -146,13 +146,14 @@ def nifty_option_chain(
             except ValueError:
                 pass
         return date.max
+    expiries.sort(key=expiry_date)
     valid_expiries = [value for value in expiries if expiry_date(value) >= today]
     selected_expiry = (expiry or (min(valid_expiries, key=expiry_date) if valid_expiries else None))
     if not selected_expiry or selected_expiry not in expiries or expiry_date(selected_expiry) < today:
         raise HTTPException(status_code=422, detail="Selected NIFTY expiry is invalid or expired. Refresh the NFO contract master.")
     selected = [item for item in contracts if str(item.expiry).upper() == selected_expiry]
     def strike_of(item):
-        match = re.search(r"(\\d+(?:\\.\\d+)?)(CE|PE)$", item.symbol.upper())
+        match = re.search(r"([0-9]+(?:[.][0-9]+)?)(CE|PE)$", item.symbol.upper())
         return float(match.group(1)) if match else None
     by_strike = {}
     for item in selected:
