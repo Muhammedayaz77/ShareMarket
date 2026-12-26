@@ -1,7 +1,8 @@
 export class ApiClient {
-  constructor({ baseUrl = "", fetchImplementation = globalThis.fetch?.bind(globalThis) } = {}) {
+  constructor({ baseUrl = "", clientEnvironment = "local", fetchImplementation = globalThis.fetch?.bind(globalThis) } = {}) {
     if (typeof fetchImplementation !== "function") throw new TypeError("A fetch implementation must be injected.");
-    this.baseUrl = baseUrl;
+    this.baseUrl = String(baseUrl || "").replace(/\\/$/, "");
+    this.clientEnvironment = String(clientEnvironment || "unknown");
     this.fetchImplementation = fetchImplementation;
     this.accessKey = "";
     this.pendingRequests = [];
@@ -22,7 +23,11 @@ export class ApiClient {
     const url = this.baseUrl + "/api/v1/system/settings";
     return this.fetchImplementation(url, {
       method: "GET",
-      headers: { Accept: "application/json", "X-ShareMarket-Access-Key": String(value || "") },
+      headers: {
+        Accept: "application/json",
+        "X-ShareMarket-Access-Key": String(value || ""),
+        "X-ShareMarket-Client-Environment": this.clientEnvironment,
+      },
     });
   }
   request(path, options = {}) {
@@ -33,7 +38,11 @@ export class ApiClient {
   }
   _send(path, options) {
     const url = path.startsWith("http") ? path : this.baseUrl + path;
-    const headers = { Accept: "application/json", ...(options.headers || {}) };
+    const headers = {
+      Accept: "application/json",
+      "X-ShareMarket-Client-Environment": this.clientEnvironment,
+      ...(options.headers || {}),
+    };
     if (this.accessKey) headers["X-ShareMarket-Access-Key"] = this.accessKey;
     return this.fetchImplementation(url, { ...options, headers });
   }
