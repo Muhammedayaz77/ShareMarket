@@ -40,8 +40,11 @@ class AngelCredentialsUpdate(BaseModel):
 @router.get("/settings")
 def get_angel_settings() -> dict:
     settings = get_settings()
-    saved = get_saved_credentials()
-    status = angel_one_service.status()
+    try:
+        saved = get_saved_credentials()
+        status = angel_one_service.status()
+    except CredentialVaultError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
     return {
         "configured_fields": status["configured_fields"],
         "configured": status["configured"],
