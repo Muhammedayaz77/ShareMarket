@@ -113,7 +113,9 @@ Use a dedicated database and user for ShareMarket. URL-encode reserved character
 - `GET /api/v1/system/status`, `GET /api/v1/system/settings`
 - `POST /api/v1/market/instruments/sync`, `GET /api/v1/market/instruments`
 - `POST /api/v1/broker/angelone/connect` (PIN entered at runtime, transient only), `POST /api/v1/broker/angelone/disconnect`, `GET /api/v1/broker/angelone/status`
-- `GET /api/v1/broker/angelone/settings`, `PUT /api/v1/broker/angelone/settings` — secure credential status and encrypted credential updates.\n- `GET /api/v1/broker/angelone/network-info` — observed public egress IP for manual Angel One whitelist verification.\n- `POST /api/v1/broker/angelone/market-data/candles`
+- `GET /api/v1/broker/angelone/settings`, `PUT /api/v1/broker/angelone/settings` — secure credential status and encrypted credential updates.
+- `GET /api/v1/broker/angelone/network-info` — observed public egress IP for manual Angel One whitelist verification.
+- `POST /api/v1/broker/angelone/market-data/candles`
 - `POST /api/v1/broker/angelone/stream/start`, `POST /api/v1/broker/angelone/stream/stop`
 - `GET /api/v1/market/candles`, `GET /api/v1/market/candles/indicators`, `POST /api/v1/market/scan`
 - `POST /api/v1/analysis/indicators`, `POST /api/v1/analysis/scan/rank`
