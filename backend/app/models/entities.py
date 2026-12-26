@@ -121,8 +121,20 @@ class AppConfiguration(Base):
 
 
 class AppRuntimeSetting(Base):
-    """Persistent runtime values such as the last observed server public IP."""
+    """Persistent runtime values such as server IP and log retention."""
     __tablename__ = "app_runtime_settings"
     key: Mapped[str] = mapped_column(String(64), primary_key=True)
     value: Mapped[str] = mapped_column(String(255), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, onupdate=utc_now)
+
+
+class ApiAuditLog(Base):
+    """Sanitized API audit event stored in the configured application database."""
+    __tablename__ = "api_audit_logs"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    event_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    category: Mapped[str] = mapped_column(String(16), nullable=False, index=True)
+    operation: Mapped[str] = mapped_column(String(255), nullable=False)
+    timestamp: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utc_now, index=True)
+    payload: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+    __table_args__ = (Index("ix_api_audit_category_time", "category", "timestamp"),)
