@@ -482,3 +482,8 @@ button:disabled { cursor:not-allowed;opacity:.58;transform:none; }
 html[data-theme="dark"] .option-chain-table td.option-strike.atm{color:#f2c66d}
 @media(max-width:760px){.account-profile-grid{grid-template-columns:1fr}.option-chain-summary{grid-template-columns:1fr 1fr}.option-chain-controls{align-items:stretch}.option-chain-controls label,.option-chain-controls button{flex:1 1 45%}}
 @media(max-width:480px){.option-chain-summary strong{font-size:11px}.panel-subheading{align-items:flex-start;flex-direction:column}}
+
+.option-chain-table td.moneyness-label{text-align:center;font-weight:800;font-size:8px}
+.option-chain-table td.moneyness-label.moneyness-itm{color:#16804b;background:rgba(40,155,95,.13)}
+.option-chain-table td.moneyness-label.moneyness-atm{color:#a06b00;background:rgba(218,170,55,.2)}
+.option-chain-table td.moneyness-label.moneyness-otm{color:var(--ui-muted)}
