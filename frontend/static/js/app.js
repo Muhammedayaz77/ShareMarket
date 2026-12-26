@@ -1095,9 +1095,9 @@ function formatOptionNumber(value, decimals=2) {
   return value===null||value===undefined||value===""||!Number.isFinite(n)?"—":n.toLocaleString("en-IN",{minimumFractionDigits:decimals,maximumFractionDigits:decimals});
 }
 function renderOptionLeg(leg) {
-  if(!leg)return Array(9).fill("—");
+  if(!leg)return Array(10).fill("—");
   return [
-    formatOptionNumber(leg.ltp),formatOptionNumber(leg.oi,0),
+    leg.moneyness||"—",formatOptionNumber(leg.ltp),formatOptionNumber(leg.oi,0),
     leg.oi_change_since_last_refresh===null?"—":formatOptionNumber(leg.oi_change_since_last_refresh,0),
     formatOptionNumber(leg.volume,0),formatOptionNumber(leg.iv),
     formatOptionNumber(leg.delta,4),formatOptionNumber(leg.gamma,4),
@@ -1139,13 +1139,14 @@ async function loadNiftyOptionChain() {
       const call=renderOptionLeg(item.call),put=renderOptionLeg(item.put);
       [...call,String(item.strike),...put].forEach((value,index)=>{
         const td=document.createElement("td");td.textContent=value;
-        if(index===9){td.className="option-strike";if(item.strike===data.atm_strike)td.classList.add("atm");}
-        if(index===0||index===18)td.classList.add("option-ltp");
+        if(index===10){td.className="option-strike";if(item.strike===data.atm_strike)td.classList.add("atm");}
+        if(index===1||index===12)td.classList.add("option-ltp");
+        if(index===0||index===11){
+          td.classList.add("moneyness-label");
+          if(value!=="—")td.classList.add("moneyness-"+String(value).toLowerCase());
+        }
         tr.append(td);
       });
-      const callCell=tr.children[0],putCell=tr.children[10];
-      if(item.call){callCell.title=item.call.moneyness;callCell.classList.add("moneyness-"+item.call.moneyness.toLowerCase());}
-      if(item.put){putCell.title=item.put.moneyness;putCell.classList.add("moneyness-"+item.put.moneyness.toLowerCase());}
       tbody.append(tr);
     });
     if(badge)badge.textContent=data.data_status;
