@@ -87,6 +87,7 @@ Add Angel One values only after verifying the broker account and only in cPanel 
 - ANGEL_API_KEY
 - ANGEL_CLIENT_CODE
 - ANGEL_TOTP_SECRET
+- ANGEL_CREDENTIALS_ENCRYPTION_KEY (required for in-dashboard encrypted credential updates; generate once using the command in the section below)
 - `API_LOG_DIR` (optional; use a private writable directory for `apiRequest.log` and `apiResponse.log`; default is the repository-root `logs/` directory)
 
 Do not add the trading PIN. It is entered in the dashboard login dialog for the session.
