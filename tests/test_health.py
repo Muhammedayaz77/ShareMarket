@@ -82,3 +82,29 @@ def test_manual_live_orders_are_locked_by_default():
     assert response.status_code == 403
     status = client.get("/api/v1/system/status").json()
     assert status["live_orders_enabled"] is False
+
+
+def test_angel_settings_endpoint_never_returns_credentials():
+    response = client.get("/api/v1/broker/angelone/settings")
+    assert response.status_code == 200
+    body = response.json()
+    assert "api_key" not in body
+    assert "client_code" not in body
+    assert "totp_secret" not in body
+    assert set(body["configured_fields"]) == {"api_key", "client_code", "totp_secret"}
+
+
+def test_angel_settings_update_fails_closed_without_encryption_key(monkeypatch):
+    from backend.app.core.config import get_settings
+    monkeypatch.delenv("ANGEL_CREDENTIALS_ENCRYPTION_KEY", raising=False)
+    get_settings.cache_clear()
+    try:
+        response = client.put("/api/v1/broker/angelone/settings", json={
+            "api_key": "example-api-key-123",
+            "client_code": "EXAMPLE123",
+            "totp_secret": "JBSWY3DPEHPK3PXP",
+        })
+        assert response.status_code == 503
+        assert "ANGEL_CREDENTIALS_ENCRYPTION_KEY" in response.json()["detail"]
+    finally:
+        get_settings.cache_clear()
