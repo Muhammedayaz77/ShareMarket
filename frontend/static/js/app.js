@@ -149,10 +149,7 @@ function ensureAngelPinDialog() {
     }, 1000);
   }
   async function openApiSettings() {
-    if (!client.accessKey) {
-      const unlocked = await requestApplicationAccess();
-      if (!unlocked) return;
-    }
+
     let panel = document.getElementById("angel-api-settings-dialog");
     if (!panel) {
       panel = document.createElement("div");
@@ -302,82 +299,19 @@ function ensureAngelPinDialog() {
   return dialog;
 }
 async function connectToAngelOne(button) {
-  try {
-    // Production APIs require the private ShareMarket access key before Angel One MPIN.
-    // The previous flow never invoked this existing access-key dialog, leaving API calls queued.
-    if (!client.accessKey) {
-      const unlocked = await requestApplicationAccess();
-      if (!unlocked) throw new Error("ShareMarket access was cancelled.");
-    }
-    await refreshBrokerStatus();
-    const dialog = ensureAngelPinDialog();
-    dialog._show();
-  } catch (error) {
-    window.alert(error.message || "Could not unlock the ShareMarket API.");
+  if (environment.readOnly) {
+    window.alert("GitHub preview is read-only. Open the production ShareMarket website to connect Angel One.");
+    return;
   }
+  await refreshBrokerStatus();
+  ensureAngelPinDialog()._show();
 }
 connectButtons.forEach((button) => {
   button.addEventListener("click", () => connectToAngelOne(button));
 });
 document.getElementById("open-angel-api-settings")?.addEventListener("click", () => ensureAngelPinDialog()._openApiSettings());
-function requestApplicationAccess() {
-  if (client.accessKey) return Promise.resolve(true);
-
-  let overlay = document.getElementById("sharemarket-access-dialog");
-  if (overlay?._accessPromise) return overlay._accessPromise;
-
-  let resolveAccess;
-  const accessPromise = new Promise((resolve) => { resolveAccess = resolve; });
-  overlay = document.createElement("div");
-  overlay.id = "sharemarket-access-dialog";
-  overlay.style.cssText = "position:fixed;inset:0;z-index:10000;background:rgba(2,8,18,.88);display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;overscroll-behavior:contain;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))";
-  overlay._accessPromise = accessPromise;
-  overlay.innerHTML = '<section style="width:min(420px,100%);max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow-y:auto;box-sizing:border-box;margin:auto 0;background:#111d2c;color:#f4f7fb;border:1px solid #26364a;border-radius:18px;padding:clamp(16px,4vw,26px)"><h2>ShareMarket private access</h2><p style="color:#94a3b8;line-height:1.5">Enter your private application access key. This is different from your Angel One API Key, Client Code, TOTP secret and trading PIN. Get it from the backend SHAREMARKET_ACCESS_KEY setting. The key stays in this page memory and is not saved in browser storage.</p><form id="sharemarket-access-form"><label for="sharemarket-access-input">Application access key</label><input id="sharemarket-access-input" type="password" autocomplete="off" required style="width:100%;box-sizing:border-box;padding:13px;margin:12px 0;border-radius:10px;background:#0b1522;color:white;border:1px solid #334155"><p id="sharemarket-access-error" role="alert" style="color:#ff9292;min-height:22px"></p><div style="display:flex;gap:10px;flex-wrap:wrap"><button id="sharemarket-access-cancel" type="button" style="min-height:44px;flex:1;padding:12px 16px;border:1px solid #334155;border-radius:9px;background:transparent;color:white;cursor:pointer">Cancel</button><button id="sharemarket-access-submit" type="submit" style="min-height:44px;flex:1;padding:12px 16px;border:0;border-radius:9px;cursor:pointer">Submit / Unlock</button></div></form></section>';
-  document.body.append(overlay);
-  const form = overlay.querySelector("#sharemarket-access-form");
-  const input = overlay.querySelector("#sharemarket-access-input");
-  const error = overlay.querySelector("#sharemarket-access-error");
-  const submit = overlay.querySelector("#sharemarket-access-submit");
-  const cancel = overlay.querySelector("#sharemarket-access-cancel");
-  cancel.addEventListener("click", () => {
-    client.clearAccessKey();
-    client.cancelPendingRequests("Private application access was cancelled.");
-    input.value = "";
-    overlay.remove();
-    overlay._accessPromise = null;
-    resolveAccess(false);
-  });
-  form.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const key = input.value;
-    if (!key) return;
-    submit.disabled = true;
-    error.textContent = "Verifying…";
-    try {
-      const response = await client.verifyAccessKey(key);
-      if (!response.ok) {
-        const data = await response.json().catch(() => ({}));
-        throw new Error(data.detail || "Access verification failed.");
-      }
-      client.setAccessKey(key);
-      input.value = "";
-      overlay.remove();
-      await refreshBrokerStatus();
-      resolveAccess(true);
-    } catch (err) {
-      client.clearAccessKey();
-      input.value = "";
-      error.textContent = err.message || "Invalid access key.";
-    } finally {
-      if (overlay.isConnected) submit.disabled = false;
-    }
-  });
-  input.focus();
-  return accessPromise;
-}
-// Default dashboard is viewable without logging into Angel One or entering the private app key.
-// Protected API calls remain guarded by the backend and require the app access key when configured.
-window.addEventListener('pagehide', () => { if (angelSessionConnected) { client.request('/api/v1/broker/angelone/disconnect', {method:'POST', keepalive:true}).catch(() => {}); client.clearAccessKey(); } });
+// Private APIs are unlocked by a short-lived, HttpOnly server session issued after MPIN login.
+window.addEventListener("pagehide", () => {});
 
 async function startAngelOneMarketFeed(){
  const message=document.getElementById('live-feed-message'),badge=document.getElementById('live-feed-badge');
@@ -1055,7 +989,7 @@ function renderBrokerRows(id, rows, fields, emptyText) {
 async function loadAccountProfile() {
   const status=document.getElementById("account-profile-status");
   if(!status)return;
-  if(!client.accessKey && !(await requestApplicationAccess()))return;
+
   status.textContent="Fetching verified Angel One account data…";
   try{
     const response=await viewModels.broker.request("/api/v1/broker/angelone/account",{headers:{Accept:"application/json"}});
@@ -1108,7 +1042,7 @@ async function loadNiftyOptionChain() {
   const message=document.getElementById("option-chain-message");
   const badge=document.getElementById("option-chain-status");
   if(!message)return;
-  if(!client.accessKey && !(await requestApplicationAccess()))return;
+
   message.textContent="Fetching NIFTY spot, option quotes, OI and Greeks from Angel One…";
   if(badge)badge.textContent="LOADING";
   const expiry=document.getElementById("option-chain-expiry")?.value||"";
@@ -1164,7 +1098,7 @@ document.getElementById("option-chain-strikes")?.addEventListener("change",loadN
 document.getElementById("sync-nifty-options")?.addEventListener("click",async()=>{
   const message=document.getElementById("option-chain-message");
   const button=document.getElementById("sync-nifty-options");
-  if(!client.accessKey && !(await requestApplicationAccess()))return;
+
   button.disabled=true;button.textContent="Syncing contracts…";
   try{
     const response=await viewModels.market.request("/api/v1/market/instruments/sync-options",{method:"POST"});
@@ -1218,10 +1152,7 @@ async function loadApiLogs(category = activeLogCategory) {
   const status = document.getElementById("api-logs-status");
   const refresh = document.getElementById("refresh-api-logs");
   activeLogCategory = category;
-  if (!client.accessKey) {
-    const unlocked = await requestApplicationAccess();
-    if (!unlocked) return;
-  }
+
   if (status) status.textContent = "Loading " + category + " logs…";
   if (refresh) refresh.disabled = true;
   try {
@@ -1252,7 +1183,7 @@ async function loadLogRetention() {
   const select = document.getElementById("log-retention-days");
   const status = document.getElementById("log-retention-status");
   if (!select || !status) return;
-  if (!client.accessKey && !(await requestApplicationAccess())) return;
+
   try {
     const response = await viewModels.system.request("/api/v1/system/log-retention");
     const data = await response.json();
@@ -1268,7 +1199,7 @@ document.getElementById("save-log-retention")?.addEventListener("click", async (
   const button = document.getElementById("save-log-retention");
   const status = document.getElementById("log-retention-status");
   if (!select || !button || !status) return;
-  if (!client.accessKey && !(await requestApplicationAccess())) return;
+
   button.disabled = true;
   button.textContent = "Saving…";
   try {
