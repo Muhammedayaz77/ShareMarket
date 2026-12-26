@@ -1,6 +1,9 @@
-from fastapi import APIRouter, Depends
+from typing import Literal
+
+from fastapi import APIRouter, Depends, Query
 
 from backend.app.core.config import get_settings
+from backend.app.services.api_audit_logger import api_audit_logger
 from backend.app.services.angel_one import AngelOneService
 from backend.app.core.dependencies import get_angel_one_service
 
@@ -52,3 +55,13 @@ def system_settings() -> dict[str, object]:
         "live_execution_controls_verified": settings.live_execution_controls_verified,
         "personal_auth_verified": settings.personal_auth_verified,
     }
+
+
+@router.get("/system/logs", tags=["system"])
+def system_api_logs(
+    category: Literal["request", "response", "error"] = Query(default="request"),
+    limit: int = Query(default=100, ge=1, le=200),
+) -> dict[str, object]:
+    """Return redacted API audit records for the authenticated dashboard."""
+    items = api_audit_logger.records(category, limit)
+    return {"category": category, "count": len(items), "items": items}
