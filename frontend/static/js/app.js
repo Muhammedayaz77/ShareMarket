@@ -9,7 +9,7 @@ const environmentBadge = document.querySelector("#deployment-environment");
 if (environmentBadge) {
   environmentBadge.textContent = environment.label;
   environmentBadge.title = environment.mode === "github-preview"
-    ? "GitHub Pages uses the live production API in read-only mode."
+    ? "GitHub Pages is a static read-only preview; private API data requires a production session."
     : environment.label;
 }
 const environmentAccountLabel = document.querySelector("#deployment-environment-label");
@@ -18,7 +18,7 @@ if (environment.mode === "github-preview") {
   const notice = document.querySelector("#environment-notice");
   if (notice) {
     notice.hidden = false;
-    notice.textContent = "GitHub preview · Connected to the live production API for reading data. Write actions and broker session controls are blocked to protect production.";
+    notice.textContent = "GitHub preview · static read-only preview. Connect Angel One from the production website to access private dashboard data.";
   }
 }
 
