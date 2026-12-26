@@ -152,6 +152,10 @@ def test_angel_settings_update_persists_only_ciphertext(monkeypatch):
     key = base64.urlsafe_b64encode(b"abcdef0123456789abcdef0123456789").decode("ascii")
     monkeypatch.setenv("ANGEL_CREDENTIALS_ENCRYPTION_KEY", key)
     get_settings.cache_clear()
+    _new_session, _new_csrf = issue_session()
+    client.cookies.set("sharemarket_session", _new_session)
+    client.cookies.set("sharemarket_csrf", _new_csrf)
+    client.headers.update({"X-CSRF-Token": _new_csrf})
     api_key = "test-angel-api-secret-123"
     client_code = "TESTCLIENT123"
     totp_secret = "JBSWY3DPEHPK3PXP"
