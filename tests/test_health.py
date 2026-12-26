@@ -68,7 +68,7 @@ def test_database_models_initialize_and_include_trading_tables():
     from backend.app.db.session import Base, init_db
     from backend.app.models import entities  # noqa: F401
     init_db()
-    expected = {"instruments", "market_candles", "scan_runs", "signals", "orders", "positions", "trade_journal"}
+    expected = {"instruments", "market_candles", "scan_runs", "signals", "orders", "positions", "trade_journal", "app_configuration"}
     assert expected.issubset(set(Base.metadata.tables))
 
 
