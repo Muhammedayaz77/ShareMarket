@@ -187,7 +187,7 @@ def test_angel_settings_update_persists_only_ciphertext(monkeypatch):
 
 
 def test_github_preview_cannot_read_private_api_without_personal_session():
-    response = client.get("/api/v1/system/settings", headers={
+    response = TestClient(app).get("/api/v1/system/settings", headers={
         "X-ShareMarket-Client-Environment": "github-preview",
     })
     assert response.status_code == 401
