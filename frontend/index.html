@@ -192,7 +192,17 @@
           <div class="panel-heading"><div><p class="eyebrow">PRICE ACTION LIBRARY</p><h3>Candlestick Patterns</h3><p>Detected formations with direction, candle location and interpretation.</p></div><span class="coming-tag">DEMO / STORED CANDLES</span></div>
           <div class="pattern-toolbar"><label for="pattern-symbol">Instrument</label><select id="pattern-symbol"><option value="DEMO-EQ">DEMO-EQ</option></select><span id="pattern-source" class="source-warning">SYNTHETIC DEMO DATA</span></div>
           <div id="pattern-list" class="pattern-list"><p class="compact-empty">Load chart candles to scan patterns.</p></div>
-          <p class="settings-help">Pattern names are educational classifications, not standalone BUY/SELL signals. Confirm trend, support/resistance, volume and next-candle price action.</p>
+          <details class="pattern-library" open>
+            <summary>Pattern reference library <span id="pattern-library-count">50+ patterns</span></summary>
+            <div class="pattern-library-tools">
+              <input id="pattern-library-search" type="search" placeholder="Search pattern name or meaning…" aria-label="Search candlestick patterns">
+              <select id="pattern-library-filter" aria-label="Filter candlestick patterns">
+                <option value="ALL">All pattern types</option><option value="BULLISH">Bullish</option><option value="BEARISH">Bearish</option><option value="NEUTRAL">Neutral / indecision</option><option value="Reversal">Reversal</option><option value="Continuation">Continuation</option><option value="Momentum">Momentum</option>
+              </select>
+            </div>
+            <div id="pattern-library-list" class="pattern-library-list"></div>
+          </details>
+          <p class="settings-help">Patterns are educational classifications, not standalone BUY/SELL signals. Reversal patterns require the correct prior trend; confirm with candle close, support/resistance, volume and next-candle price action. Demo candles are not live market evidence.</p>
         </article>
         <article class="panel" id="market-depth">
           <div class="panel-heading"><div><p class="eyebrow">ORDER BOOK SNAPSHOT</p><h3>Market Depth</h3><p>Five bid and ask levels with quantity and order count.</p></div><button id="refresh-live-depth" class="secondary-connect depth-refresh" type="button">Refresh live depth</button></div>
