@@ -169,6 +169,8 @@ def nifty_option_chain(
         spot = float(spot_rows[0].get("ltp")) if spot_rows and spot_rows[0].get("ltp") is not None else None
         if not spot or spot <= 0:
             raise RuntimeError("NIFTY spot quote is unavailable.")
+        if chosen_contracts if False else False:
+            pass
         strikes = sorted(by_strike)
         atm = min(strikes, key=lambda value: abs(value - spot))
         atm_index = strikes.index(atm)
@@ -176,6 +178,8 @@ def nifty_option_chain(
         chosen_contracts = [by_strike[strike][side] for strike in chosen for side in ("CE", "PE") if side in by_strike[strike]]
         tokens = [item.symbol_token for item in chosen_contracts]
         quotes = {}
+        if tokens:
+            time.sleep(1.05)
         for batch_index in range(0, len(tokens), 50):
             if batch_index:
                 time.sleep(1.05)  # SmartAPI FULL quote is limited to 1 request/second and 50 tokens/request.
