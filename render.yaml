@@ -16,6 +16,8 @@ services:
         value: 3.11.11
       - key: SHAREMARKET_ACCESS_KEY
         sync: false
+      - key: CORS_ALLOWED_ORIGINS
+        value: https://muhammedayaz77.github.io
       - key: ANGEL_CREDENTIALS_ENCRYPTION_KEY
         sync: false
       - key: DATABASE_URL
