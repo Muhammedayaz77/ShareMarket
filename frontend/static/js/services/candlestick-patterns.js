@@ -136,6 +136,9 @@ export function detectCandlestickPatterns(candles) {
    if(red(a)&&body(m)<=body(a)*.5&&green(c)&&c.close>(a.open+a.close)/2)add(i,doji(m)?"Morning Doji Star":"Morning Star","Three-candle bullish reversal structure; context and follow-through required.");
    if(green(a)&&body(m)<=body(a)*.5&&red(c)&&c.close<(a.open+a.close)/2)add(i,doji(m)?"Evening Doji Star":"Evening Star","Three-candle bearish reversal structure; context and follow-through required.");
    if(red(a)&&green(m)&&red(c)&&near(a.close,c.close)&&m.close>a.close)add(i,"Stick Sandwich","Bullish middle candle between bearish candles with matching closes.");
+   if(green(a)&&green(m)&&m.low>a.high&&red(c)&&c.open>m.close&&c.close<m.close&&c.close>a.high)add(i,"Upside Tasuki Gap","Bearish pullback partially fills, but does not close, the upside gap.");
+   if(red(a)&&red(m)&&m.high<a.low&&green(c)&&c.open<m.close&&c.close>m.close&&c.close<a.low)add(i,"Downside Tasuki Gap","Bullish pullback partially fills, but does not close, the downside gap.");
+
    if(green(a)&&red(m)&&red(c)&&m.low>a.high&&c.open<m.open&&c.close<a.close)add(i,"Upside Gap Two Crows","Two bearish candles retreat after an upside gap; watch for reversal confirmation.");
    if(red(a)&&red(m)&&body(m)<body(a)&&m.open<a.open&&m.close>a.close)add(i,"Homing Pigeon","Smaller bearish body is contained inside the prior bearish candle.");
    if(green(a)&&green(m)&&green(c)&&m.low>a.high&&near(m.open,c.open)&&near(m.close,c.close))add(i,"Side-by-Side White Lines","Two similar bullish candles after an upside gap.");
