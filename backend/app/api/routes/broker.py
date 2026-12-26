@@ -7,6 +7,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
+from sqlalchemy import select
 from backend.app.db.session import get_db
 from backend.app.repositories.market_data import MarketDataRepository
 from pydantic import BaseModel, Field, SecretStr
@@ -14,7 +15,7 @@ from pydantic import BaseModel, Field, SecretStr
 from backend.app.core.config import get_settings
 from backend.app.services.angel_one import AngelOneNotConfiguredError, AngelOneService, angel_one_service
 from backend.app.services.credential_vault import CredentialVaultError, get_saved_credentials, save_credentials
-from backend.app.models.entities import AppRuntimeSetting
+from backend.app.models.entities import AppRuntimeSetting, OptionQuoteSnapshot
 from backend.app.core.dependencies import get_angel_one_service, get_market_data_repository
 
 router = APIRouter(prefix="/broker/angelone", tags=["broker"])
@@ -183,6 +184,31 @@ def nifty_option_chain(
                 greeks[key] = item
             except (TypeError, ValueError):
                 continue
+        snapshot_time = datetime.now(timezone.utc)
+        oi_changes: dict[str, int | None] = {}
+        for contract in chosen_contracts:
+            quote = quotes.get(contract.symbol_token, {})
+            current_oi = quote.get("opnInterest")
+            previous = db.scalars(select(OptionQuoteSnapshot).where(
+                OptionQuoteSnapshot.symbol_token == contract.symbol_token,
+                OptionQuoteSnapshot.expiry == selected_expiry,
+            ).order_by(OptionQuoteSnapshot.captured_at.desc()).limit(1)).first()
+            oi_changes[contract.symbol_token] = (
+                int(current_oi) - int(previous.open_interest)
+                if current_oi is not None and previous is not None and previous.open_interest is not None
+                else None
+            )
+            db.add(OptionQuoteSnapshot(
+                symbol_token=contract.symbol_token, expiry=selected_expiry,
+                strike=strike_of(contract), option_type=contract.symbol[-2:].upper(),
+                open_interest=int(current_oi) if current_oi is not None else None,
+                ltp=quote.get("ltp"), captured_at=snapshot_time,
+            ))
+        # Retain 30 days of snapshots for comparison without unbounded growth.
+        db.query(OptionQuoteSnapshot).filter(
+            OptionQuoteSnapshot.captured_at < snapshot_time.replace(tzinfo=None) - __import__("datetime").timedelta(days=30)
+        ).delete(synchronize_session=False)
+        db.commit()
         rows = []
         for strike in chosen:
             call = by_strike[strike].get("CE")
@@ -200,6 +226,7 @@ def nifty_option_chain(
                     "change_percent": quote.get("percentChange"),
                     "volume": quote.get("tradeVolume", greek.get("tradeVolume")),
                     "oi": quote.get("opnInterest"),
+                    "oi_change_since_last_refresh": oi_changes.get(contract.symbol_token),
                     "bid": ((quote.get("depth") or {}).get("buy") or [{}])[0].get("price"),
                     "ask": ((quote.get("depth") or {}).get("sell") or [{}])[0].get("price"),
                     "delta": greek.get("delta"), "gamma": greek.get("gamma"),
@@ -214,7 +241,7 @@ def nifty_option_chain(
             "strikes_each_side": strikes_each_side, "items": rows,
             "provider": "Angel One SmartAPI", "data_status": "LIVE_SNAPSHOT",
             "received_at": datetime.now(timezone.utc).isoformat(),
-            "oi_change_note": "Angel One FULL quote returns current OI, not OI change. OI change is not fabricated; historical snapshots are a separate feature.",
+            "oi_change_note": "OI change is calculated by this application against its previous saved refresh. First refresh shows unavailable; it is not exchange-day OI change.",
             "greeks_status": "LIVE_API" if greeks else "UNAVAILABLE",
         }
     except Exception as exc:
