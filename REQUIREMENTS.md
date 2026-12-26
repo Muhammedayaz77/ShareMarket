@@ -15,9 +15,9 @@ This is the authoritative product requirements register. Status must reflect the
 ## 2. Authentication, configuration and diagnostics
 - [x] Angel One API Key, Client Code and TOTP seed encrypted at rest using AES-256-GCM when configured.
 - [x] MPIN is entered at runtime and not stored by the frontend.
-- [ ] Remove the separate ShareMarket access-key prompt as requested, without exposing private APIs.
-- [ ] Implement and test secure server-side personal session authentication, expiry, logout and CSRF protection.
-- [ ] Confirm same-origin production session behaviour and retain GitHub Pages read-only mode.
+- [x] Remove the separate ShareMarket access-key prompt; connect opens the Angel One MPIN dialog directly.
+- [x] Implement signed, expiring HttpOnly personal sessions issued after successful MPIN login, logout and CSRF protection for state-changing API requests.
+- [ ] Confirm same-origin production session behaviour on cPanel and retain GitHub Pages read-only mode.
 - [x] API request/response/error audit logging with redaction and retention.
 - [ ] Verify log viewing and filters end-to-end on production.
 - [ ] Verify safe log rotation, persistence and permission configuration on cPanel.
