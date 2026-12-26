@@ -68,6 +68,7 @@ Required:
 - APP_HOST=0.0.0.0
 - LOG_LEVEL=INFO
 - SHAREMARKET_ACCESS_KEY=<random secret at least 32 characters>
+- CORS_ALLOWED_ORIGINS=https://muhammedayaz77.github.io (allows the private GitHub Pages preview to read API data; keep this exact origin)
 - DATABASE_URL=mysql+pymysql://CPANEL_DB_USER:URL_ENCODED_PASSWORD@localhost:3306/CPANEL_DB_NAME?charset=utf8mb4
 - MARKET_DATA_MODE=demo initially
 - TRADING_MODE=paper
