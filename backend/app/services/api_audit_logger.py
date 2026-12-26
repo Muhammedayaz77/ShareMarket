@@ -87,9 +87,13 @@ class ApiAuditLogger:
             "timestamp": datetime.now(timezone.utc).isoformat(),
             **sanitize(event),
         }
-        self._logger(kind).info(
-            json.dumps(record, ensure_ascii=False, separators=(",", ":"), default=str)
-        )
+        try:
+            self._logger(kind).info(
+                json.dumps(record, ensure_ascii=False, separators=(",", ":"), default=str)
+            )
+        except OSError:
+            # Diagnostics must never take down a market-data or broker request.
+            logging.getLogger("sharemarket.api_audit").exception("Could not write API audit log")
 
     def request(self, operation: str, payload: Any = None) -> str:
         event_id = uuid4().hex
