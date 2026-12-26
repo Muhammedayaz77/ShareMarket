@@ -214,7 +214,7 @@ class ApiAuditLogger:
             )
             return [
                 {
-                    "timestamp": row.timestamp.isoformat() if row.timestamp else None,
+                    "timestamp": (row.timestamp.isoformat() + ("Z" if row.timestamp.tzinfo is None else "")) if row.timestamp else None,
                     "event_id": row.event_id,
                     "operation": row.operation,
                     **(row.payload or {}),
