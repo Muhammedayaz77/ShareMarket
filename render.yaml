@@ -16,6 +16,8 @@ services:
         value: 3.11.11
       - key: SHAREMARKET_ACCESS_KEY
         sync: false
+      - key: ANGEL_CREDENTIALS_ENCRYPTION_KEY
+        sync: false
       - key: DATABASE_URL
         sync: false
       - key: API_LOG_DIR

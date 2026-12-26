@@ -45,6 +45,8 @@ API routes (all except the public health route require the ShareMarket access-ke
 
 Index volume is not traded volume and is intentionally excluded from signal scoring. Angel One index WebSocket ticks are aggregated into separate NSE/BSE 1-minute and 5-minute candles. Stale or insufficient data returns WAIT. The score is an explainable research heuristic, not a probability, guarantee or automatic order instruction. No live order is placed by this feature.
 
+Angel One credentials can be updated from Settings → Update Angel One API Settings. API Key, Client Code and TOTP seed are encrypted at rest with AES-256-GCM in the application database. Before using this feature, configure a stable `ANGEL_CREDENTIALS_ENCRYPTION_KEY` in the backend environment (generate a URL-safe base64 32-byte key using the command in `.env.example`). Keep this key backed up and unchanged: losing or changing it makes saved credentials unreadable. Existing environment credentials remain a fallback until encrypted settings are saved. The private `SHAREMARKET_ACCESS_KEY` is separate and remains environment-only; it must match exactly between the backend and the dashboard prompt.
+
 The broker network-info endpoint now reports the observed public egress IP (when the external IP-check service is reachable) separately from the local interface IP. An observed IP does not prove static/dedicated allocation; confirm outbound IP stability with the hosting provider and confirm the correct IP/segment with Angel One before any live execution setup.
 
 ## Known validation still required
@@ -111,6 +113,8 @@ Use a dedicated database and user for ShareMarket. URL-encode reserved character
 - `GET /api/v1/system/status`, `GET /api/v1/system/settings`
 - `POST /api/v1/market/instruments/sync`, `GET /api/v1/market/instruments`
 - `POST /api/v1/broker/angelone/connect` (PIN entered at runtime, transient only), `POST /api/v1/broker/angelone/disconnect`, `GET /api/v1/broker/angelone/status`
+- `GET /api/v1/broker/angelone/settings`, `PUT /api/v1/broker/angelone/settings` — secure credential status and encrypted credential updates.
+- `GET /api/v1/broker/angelone/network-info` — observed public egress IP for manual Angel One whitelist verification.
 - `POST /api/v1/broker/angelone/market-data/candles`
 - `POST /api/v1/broker/angelone/stream/start`, `POST /api/v1/broker/angelone/stream/stop`
 - `GET /api/v1/market/candles`, `GET /api/v1/market/candles/indicators`, `POST /api/v1/market/scan`

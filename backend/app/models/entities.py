@@ -110,3 +110,11 @@ class TradeJournal(Base):
     notes: Mapped[str | None] = mapped_column(Text)
     entry_time: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
     exit_time: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class AppConfiguration(Base):
+    """Encrypted single-user application credentials; never expose ciphertext to the API."""
+    __tablename__ = "app_configuration"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    encrypted_payload: Mapped[str] = mapped_column(Text, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, onupdate=utc_now)

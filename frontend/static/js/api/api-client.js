@@ -14,6 +14,17 @@ export class ApiClient {
     }
   }
   clearAccessKey() { this.accessKey = ""; }
+  cancelPendingRequests(message = "Application access was cancelled.") {
+    const queued = this.pendingRequests.splice(0);
+    queued.forEach(({ reject }) => reject(new Error(message)));
+  }
+  verifyAccessKey(value) {
+    const url = this.baseUrl + "/api/v1/system/settings";
+    return this.fetchImplementation(url, {
+      method: "GET",
+      headers: { Accept: "application/json", "X-ShareMarket-Access-Key": String(value || "") },
+    });
+  }
   request(path, options = {}) {
     if (path.startsWith("/api/") && !this.accessKey) {
       return new Promise((resolve, reject) => this.pendingRequests.push({ path, options, resolve, reject }));

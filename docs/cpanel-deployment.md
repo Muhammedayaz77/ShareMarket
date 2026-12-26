@@ -87,6 +87,7 @@ Add Angel One values only after verifying the broker account and only in cPanel 
 - ANGEL_API_KEY
 - ANGEL_CLIENT_CODE
 - ANGEL_TOTP_SECRET
+- ANGEL_CREDENTIALS_ENCRYPTION_KEY (required for in-dashboard encrypted credential updates; generate once using the command in the section below)
 - `API_LOG_DIR` (optional; use a private writable directory for `apiRequest.log` and `apiResponse.log`; default is the repository-root `logs/` directory)
 
 Do not add the trading PIN. It is entered in the dashboard login dialog for the session.
@@ -125,3 +126,13 @@ Live order execution remains locked. Do not change any live-order safety flags t
 - API returns 503: SHAREMARKET_ACCESS_KEY is missing or production configuration validation failed.
 - API returns 401: the key entered in the dashboard does not match cPanel's SHAREMARKET_ACCESS_KEY.
 - Database errors: verify the cPanel-prefixed database/user names, host, grants and URL-encoded password, then run alembic upgrade head and restart Passenger.
+
+## Secure Angel One credential updates
+
+Set `ANGEL_CREDENTIALS_ENCRYPTION_KEY` as a cPanel Python App environment variable before using **Settings → Update Angel One API Settings**. Generate it once with:
+
+```bash
+python -c "import secrets,base64; print(base64.urlsafe_b64encode(secrets.token_bytes(32)).decode())"
+```
+
+Keep the same key in a secure password manager/backup and do not rotate or delete it while encrypted credentials exist in the database. The dashboard stores API Key, Client Code and TOTP seed encrypted with AES-256-GCM. The private `SHAREMARKET_ACCESS_KEY` is separate and remains environment-only. The observed public IP is informational; Angel One IP registration must be completed through the broker's official process and cannot be changed by this app.

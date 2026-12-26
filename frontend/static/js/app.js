@@ -90,7 +90,7 @@ function ensureAngelPinDialog() {
   let dialog = document.getElementById("angel-pin-dialog");
   if (dialog) return dialog;
   const style = document.createElement("style");
-  style.textContent = ".angel-pin-backdrop[hidden],.angel-settings-backdrop[hidden]{display:none!important}.angel-pin-backdrop,.angel-settings-backdrop{position:fixed;inset:0;z-index:9999;background:rgba(2,8,18,.78);display:grid;place-items:center;padding:20px}.angel-pin-card,.angel-settings-card{width:min(440px,100%);box-sizing:border-box;background:var(--surface,#111d2c);color:var(--text,#f4f7fb);border:1px solid var(--border,#26364a);border-radius:18px;padding:26px;box-shadow:0 24px 80px #0008}.angel-pin-card h2,.angel-settings-card h2{margin:0 0 8px}.angel-pin-card p,.angel-settings-card p{color:var(--muted,#94a3b8);line-height:1.5}.angel-pin-card label,.angel-settings-card label{display:block;margin:14px 0 6px;color:var(--text,#cbd5e1);font-size:13px;font-weight:600}.angel-pin-card input,.angel-settings-card input{width:100%;box-sizing:border-box;padding:13px;border-radius:10px;background:var(--surface-2,#0b1522);color:var(--text,#fff);border:1px solid var(--border,#334155);font-size:15px}.angel-pin-card #angel-pin-input{font-size:22px;letter-spacing:7px;text-align:center}.angel-pin-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;flex-wrap:wrap}.angel-pin-actions button{padding:11px 16px;border:1px solid var(--border,#334155);border-radius:9px;cursor:pointer;font-weight:700}#angel-pin-submit{background:#159a73;color:white;border-color:#159a73;min-width:125px}#angel-pin-submit:disabled{opacity:.55;cursor:not-allowed}#angel-pin-cancel,#angel-api-settings-open,#angel-api-settings-close{background:transparent;color:var(--text,#f4f7fb)}.angel-pin-error{color:#ff9292!important;min-height:22px;margin:10px 0 0}.angel-settings-note{font-size:12px}.angel-config-status{font-size:12px;color:#159a73;margin-top:5px}.angel-pin-backdrop,.angel-settings-backdrop{display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;overscroll-behavior:contain;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))}.angel-pin-card,.angel-settings-card{margin:auto 0;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow-y:auto;padding:clamp(16px,4vw,26px)}.angel-pin-actions{flex-wrap:wrap}.angel-pin-actions button{min-height:44px;flex:1 1 105px}@media(max-width:420px){.angel-pin-card,.angel-settings-card{border-radius:14px}.angel-pin-actions{gap:8px}.angel-pin-actions button{flex:1 1 100px}}";
+  style.textContent = ".angel-pin-backdrop[hidden],.angel-settings-backdrop[hidden]{display:none!important}.angel-pin-backdrop,.angel-settings-backdrop{position:fixed;inset:0;z-index:9999;background:rgba(2,8,18,.78);display:grid;place-items:center;padding:20px}.angel-pin-card,.angel-settings-card{width:min(440px,100%);box-sizing:border-box;background:var(--surface,#111d2c);color:var(--text,#f4f7fb);border:1px solid var(--border,#26364a);border-radius:18px;padding:26px;box-shadow:0 24px 80px #0008}.angel-pin-card h2,.angel-settings-card h2{margin:0 0 8px}.angel-pin-card p,.angel-settings-card p{color:var(--muted,#94a3b8);line-height:1.5}.angel-pin-card label,.angel-settings-card label{display:block;margin:14px 0 6px;color:var(--text,#cbd5e1);font-size:13px;font-weight:600}.angel-pin-card input,.angel-settings-card input{width:100%;box-sizing:border-box;padding:13px;border-radius:10px;background:var(--surface-2,#0b1522);color:var(--text,#fff);border:1px solid var(--border,#334155);font-size:15px}.angel-pin-card #angel-pin-input{font-size:22px;letter-spacing:7px;text-align:center}.angel-pin-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;flex-wrap:wrap}.angel-pin-actions button{padding:11px 16px;border:1px solid var(--border,#334155);border-radius:9px;cursor:pointer;font-weight:700}#angel-api-settings-update{background:#159a73;color:white;border-color:#159a73}#angel-api-ip-copy{margin-top:8px;background:transparent;color:var(--text,#f4f7fb)}#angel-pin-submit{background:#159a73;color:white;border-color:#159a73;min-width:125px}#angel-pin-submit:disabled{opacity:.55;cursor:not-allowed}#angel-pin-cancel,#angel-api-settings-open,#angel-api-settings-close{background:transparent;color:var(--text,#f4f7fb)}.angel-pin-error{color:#ff9292!important;min-height:22px;margin:10px 0 0}.angel-settings-note{font-size:12px}.angel-config-status{font-size:12px;color:#159a73;margin-top:5px}.angel-pin-backdrop,.angel-settings-backdrop{display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;overscroll-behavior:contain;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))}.angel-pin-card,.angel-settings-card{margin:auto 0;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow-y:auto;padding:clamp(16px,4vw,26px)}.angel-pin-actions{flex-wrap:wrap}.angel-pin-actions button{min-height:44px;flex:1 1 105px}@media(max-width:420px){.angel-pin-card,.angel-settings-card{border-radius:14px}.angel-pin-actions{gap:8px}.angel-pin-actions button{flex:1 1 100px}}";
   document.head.append(style);
   dialog = document.createElement("div");
   dialog.id = "angel-pin-dialog";
@@ -131,37 +131,70 @@ function ensureAngelPinDialog() {
     }, 1000);
   }
   async function openApiSettings() {
+    if (!client.accessKey) {
+      const unlocked = await requestApplicationAccess();
+      if (!unlocked) return;
+    }
     let panel = document.getElementById("angel-api-settings-dialog");
     if (!panel) {
       panel = document.createElement("div");
       panel.id = "angel-api-settings-dialog";
       panel.className = "angel-settings-backdrop";
       panel.hidden = true;
-      panel.innerHTML = '<section class="angel-settings-card" role="dialog" aria-modal="true" aria-labelledby="angel-api-settings-title"><h2 id="angel-api-settings-title">Angel One API Settings</h2><p>Credential status is read from the secure backend configuration.</p><label for="angel-api-key-status">API Key</label><input id="angel-api-key-status" type="text" readonly><label for="angel-client-code-status">Client Code</label><input id="angel-client-code-status" type="text" readonly><label for="angel-totp-status">TOTP Secret</label><input id="angel-totp-status" type="text" readonly><label for="angel-api-ip-status">Server Public IP</label><input id="angel-api-ip-status" type="text" readonly value="Checking…"><p class="angel-settings-note">For security, saved secrets are never sent to the browser or displayed here. To add or replace credentials, update the Python App environment variables in cPanel and restart the application. The observed IP is not proof of a static IP.</p><p id="angel-api-settings-message" class="angel-config-status" role="status"></p><div class="angel-pin-actions"><button type="button" id="angel-api-settings-close">Close</button></div></section>';
+      panel.innerHTML = '<section class="angel-settings-card" role="dialog" aria-modal="true" aria-labelledby="angel-api-settings-title"><h2 id="angel-api-settings-title">Angel One API Settings</h2><p>Update credentials securely. Values are encrypted on the backend and are never returned to this page.</p><form id="angel-api-settings-form" autocomplete="off"><label for="angel-api-key-status">Angel One API Key</label><input id="angel-api-key-status" type="password" autocomplete="new-password" required><label for="angel-client-code-status">Client Code</label><input id="angel-client-code-status" type="password" autocomplete="new-password" required><label for="angel-totp-status">TOTP Secret</label><input id="angel-totp-status" type="password" autocomplete="new-password" required><label for="angel-api-ip-status">Observed Server Public IP</label><input id="angel-api-ip-status" type="text" readonly value="Checking…"><button type="button" id="angel-api-ip-copy">Copy IP</button><p class="angel-settings-note">The observed egress IP may change and does not prove a static IP. If it changes, contact your hosting provider and update the registered IP through Angel One official process. This app cannot change Angel One whitelist.</p><p id="angel-api-settings-message" class="angel-config-status" role="status"></p><div class="angel-pin-actions"><button type="button" id="angel-api-settings-close">Cancel</button><button type="submit" id="angel-api-settings-update">Update</button></div></form></section>';
       document.body.append(panel);
-      panel.querySelector("#angel-api-settings-close").addEventListener("click", () => { panel.hidden = true; });
+      const settingsForm = panel.querySelector("#angel-api-settings-form");
+      panel.querySelector("#angel-api-ip-copy").addEventListener("click", async () => {
+        const ipValue = panel.querySelector("#angel-api-ip-status").value;
+        try {
+          if (!ipValue || ipValue.startsWith("Unable")) throw new Error("No server IP is available to copy.");
+          await navigator.clipboard.writeText(ipValue);
+          panel.querySelector("#angel-api-settings-message").textContent = "Server IP copied. Verify it with your hosting provider before Angel One registration.";
+        } catch (copyError) {
+          panel.querySelector("#angel-api-settings-message").textContent = copyError.message || "Could not copy server IP.";
+        }
+      });
+      panel.querySelector("#angel-api-settings-close").addEventListener("click", () => { settingsForm.reset(); panel.hidden = true; });
+      settingsForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const updateButton = panel.querySelector("#angel-api-settings-update");
+        const settingsMessage = panel.querySelector("#angel-api-settings-message");
+        updateButton.disabled = true;
+        settingsMessage.textContent = "Encrypting and saving credentials…";
+        try {
+          const response = await viewModels.broker.request("/api/v1/broker/angelone/settings", {
+            method: "PUT", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ api_key: panel.querySelector("#angel-api-key-status").value.trim(), client_code: panel.querySelector("#angel-client-code-status").value.trim(), totp_secret: panel.querySelector("#angel-totp-status").value.trim() })
+          });
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(data.detail || "Credential update failed.");
+          settingsForm.reset(); settingsMessage.textContent = data.message || "Credentials updated. Reconnect Angel One.";
+          await refreshBrokerStatus();
+        } catch (settingsError) { settingsMessage.textContent = settingsError.message || "Credential update failed."; }
+        finally { updateButton.disabled = false; }
+      });
     }
     panel.hidden = false;
     const message = panel.querySelector("#angel-api-settings-message");
     try {
       const [statusResponse, ipResponse] = await Promise.all([
-        viewModels.broker.request("/api/v1/broker/angelone/status", { headers: { Accept: "application/json" } }),
+        viewModels.broker.request("/api/v1/broker/angelone/settings", { headers: { Accept: "application/json" } }),
         viewModels.broker.request("/api/v1/broker/angelone/network-info", { headers: { Accept: "application/json" } })
       ]);
-      const status = await statusResponse.json();
-      const ip = await ipResponse.json();
+      const status = await statusResponse.json(); const ip = await ipResponse.json();
       if (!statusResponse.ok) throw new Error(status.detail || "Could not read broker configuration.");
       const fields = status.configured_fields || {};
-      panel.querySelector("#angel-api-key-status").value = fields.api_key ? "••••••••  Configured on server" : "Not configured";
-      panel.querySelector("#angel-client-code-status").value = fields.client_code ? "••••••••  Configured on server" : "Not configured";
-      panel.querySelector("#angel-totp-status").value = fields.totp_secret ? "••••••••  Configured on server" : "Not configured";
+      panel.querySelector("#angel-api-key-status").placeholder = fields.api_key ? "Configured — enter replacement API key" : "Enter API key";
+      panel.querySelector("#angel-client-code-status").placeholder = fields.client_code ? "Configured — enter replacement client code" : "Enter client code";
+      panel.querySelector("#angel-totp-status").placeholder = fields.totp_secret ? "Configured — enter replacement TOTP secret" : "Enter TOTP secret";
       panel.querySelector("#angel-api-ip-status").value = ip.public_ip || "Unable to detect server public IP";
-      message.textContent = status.configured ? "All required Angel One credentials are configured." : "One or more required credentials are missing in cPanel.";
+      message.textContent = status.storage_ready ? (status.configured ? "Credentials are configured. Enter all three values to replace them." : "Credential storage ready. Enter all three credentials.") : "Configure ANGEL_CREDENTIALS_ENCRYPTION_KEY in the backend environment before using Update.";
     } catch (settingsError) { message.textContent = settingsError.message || "Settings could not be loaded."; }
   }
   dialog.querySelector("#angel-pin-cancel").addEventListener("click", close);
   dialog.querySelector("#angel-pin-done").addEventListener("click", close);
   dialog.querySelector("#angel-api-settings-open").addEventListener("click", openApiSettings);
+  dialog._openApiSettings = openApiSettings;
   dialog._show = function () {
     dialog.hidden = false;
     form.hidden = angelSessionConnected;
@@ -213,7 +246,10 @@ async function connectToAngelOne(button) {
   try {
     // Production APIs require the private ShareMarket access key before Angel One MPIN.
     // The previous flow never invoked this existing access-key dialog, leaving API calls queued.
-    if (!client.accessKey) await requestApplicationAccess();
+    if (!client.accessKey) {
+      const unlocked = await requestApplicationAccess();
+      if (!unlocked) throw new Error("ShareMarket access was cancelled.");
+    }
     await refreshBrokerStatus();
     const dialog = ensureAngelPinDialog();
     dialog._show();
@@ -224,6 +260,7 @@ async function connectToAngelOne(button) {
 connectButtons.forEach((button) => {
   button.addEventListener("click", () => connectToAngelOne(button));
 });
+document.getElementById("open-angel-api-settings")?.addEventListener("click", () => ensureAngelPinDialog()._openApiSettings());
 function requestApplicationAccess() {
   if (client.accessKey) return Promise.resolve(true);
 
@@ -236,25 +273,34 @@ function requestApplicationAccess() {
   overlay.id = "sharemarket-access-dialog";
   overlay.style.cssText = "position:fixed;inset:0;z-index:10000;background:rgba(2,8,18,.88);display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;overscroll-behavior:contain;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))";
   overlay._accessPromise = accessPromise;
-  overlay.innerHTML = '<section style="width:min(420px,100%);max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow-y:auto;box-sizing:border-box;margin:auto 0;background:#111d2c;color:#f4f7fb;border:1px solid #26364a;border-radius:18px;padding:clamp(16px,4vw,26px)"><h2>ShareMarket private access</h2><p style="color:#94a3b8;line-height:1.5">Enter your private application access key. This is different from your Angel One trading PIN. The key stays in this page memory and is not saved in browser storage.</p><form id="sharemarket-access-form"><label for="sharemarket-access-input">Application access key</label><input id="sharemarket-access-input" type="password" autocomplete="off" required style="width:100%;box-sizing:border-box;padding:13px;margin:12px 0;border-radius:10px;background:#0b1522;color:white;border:1px solid #334155"><p id="sharemarket-access-error" role="alert" style="color:#ff9292;min-height:22px"></p><button id="sharemarket-access-submit" type="submit" style="min-height:44px;padding:12px 16px;border:0;border-radius:9px;cursor:pointer">Unlock dashboard</button></form></section>';
+  overlay.innerHTML = '<section style="width:min(420px,100%);max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow-y:auto;box-sizing:border-box;margin:auto 0;background:#111d2c;color:#f4f7fb;border:1px solid #26364a;border-radius:18px;padding:clamp(16px,4vw,26px)"><h2>ShareMarket private access</h2><p style="color:#94a3b8;line-height:1.5">Enter your private application access key. This is different from your Angel One API Key, Client Code, TOTP secret and trading PIN. Get it from the backend SHAREMARKET_ACCESS_KEY setting. The key stays in this page memory and is not saved in browser storage.</p><form id="sharemarket-access-form"><label for="sharemarket-access-input">Application access key</label><input id="sharemarket-access-input" type="password" autocomplete="off" required style="width:100%;box-sizing:border-box;padding:13px;margin:12px 0;border-radius:10px;background:#0b1522;color:white;border:1px solid #334155"><p id="sharemarket-access-error" role="alert" style="color:#ff9292;min-height:22px"></p><div style="display:flex;gap:10px;flex-wrap:wrap"><button id="sharemarket-access-cancel" type="button" style="min-height:44px;flex:1;padding:12px 16px;border:1px solid #334155;border-radius:9px;background:transparent;color:white;cursor:pointer">Cancel</button><button id="sharemarket-access-submit" type="submit" style="min-height:44px;flex:1;padding:12px 16px;border:0;border-radius:9px;cursor:pointer">Submit / Unlock</button></div></form></section>';
   document.body.append(overlay);
   const form = overlay.querySelector("#sharemarket-access-form");
   const input = overlay.querySelector("#sharemarket-access-input");
   const error = overlay.querySelector("#sharemarket-access-error");
   const submit = overlay.querySelector("#sharemarket-access-submit");
+  const cancel = overlay.querySelector("#sharemarket-access-cancel");
+  cancel.addEventListener("click", () => {
+    client.clearAccessKey();
+    client.cancelPendingRequests("Private application access was cancelled.");
+    input.value = "";
+    overlay.remove();
+    overlay._accessPromise = null;
+    resolveAccess(false);
+  });
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     const key = input.value;
     if (!key) return;
     submit.disabled = true;
     error.textContent = "Verifying…";
-    client.setAccessKey(key);
     try {
-      const response = await client.request("/api/v1/system/settings");
+      const response = await client.verifyAccessKey(key);
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
         throw new Error(data.detail || "Access verification failed.");
       }
+      client.setAccessKey(key);
       input.value = "";
       overlay.remove();
       await refreshBrokerStatus();

@@ -68,7 +68,7 @@ def test_database_models_initialize_and_include_trading_tables():
     from backend.app.db.session import Base, init_db
     from backend.app.models import entities  # noqa: F401
     init_db()
-    expected = {"instruments", "market_candles", "scan_runs", "signals", "orders", "positions", "trade_journal"}
+    expected = {"instruments", "market_candles", "scan_runs", "signals", "orders", "positions", "trade_journal", "app_configuration"}
     assert expected.issubset(set(Base.metadata.tables))
 
 
@@ -82,3 +82,63 @@ def test_manual_live_orders_are_locked_by_default():
     assert response.status_code == 403
     status = client.get("/api/v1/system/status").json()
     assert status["live_orders_enabled"] is False
+
+
+def test_angel_settings_endpoint_never_returns_credentials():
+    response = client.get("/api/v1/broker/angelone/settings")
+    assert response.status_code == 200
+    body = response.json()
+    assert "api_key" not in body
+    assert "client_code" not in body
+    assert "totp_secret" not in body
+    assert set(body["configured_fields"]) == {"api_key", "client_code", "totp_secret"}
+
+
+def test_angel_settings_update_fails_closed_without_encryption_key(monkeypatch):
+    from backend.app.core.config import get_settings
+    monkeypatch.delenv("ANGEL_CREDENTIALS_ENCRYPTION_KEY", raising=False)
+    get_settings.cache_clear()
+    try:
+        response = client.put("/api/v1/broker/angelone/settings", json={
+            "api_key": "example-api-key-123",
+            "client_code": "EXAMPLE123",
+            "totp_secret": "JBSWY3DPEHPK3PXP",
+        })
+        assert response.status_code == 503
+        assert "ANGEL_CREDENTIALS_ENCRYPTION_KEY" in response.json()["detail"]
+    finally:
+        get_settings.cache_clear()
+
+
+def test_angel_settings_update_persists_only_ciphertext(monkeypatch):
+    import base64
+    from backend.app.core.config import get_settings
+    from backend.app.db.session import SessionLocal
+    from backend.app.models.entities import AppConfiguration
+    key = base64.urlsafe_b64encode(b"abcdef0123456789abcdef0123456789").decode("ascii")
+    monkeypatch.setenv("ANGEL_CREDENTIALS_ENCRYPTION_KEY", key)
+    get_settings.cache_clear()
+    api_key = "test-angel-api-secret-123"
+    client_code = "TESTCLIENT123"
+    totp_secret = "JBSWY3DPEHPK3PXP"
+    try:
+        response = client.put("/api/v1/broker/angelone/settings", json={
+            "api_key": api_key, "client_code": client_code, "totp_secret": totp_secret,
+        })
+        assert response.status_code == 200
+        status = client.get("/api/v1/broker/angelone/settings").json()
+        assert status["configured"] is True
+        assert status["credential_source"] == "encrypted_database"
+        with SessionLocal() as db:
+            row = db.get(AppConfiguration, 1)
+            assert row is not None
+            assert api_key not in row.encrypted_payload
+            assert client_code not in row.encrypted_payload
+            assert totp_secret not in row.encrypted_payload
+    finally:
+        with SessionLocal.begin() as db:
+            row = db.get(AppConfiguration, 1)
+            if row is not None:
+                db.delete(row)
+        monkeypatch.delenv("ANGEL_CREDENTIALS_ENCRYPTION_KEY", raising=False)
+        get_settings.cache_clear()

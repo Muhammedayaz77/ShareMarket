@@ -12,7 +12,8 @@ from backend.app.repositories.market_data import MarketDataRepository
 from pydantic import BaseModel, Field, SecretStr
 
 from backend.app.core.config import get_settings
-from backend.app.services.angel_one import AngelOneNotConfiguredError, AngelOneService
+from backend.app.services.angel_one import AngelOneNotConfiguredError, AngelOneService, angel_one_service
+from backend.app.services.credential_vault import CredentialVaultError, get_saved_credentials, save_credentials
 from backend.app.core.dependencies import get_angel_one_service, get_market_data_repository
 
 router = APIRouter(prefix="/broker/angelone", tags=["broker"])
@@ -29,6 +30,54 @@ def normalize_candle_timestamp(value: str) -> datetime:
 class ConnectRequest(BaseModel):
     pin: SecretStr = Field(min_length=4, max_length=6)
 
+
+class AngelCredentialsUpdate(BaseModel):
+    api_key: SecretStr = Field(min_length=8, max_length=128)
+    client_code: SecretStr = Field(min_length=2, max_length=64)
+    totp_secret: SecretStr = Field(min_length=16, max_length=128)
+
+
+@router.get("/settings")
+def get_angel_settings() -> dict:
+    settings = get_settings()
+    try:
+        saved = get_saved_credentials()
+        status = angel_one_service.status()
+    except CredentialVaultError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    return {
+        "configured_fields": status["configured_fields"],
+        "configured": status["configured"],
+        "credential_source": "encrypted_database" if saved else "backend_environment",
+        "storage_ready": bool(settings.angel_credentials_encryption_key),
+        "updated_at": None,
+    }
+
+
+@router.put("/settings")
+def update_angel_settings(request: AngelCredentialsUpdate) -> dict:
+    settings = get_settings()
+    if not settings.angel_credentials_encryption_key:
+        raise HTTPException(status_code=503, detail="Secure credential storage is not configured. Add ANGEL_CREDENTIALS_ENCRYPTION_KEY to the backend environment first.")
+    payload = {
+        "api_key": request.api_key.get_secret_value().strip(),
+        "client_code": request.client_code.get_secret_value().strip(),
+        "totp_secret": request.totp_secret.get_secret_value().replace(" ", "").upper(),
+    }
+    if not all(payload.values()):
+        raise HTTPException(status_code=422, detail="All three Angel One credential fields are required.")
+    try:
+        save_credentials(payload)
+        angel_one_service.disconnect()
+        return {
+            "updated": True,
+            "message": "Angel One credentials encrypted and saved. Connect again using your Angel One MPIN.",
+            "configured_fields": {"api_key": True, "client_code": True, "totp_secret": True},
+        }
+    except CredentialVaultError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    finally:
+        payload = {key: "" for key in payload}
 
 class QuoteRequest(BaseModel):
     mode: Literal["LTP", "OHLC", "FULL"] = "FULL"
