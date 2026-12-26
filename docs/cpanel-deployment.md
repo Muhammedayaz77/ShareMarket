@@ -82,7 +82,6 @@ Required:
 - APP_ENV=production
 - APP_HOST=0.0.0.0
 - LOG_LEVEL=INFO
-- SHAREMARKET_ACCESS_KEY=<random secret at least 32 characters>
 - CORS_ALLOWED_ORIGINS=https://muhammedayaz77.github.io (allows the private GitHub Pages preview to read API data; keep this exact origin)
 - DATABASE_URL=mysql+pymysql://CPANEL_DB_USER:URL_ENCODED_PASSWORD@localhost:3306/CPANEL_DB_NAME?charset=utf8mb4
 - MARKET_DATA_MODE=demo initially
@@ -107,12 +106,6 @@ Add Angel One values only after verifying the broker account and only in cPanel 
 - `API_LOG_DIR` (optional; use a private writable directory for `apiRequest.log`, `apiResponse.log` and `apiError.log`; default is the repository-root `logs/` directory)
 
 Do not add the trading PIN. It is entered in the dashboard login dialog for the session.
-
-Generate the application access key on your own computer with:
-```bash
-openssl rand -hex 32
-```
-Paste it directly into cPanel. Never paste it into GitHub, source code, screenshots, or this chat.
 
 URL-encode reserved characters in the MySQL username/password before placing them in DATABASE_URL. Keep the database password private.
 
@@ -141,8 +134,8 @@ Live order execution remains locked. Do not change any live-order safety flags t
 - 404 at /: confirm the Python App URL is mapped to the subdomain and the app root points to the repository root.
 - Passenger startup error: confirm passenger_wsgi.py and backend/requirements.txt are in the repository and dependencies were installed in the cPanel virtualenv.
 - 500 at /: inspect cPanel Errors; common causes are missing dependencies, wrong Python version, incorrect app root or invalid environment variables.
-- API returns 503: SHAREMARKET_ACCESS_KEY is missing or production configuration validation failed.
-- API returns 401: the key entered in the dashboard does not match cPanel's SHAREMARKET_ACCESS_KEY.
+- API returns 401: connect Angel One with your MPIN to create a personal browser session. The session expires after 8 hours; reconnect to create a new one.
+- API returns 403: refresh the page and retry; the browser session's CSRF token may be stale.
 - Database errors: verify the cPanel-prefixed database/user names, host, grants and URL-encoded password, then run alembic upgrade head and restart Passenger.
 
 ## Secure Angel One credential updates
@@ -153,6 +146,6 @@ Set `ANGEL_CREDENTIALS_ENCRYPTION_KEY` as a cPanel Python App environment variab
 python -c "import secrets,base64; print(base64.urlsafe_b64encode(secrets.token_bytes(32)).decode())"
 ```
 
-Keep the same key in a secure password manager/backup and do not rotate or delete it while encrypted credentials exist in the database. The dashboard stores API Key, Client Code and TOTP seed encrypted with AES-256-GCM. The private `SHAREMARKET_ACCESS_KEY` is separate and remains environment-only. The Angel One login dialog's **Update** button fetches the current server public egress IP and stores it in the `app_runtime_settings` database table. It displays the saved IP and last-updated time; if the lookup fails, the previous saved IP remains unchanged. Run `alembic upgrade head` after pulling this release so the table exists. The app does not change Angel One's IP whitelist; update that manually through the broker's official process.
+Keep the same key in a secure password manager/backup and do not rotate or delete it while encrypted credentials exist in the database. The dashboard stores API Key, Client Code and TOTP seed encrypted with AES-256-GCM. The dashboard uses an expiring signed HttpOnly browser session issued after successful Angel One MPIN login, with CSRF protection for write requests. `ANGEL_CREDENTIALS_ENCRYPTION_KEY` is also used to derive a separate session-signing key; keep it stable and private. The Angel One login dialog's **Update** button fetches the current server public egress IP and stores it in the `app_runtime_settings` database table. It displays the saved IP and last-updated time; if the lookup fails, the previous saved IP remains unchanged. Run `alembic upgrade head` after pulling this release so the table exists. The app does not change Angel One's IP whitelist; update that manually through the broker's official process.
 
-The sidebar **Logs** page shows API Request, API Response and Error records from the server. Records are stored in the production database; default retention is 3 days and can be changed from 1 to 30 days in the Logs page. Run `alembic upgrade head` to create the `api_audit_logs` table before restarting the app. The viewer is protected by `SHAREMARKET_ACCESS_KEY`. The middleware records API method/path/query/client metadata, HTTP status and sanitized JSON response data; request bodies and headers are intentionally excluded. Credentials and tokens are redacted. Configure `API_LOG_DIR` to a private writable directory with persistent storage if logs must survive deployments.
+The sidebar **Logs** page shows API Request, API Response and Error records from the server. Records are stored in the production database; default retention is 3 days and can be changed from 1 to 30 days in the Logs page. Run `alembic upgrade head` to create the `api_audit_logs` table before restarting the app. The viewer requires the personal browser session issued after Angel One MPIN login. The middleware records API method/path/query/client metadata, HTTP status and sanitized JSON response data; request bodies and headers are intentionally excluded. Credentials and tokens are redacted. Configure `API_LOG_DIR` to a private writable directory with persistent storage if logs must survive deployments.
