@@ -1,6 +1,10 @@
 from typing import Literal
+from pydantic import BaseModel, Field
 
 from fastapi import APIRouter, Depends, Query
+from sqlalchemy.orm import Session
+
+from backend.app.db.session import get_db
 
 from backend.app.core.config import get_settings
 from backend.app.services.api_audit_logger import api_audit_logger
@@ -57,11 +61,25 @@ def system_settings() -> dict[str, object]:
     }
 
 
+class LogRetentionUpdate(BaseModel):
+    days: int = Field(ge=1, le=30)
+
+
+@router.get("/system/log-retention", tags=["system"])
+def get_log_retention(db: Session = Depends(get_db)) -> dict[str, int]:
+    return {"days": api_audit_logger.retention_days(db), "minimum_days": 1, "maximum_days": 30}
+
+
+@router.put("/system/log-retention", tags=["system"])
+def update_log_retention(payload: LogRetentionUpdate, db: Session = Depends(get_db)) -> dict[str, int | str]:
+    days = api_audit_logger.set_retention_days(payload.days, db)
+    return {"days": days, "message": f"API logs will be retained for {days} days; older records are automatically deleted."}
+
+
 @router.get("/system/logs", tags=["system"])
 def system_api_logs(
     category: Literal["request", "response", "error"] = Query(default="request"),
     limit: int = Query(default=100, ge=1, le=200),
 ) -> dict[str, object]:
-    """Return redacted API audit records for the authenticated dashboard."""
     items = api_audit_logger.records(category, limit)
     return {"category": category, "count": len(items), "items": items}
