@@ -5,7 +5,7 @@ import httpx
 from zoneinfo import ZoneInfo
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.orm import Session
 from sqlalchemy import select
 from backend.app.db.session import get_db
@@ -13,6 +13,7 @@ from backend.app.repositories.market_data import MarketDataRepository
 from pydantic import BaseModel, Field, SecretStr
 
 from backend.app.core.config import get_settings
+from backend.app.core.personal_session import SESSION_COOKIE, CSRF_COOKIE, issue_session, SESSION_TTL_SECONDS
 from backend.app.services.angel_one import AngelOneNotConfiguredError, AngelOneService, angel_one_service
 from backend.app.services.credential_vault import CredentialVaultError, get_saved_credentials, save_credentials
 from backend.app.models.entities import AppRuntimeSetting, OptionQuoteSnapshot
@@ -317,10 +318,15 @@ def broker_status(angel_service: AngelOneService = Depends(get_angel_one_service
 
 
 @router.post("/connect")
-def connect_broker(request: ConnectRequest, angel_service: AngelOneService = Depends(get_angel_one_service)) -> dict:
+def connect_broker(response: Response, request: ConnectRequest, angel_service: AngelOneService = Depends(get_angel_one_service)) -> dict:
     pin = request.pin.get_secret_value()
     try:
-        return angel_service.connect(pin)
+        result = angel_service.connect(pin)
+        session_token, csrf_token = issue_session()
+        secure_cookie = get_settings().app_env.lower() == "production"
+        response.set_cookie(SESSION_COOKIE, session_token, max_age=SESSION_TTL_SECONDS, httponly=True, secure=secure_cookie, samesite="lax", path="/")
+        response.set_cookie(CSRF_COOKIE, csrf_token, max_age=SESSION_TTL_SECONDS, httponly=False, secure=secure_cookie, samesite="lax", path="/")
+        return result
     except AngelOneNotConfiguredError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except Exception as exc:
@@ -328,6 +334,14 @@ def connect_broker(request: ConnectRequest, angel_service: AngelOneService = Dep
     finally:
         pin = ""
         request.pin = SecretStr("")
+
+
+@router.post("/disconnect")
+def disconnect_broker(response: Response, angel_service: AngelOneService = Depends(get_angel_one_service)) -> dict:
+    result = angel_service.disconnect()
+    response.delete_cookie(SESSION_COOKIE, path="/", httponly=True, samesite="lax")
+    response.delete_cookie(CSRF_COOKIE, path="/", httponly=False, samesite="lax")
+    return result
 
 
 @router.post("/disconnect")
