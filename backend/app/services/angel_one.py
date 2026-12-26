@@ -11,6 +11,7 @@ from SmartApi.smartWebSocketV2 import SmartWebSocketV2
 from backend.app.core.config import get_settings
 from backend.app.services.candle_aggregator import candle_aggregator
 from backend.app.services.api_audit_logger import api_audit_logger
+from backend.app.services.credential_vault import get_saved_credentials
 
 
 class AngelOneNotConfiguredError(RuntimeError):
@@ -37,15 +38,24 @@ class AngelOneService:
         self._stream_mode: int | None = None
         self._lock = RLock()
 
-    def status(self) -> dict[str, Any]:
+    def _credentials(self) -> dict[str, str]:
         settings = get_settings()
+        saved = get_saved_credentials()
+        return saved or {
+            "api_key": settings.angel_api_key,
+            "client_code": settings.angel_client_code,
+            "totp_secret": settings.angel_totp_secret,
+        }
+
+    def status(self) -> dict[str, Any]:
+        credentials = self._credentials()
         with self._lock:
             return {
-                "configured": settings.angel_credentials_configured,
+                "configured": all(credentials.values()),
                 "configured_fields": {
-                    "api_key": bool(settings.angel_api_key),
-                    "client_code": bool(settings.angel_client_code),
-                    "totp_secret": bool(settings.angel_totp_secret),
+                    "api_key": bool(credentials["api_key"]),
+                    "client_code": bool(credentials["client_code"]),
+                    "totp_secret": bool(credentials["totp_secret"]),
                 },
                 "connected": self._client is not None,
                 "connected_at": self._connected_at.isoformat() if self._connected_at else None,
@@ -71,23 +81,23 @@ class AngelOneService:
         return "DISCONNECTED"
 
     def connect(self, pin: str) -> dict[str, Any]:
-        settings = get_settings()
-        if not settings.angel_credentials_configured:
+        credentials = self._credentials()
+        if not all(credentials.values()):
             raise AngelOneNotConfiguredError(
-                "Angel One API key, client code and TOTP seed must be configured in the backend environment."
+                "Angel One API key, client code and TOTP seed must be configured in Angel One API Settings."
             )
 
         if not pin or not pin.isdigit() or len(pin) < 4 or len(pin) > 6:
             raise ValueError("Enter the valid Angel One PIN (4 to 6 digits).")
 
         with self._lock:
-            client = SmartConnect(api_key=settings.angel_api_key)
-            current_totp = pyotp.TOTP(settings.angel_totp_secret).now()
+            client = SmartConnect(api_key=credentials["api_key"])
+            current_totp = pyotp.TOTP(credentials["totp_secret"]).now()
             event_id = api_audit_logger.request("generateSession", {"credentials_configured": True})
             started = datetime.now(timezone.utc)
             try:
                 session = client.generateSession(
-                    settings.angel_client_code, pin, current_totp
+                    credentials["client_code"], pin, current_totp
                 )
                 api_audit_logger.response(
                     event_id, "generateSession",
@@ -198,10 +208,10 @@ class AngelOneService:
             if self._stream_thread and self._stream_thread.is_alive():
                 raise RuntimeError("A market-data stream is already running.")
 
-            settings = get_settings()
+            credentials = self._credentials()
             websocket = SmartWebSocketV2(
-                self._jwt_token, settings.angel_api_key,
-                settings.angel_client_code, self._feed_token,
+                self._jwt_token, credentials["api_key"],
+                credentials["client_code"], self._feed_token,
                 max_retry_attempt=2, retry_strategy=1, retry_delay=2,
             )
             self._websocket = websocket
