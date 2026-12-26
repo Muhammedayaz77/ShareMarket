@@ -124,6 +124,7 @@ def nifty_option_chain(
 ) -> dict:
     from datetime import date
     import re
+    import time
     from sqlalchemy import select
     from backend.app.models.entities import Instrument
 
@@ -174,8 +175,16 @@ def nifty_option_chain(
         chosen = strikes[max(0, atm_index-strikes_each_side):min(len(strikes), atm_index+strikes_each_side+1)]
         chosen_contracts = [by_strike[strike][side] for strike in chosen for side in ("CE", "PE") if side in by_strike[strike]]
         tokens = [item.symbol_token for item in chosen_contracts]
-        quote_response = angel_service.market_quote("FULL", {"NFO": tokens}) if tokens else {"data": {"fetched": []}}
-        quotes = {str(item.get("symbolToken")): item for item in ((quote_response.get("data") or {}).get("fetched") or [])}
+        quotes = {}
+        for batch_index in range(0, len(tokens), 50):
+            if batch_index:
+                time.sleep(1.05)  # SmartAPI FULL quote is limited to 1 request/second and 50 tokens/request.
+            batch = tokens[batch_index:batch_index + 50]
+            quote_response = angel_service.market_quote("FULL", {"NFO": batch})
+            quotes.update({
+                str(item.get("symbolToken")): item
+                for item in ((quote_response.get("data") or {}).get("fetched") or [])
+            })
         greek_response = angel_service.option_greeks("NIFTY", selected_expiry)
         greek_rows = greek_response.get("data") or []
         greeks = {}
