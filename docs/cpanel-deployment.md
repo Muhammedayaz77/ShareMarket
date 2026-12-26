@@ -9,7 +9,7 @@ This guide deploys the FastAPI application and its bundled vanilla-JS dashboard 
 - Startup file: passenger_wsgi.py
 - Entry point: application
 - Application URL: the ShareMarket subdomain, for example https://sharemarket.hindtechgroup.co.in
-- Python: 3.11 (use the newest version offered by the hosting account that is compatible with the selected app)
+- Python: 3.10.22 (existing configured cPanel application)
 
 Do not set the application root to backend/ or frontend/. The FastAPI module imports from backend.app and serves frontend/ relative to the repository root.
 
@@ -35,7 +35,7 @@ Never reuse the PharmaFlow database or credentials.
 ## 3. Create Python application
 
 In cPanel → Setup Python App:
-- Python version: 3.11 if available.
+- Python version: 3.10.22 (keep the existing configured runtime).
 - Application root: Repositories/ShareMarket (relative to the cPanel home directory).
 - Application URL: select the ShareMarket subdomain and root path.
 - Application startup file: passenger_wsgi.py
@@ -67,7 +67,7 @@ You do not need cPanel Terminal just to create the new tables in this release. O
 For Alembic revision tracking (recommended, but not required for these additive tables), use **cPanel → Cron Jobs** as a one-time command if Terminal is unavailable. Copy the exact Python executable path shown on the Setup Python App page and use this command, replacing the placeholders:
 
 ```bash
-cd /home/CPANEL_USER/Repositories/ShareMarket && /home/CPANEL_USER/virtualenv/Repositories/ShareMarket/3.11/bin/python -m alembic upgrade head >> /home/CPANEL_USER/sharemarket-migration.log 2>&1
+cd /home/CPANEL_USER/Repositories/ShareMarket && /home/CPANEL_USER/virtualenv/Repositories/ShareMarket/3.10/bin/python -m alembic upgrade head >> /home/CPANEL_USER/sharemarket-migration.log 2>&1
 ```
 
 Schedule it every minute temporarily, check `sharemarket-migration.log` for a successful upgrade, then remove the cron entry immediately. Do not guess the virtualenv path or run the command against the wrong database. The application must already have the production `DATABASE_URL` configured.
