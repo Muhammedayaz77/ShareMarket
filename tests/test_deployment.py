@@ -7,17 +7,13 @@ def test_passenger_wsgi_exports_wsgi_callable():
     assert callable(application)
 
 
-def test_production_configuration_rejects_missing_access_key():
-    try:
-        Settings(
-            app_env="production",
-            database_url="mysql+pymysql://user:pass@localhost/sharemarket",
-            sharemarket_access_key="",
-        )
-    except ValueError as exc:
-        assert "SHAREMARKET_ACCESS_KEY" in str(exc)
-    else:
-        raise AssertionError("Production must reject a missing access key.")
+def test_production_configuration_does_not_require_obsolete_access_key():
+    settings = Settings(
+        app_env="production",
+        database_url="mysql+pymysql://user:pass@localhost/sharemarket",
+        sharemarket_access_key="",
+    )
+    assert settings.app_env == "production"
 
 
 def test_production_configuration_rejects_sqlite():
@@ -25,7 +21,6 @@ def test_production_configuration_rejects_sqlite():
         Settings(
             app_env="production",
             database_url="sqlite:///./data/sharemarket.db",
-            sharemarket_access_key="x" * 40,
         )
     except ValueError as exc:
         assert "MySQL" in str(exc)
@@ -37,7 +32,6 @@ def test_production_configuration_keeps_live_orders_disabled():
     settings = Settings(
         app_env="production",
         database_url="mysql+pymysql://user:pass@localhost/sharemarket",
-        sharemarket_access_key="x" * 40,
     )
     assert settings.live_orders_enabled is False
     assert settings.auto_trading_enabled is False
