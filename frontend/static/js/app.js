@@ -2,7 +2,7 @@ import { initializePriceChart } from "./services/chart.js";
 import { createAppDependencies } from "./dependencies.js";
 
 // Dependency composition root: inject the central API facade into UI workflows.
-const { client, viewModels, environment } = createAppDependencies();
+const { viewModels, environment } = createAppDependencies();
 
 document.documentElement.dataset.environment = environment.mode;
 const environmentBadge = document.querySelector("#deployment-environment");
@@ -311,7 +311,6 @@ connectButtons.forEach((button) => {
 });
 document.getElementById("open-angel-api-settings")?.addEventListener("click", () => ensureAngelPinDialog()._openApiSettings());
 // Private APIs are unlocked by a short-lived, HttpOnly server session issued after MPIN login.
-window.addEventListener("pagehide", () => {});
 
 async function startAngelOneMarketFeed(){
  const message=document.getElementById('live-feed-message'),badge=document.getElementById('live-feed-badge');
