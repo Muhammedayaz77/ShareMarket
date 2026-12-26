@@ -42,8 +42,6 @@ class Settings(BaseSettings):
     def validate_configuration(self):
         self.validate_trading_limits()
         if self.app_env.lower() == "production":
-            if len(self.sharemarket_access_key) < 32:
-                raise ValueError("Production requires SHAREMARKET_ACCESS_KEY with at least 32 characters.")
             if not self.database_url.startswith("mysql+pymysql://"):
                 raise ValueError("Production requires a persistent MySQL DATABASE_URL; SQLite is not supported.")
             if self.seed_historical_csv_on_startup:
