@@ -141,9 +141,19 @@ function ensureAngelPinDialog() {
       panel.id = "angel-api-settings-dialog";
       panel.className = "angel-settings-backdrop";
       panel.hidden = true;
-      panel.innerHTML = '<section class="angel-settings-card" role="dialog" aria-modal="true" aria-labelledby="angel-api-settings-title"><h2 id="angel-api-settings-title">Angel One API Settings</h2><p>Update credentials securely. Values are encrypted on the backend and are never returned to this page.</p><form id="angel-api-settings-form" autocomplete="off"><label for="angel-api-key-status">Angel One API Key</label><input id="angel-api-key-status" type="password" autocomplete="new-password" required><label for="angel-client-code-status">Client Code</label><input id="angel-client-code-status" type="password" autocomplete="new-password" required><label for="angel-totp-status">TOTP Secret</label><input id="angel-totp-status" type="password" autocomplete="new-password" required><label for="angel-api-ip-status">Observed Server Public IP</label><input id="angel-api-ip-status" type="text" readonly value="Checking…"><p class="angel-settings-note">The observed egress IP may change and does not prove a static IP. If it changes, contact your hosting provider and update the registered IP through Angel One official process. This app cannot change Angel One whitelist.</p><p id="angel-api-settings-message" class="angel-config-status" role="status"></p><div class="angel-pin-actions"><button type="button" id="angel-api-settings-close">Cancel</button><button type="submit" id="angel-api-settings-update">Update</button></div></form></section>';
+      panel.innerHTML = '<section class="angel-settings-card" role="dialog" aria-modal="true" aria-labelledby="angel-api-settings-title"><h2 id="angel-api-settings-title">Angel One API Settings</h2><p>Update credentials securely. Values are encrypted on the backend and are never returned to this page.</p><form id="angel-api-settings-form" autocomplete="off"><label for="angel-api-key-status">Angel One API Key</label><input id="angel-api-key-status" type="password" autocomplete="new-password" required><label for="angel-client-code-status">Client Code</label><input id="angel-client-code-status" type="password" autocomplete="new-password" required><label for="angel-totp-status">TOTP Secret</label><input id="angel-totp-status" type="password" autocomplete="new-password" required><label for="angel-api-ip-status">Observed Server Public IP</label><input id="angel-api-ip-status" type="text" readonly value="Checking…"><button type="button" id="angel-api-ip-copy">Copy IP</button><p class="angel-settings-note">The observed egress IP may change and does not prove a static IP. If it changes, contact your hosting provider and update the registered IP through Angel One official process. This app cannot change Angel One whitelist.</p><p id="angel-api-settings-message" class="angel-config-status" role="status"></p><div class="angel-pin-actions"><button type="button" id="angel-api-settings-close">Cancel</button><button type="submit" id="angel-api-settings-update">Update</button></div></form></section>';
       document.body.append(panel);
       const settingsForm = panel.querySelector("#angel-api-settings-form");
+      panel.querySelector("#angel-api-ip-copy").addEventListener("click", async () => {
+        const ipValue = panel.querySelector("#angel-api-ip-status").value;
+        try {
+          if (!ipValue || ipValue.startsWith("Unable")) throw new Error("No server IP is available to copy.");
+          await navigator.clipboard.writeText(ipValue);
+          panel.querySelector("#angel-api-settings-message").textContent = "Server IP copied. Verify it with your hosting provider before Angel One registration.";
+        } catch (copyError) {
+          panel.querySelector("#angel-api-settings-message").textContent = copyError.message || "Could not copy server IP.";
+        }
+      });
       panel.querySelector("#angel-api-settings-close").addEventListener("click", () => { settingsForm.reset(); panel.hidden = true; });
       settingsForm.addEventListener("submit", async (event) => {
         event.preventDefault();
