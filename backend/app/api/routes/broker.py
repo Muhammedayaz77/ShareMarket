@@ -7,6 +7,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
+from sqlalchemy import select
 from backend.app.db.session import get_db
 from backend.app.repositories.market_data import MarketDataRepository
 from pydantic import BaseModel, Field, SecretStr
@@ -14,7 +15,7 @@ from pydantic import BaseModel, Field, SecretStr
 from backend.app.core.config import get_settings
 from backend.app.services.angel_one import AngelOneNotConfiguredError, AngelOneService, angel_one_service
 from backend.app.services.credential_vault import CredentialVaultError, get_saved_credentials, save_credentials
-from backend.app.models.entities import AppRuntimeSetting
+from backend.app.models.entities import AppRuntimeSetting, OptionQuoteSnapshot
 from backend.app.core.dependencies import get_angel_one_service, get_market_data_repository
 
 router = APIRouter(prefix="/broker/angelone", tags=["broker"])
@@ -104,6 +105,171 @@ class CandleRequest(BaseModel):
     interval: Literal["ONE_MINUTE", "THREE_MINUTE", "FIVE_MINUTE", "TEN_MINUTE", "FIFTEEN_MINUTE", "THIRTY_MINUTE", "ONE_HOUR", "ONE_DAY"]
     fromdate: datetime
     todate: datetime
+
+
+@router.get("/account")
+def broker_account_snapshot(angel_service: AngelOneService = Depends(get_angel_one_service)) -> dict:
+    try:
+        return angel_service.account_snapshot()
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Angel One account data request failed: {exc}") from exc
+
+
+@router.get("/option-chain")
+def nifty_option_chain(
+    expiry: str | None = None,
+    strikes_each_side: int = 10,
+    db: Session = Depends(get_db),
+    angel_service: AngelOneService = Depends(get_angel_one_service),
+) -> dict:
+    from datetime import date
+    import re
+    import time
+    from sqlalchemy import select
+    from backend.app.models.entities import Instrument
+
+    if not 1 <= strikes_each_side <= 20:
+        raise HTTPException(status_code=422, detail="strikes_each_side must be between 1 and 20.")
+    if not angel_service.status().get("connected"):
+        raise HTTPException(status_code=409, detail="Connect Angel One before loading the live NIFTY option chain.")
+    contracts = db.scalars(select(Instrument).where(
+        Instrument.exchange == "NFO", Instrument.name == "NIFTY",
+        Instrument.instrument_type == "OPTIDX", Instrument.is_active.is_(True),
+    )).all()
+    if not contracts:
+        raise HTTPException(status_code=409, detail="NIFTY option contracts are not synced. Use Sync NIFTY contracts first.")
+    expiries = list({str(item.expiry).upper() for item in contracts if item.expiry})
+    today = datetime.now(ZoneInfo("Asia/Kolkata")).date()
+    def expiry_date(value: str):
+        for fmt in ("%d%b%Y", "%d%b%y", "%Y-%m-%d"):
+            try:
+                return datetime.strptime(value.upper(), fmt).date()
+            except ValueError:
+                pass
+        return date.max
+    expiries.sort(key=expiry_date)
+    valid_expiries = [value for value in expiries if expiry_date(value) >= today]
+    selected_expiry = (expiry or (min(valid_expiries, key=expiry_date) if valid_expiries else None))
+    if not selected_expiry or selected_expiry not in expiries or expiry_date(selected_expiry) < today:
+        raise HTTPException(status_code=422, detail="Selected NIFTY expiry is invalid or expired. Refresh the NFO contract master.")
+    selected = [item for item in contracts if str(item.expiry).upper() == selected_expiry]
+    def strike_of(item):
+        symbol = item.symbol.upper()
+        expiry_prefix = "NIFTY" + str(item.expiry or "").upper()
+        if not symbol.startswith(expiry_prefix):
+            return None
+        contract_suffix = symbol[len(expiry_prefix):]
+        match = re.fullmatch(r"([0-9]+(?:[.][0-9]+)?)(CE|PE)", contract_suffix)
+        return float(match.group(1)) if match else None
+    by_strike = {}
+    for item in selected:
+        strike = strike_of(item)
+        if strike is not None:
+            by_strike.setdefault(strike, {})[item.symbol[-2:].upper()] = item
+    if not by_strike:
+        raise HTTPException(status_code=502, detail="Could not parse NIFTY strikes from the current instrument master.")
+    try:
+        spot_response = angel_service.market_quote("LTP", {"NSE": ["99926000"]})
+        spot_rows = (spot_response.get("data") or {}).get("fetched") or []
+        spot = float(spot_rows[0].get("ltp")) if spot_rows and spot_rows[0].get("ltp") is not None else None
+        if not spot or spot <= 0:
+            raise RuntimeError("NIFTY spot quote is unavailable.")
+        strikes = sorted(by_strike)
+        atm = min(strikes, key=lambda value: abs(value - spot))
+        atm_index = strikes.index(atm)
+        chosen = strikes[max(0, atm_index-strikes_each_side):min(len(strikes), atm_index+strikes_each_side+1)]
+        chosen_contracts = [by_strike[strike][side] for strike in chosen for side in ("CE", "PE") if side in by_strike[strike]]
+        tokens = [item.symbol_token for item in chosen_contracts]
+        quotes = {}
+        if tokens:
+            time.sleep(1.05)
+        for batch_index in range(0, len(tokens), 50):
+            if batch_index:
+                time.sleep(1.05)  # SmartAPI FULL quote is limited to 1 request/second and 50 tokens/request.
+            batch = tokens[batch_index:batch_index + 50]
+            quote_response = angel_service.market_quote("FULL", {"NFO": batch})
+            quotes.update({
+                str(item.get("symbolToken")): item
+                for item in ((quote_response.get("data") or {}).get("fetched") or [])
+            })
+        greek_response = angel_service.option_greeks("NIFTY", selected_expiry)
+        greek_rows = greek_response.get("data") or []
+        greeks = {}
+        for item in greek_rows:
+            try:
+                key = (round(float(item.get("strikePrice")), 2), str(item.get("optionType")).upper())
+                greeks[key] = item
+            except (TypeError, ValueError):
+                continue
+        snapshot_time = datetime.now(timezone.utc)
+        oi_changes: dict[str, int | None] = {}
+        for contract in chosen_contracts:
+            quote = quotes.get(contract.symbol_token, {})
+            current_oi = quote.get("opnInterest")
+            previous = db.scalars(select(OptionQuoteSnapshot).where(
+                OptionQuoteSnapshot.symbol_token == contract.symbol_token,
+                OptionQuoteSnapshot.expiry == selected_expiry,
+            ).order_by(OptionQuoteSnapshot.captured_at.desc()).limit(1)).first()
+            oi_changes[contract.symbol_token] = (
+                int(current_oi) - int(previous.open_interest)
+                if current_oi is not None and previous is not None and previous.open_interest is not None
+                else None
+            )
+            db.add(OptionQuoteSnapshot(
+                symbol_token=contract.symbol_token, expiry=selected_expiry,
+                strike=strike_of(contract), option_type=contract.symbol[-2:].upper(),
+                open_interest=int(current_oi) if current_oi is not None else None,
+                ltp=quote.get("ltp"), captured_at=snapshot_time,
+            ))
+        # Retain 30 days of snapshots for comparison without unbounded growth.
+        db.query(OptionQuoteSnapshot).filter(
+            OptionQuoteSnapshot.captured_at < snapshot_time.replace(tzinfo=None) - __import__("datetime").timedelta(days=30)
+        ).delete(synchronize_session=False)
+        db.commit()
+        rows = []
+        for strike in chosen:
+            call = by_strike[strike].get("CE")
+            put = by_strike[strike].get("PE")
+            def leg(contract, side):
+                if contract is None:
+                    return None
+                quote = quotes.get(contract.symbol_token, {})
+                greek = greeks.get((round(strike, 2), side), {})
+                intrinsic = max(0.0, spot-strike) if side == "CE" else max(0.0, strike-spot)
+                moneyness = "ATM" if strike == atm else ("ITM" if intrinsic > 0 else "OTM")
+                return {
+                    "symbol": contract.symbol, "token": contract.symbol_token,
+                    "ltp": quote.get("ltp"), "change": quote.get("netChange"),
+                    "change_percent": quote.get("percentChange"),
+                    "volume": quote.get("tradeVolume", greek.get("tradeVolume")),
+                    "oi": quote.get("opnInterest"),
+                    "oi_change_since_last_refresh": oi_changes.get(contract.symbol_token),
+                    "bid": ((quote.get("depth") or {}).get("buy") or [{}])[0].get("price"),
+                    "ask": ((quote.get("depth") or {}).get("sell") or [{}])[0].get("price"),
+                    "delta": greek.get("delta"), "gamma": greek.get("gamma"),
+                    "theta": greek.get("theta"), "vega": greek.get("vega"),
+                    "iv": greek.get("impliedVolatility"), "moneyness": moneyness,
+                    "lot_size": contract.lot_size,
+                }
+            rows.append({"strike": strike, "call": leg(call, "CE"), "put": leg(put, "PE")})
+        quote_feed_times = [str(item.get("exchFeedTime")) for item in quotes.values() if item.get("exchFeedTime")]
+        quote_response_data = quote_response.get("data") or {}
+        return {
+            "underlying": "NIFTY 50", "spot": spot, "atm_strike": atm,
+            "expiry": selected_expiry, "available_expiries": expiries,
+            "strikes_each_side": strikes_each_side, "items": rows,
+            "provider": "Angel One SmartAPI",
+            "data_status": "BROKER_QUOTE_SNAPSHOT" if quotes else "NO_OPTION_QUOTES",
+            "quote_coverage": {"received": len(quotes), "requested": len(tokens)},
+            "quote_feed_time": quote_feed_times[0] if quote_feed_times else None,
+            "spot_feed_time": spot_rows[0].get("exchFeedTime") if spot_rows else None,
+            "unfetched": quote_response_data.get("unfetched") or [],
+            "received_at": datetime.now(timezone.utc).isoformat(),
+            "oi_change_note": "OI change is calculated by this application against its previous saved refresh. First refresh shows unavailable; it is not exchange-day OI change.",
+            "greeks_status": "LIVE_API" if greeks else "UNAVAILABLE",
+        }
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"NIFTY option-chain request failed: {exc}") from exc
 
 
 @router.get("/network-info")

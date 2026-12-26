@@ -41,6 +41,8 @@ def test_sanitize_redacts_bearer_and_inline_secret_text():
 
 
 def test_request_and_response_are_written_to_separate_files(tmp_path, monkeypatch):
+    from backend.app.db.session import init_db
+    init_db()
     monkeypatch.setattr(
         audit_module,
         "get_settings",

@@ -401,6 +401,87 @@ class AngelOneService:
             raise RuntimeError("Angel One historical candle request failed.")
         return response
 
+    def _audited_read(self, operation: str, callback) -> dict[str, Any]:
+        event_id = api_audit_logger.request(operation, {"session_available": True})
+        started = datetime.now(timezone.utc)
+        try:
+            response = callback()
+            api_audit_logger.response(event_id, operation,
+                success=bool(isinstance(response, dict) and response.get("status")),
+                response=response,
+                duration_ms=(datetime.now(timezone.utc) - started).total_seconds() * 1000)
+            if not isinstance(response, dict) or not response.get("status"):
+                raise RuntimeError(f"Angel One {operation} request failed.")
+            return response
+        except Exception as exc:
+            api_audit_logger.response(event_id, operation, success=False, error=str(exc),
+                duration_ms=(datetime.now(timezone.utc) - started).total_seconds() * 1000)
+            raise
+
+    def account_snapshot(self) -> dict[str, Any]:
+        """Read the authenticated broker profile, funds, positions and holdings."""
+        client = self._require_client()
+        with self._lock:
+            profile = dict(self._profile or {})
+            connected_at = self._connected_at.isoformat() if self._connected_at else None
+        if not profile:
+            raise RuntimeError("Angel One profile is unavailable. Disconnect and login again.")
+        results: dict[str, Any] = {}
+        errors: dict[str, str] = {}
+        for key, method_name in (("funds", "rmsLimit"), ("positions", "position"),
+                                 ("holdings", "holding"), ("all_holdings", "allholding"),
+                                 ("trades", "tradeBook")):
+            method = getattr(client, method_name, None)
+            if not callable(method):
+                errors[key] = f"Installed SmartAPI SDK does not expose {method_name}()."
+                continue
+            try:
+                response = self._audited_read(method_name, method)
+                results[key] = response.get("data") or {}
+            except Exception as exc:
+                errors[key] = str(exc)
+        public_profile = {
+            "client_code": profile.get("clientcode"),
+            "name": profile.get("name"),
+            "email": profile.get("email"),
+            "mobile": profile.get("mobileno"),
+            "exchanges": profile.get("exchanges"),
+            "products": profile.get("products"),
+            "broker": profile.get("brokerid"),
+            "last_login": profile.get("lastlogintime"),
+        }
+        holdings = results.get("all_holdings") or results.get("holdings") or []
+        demat_candidates = []
+        if isinstance(holdings, list):
+            for item in holdings:
+                if isinstance(item, dict):
+                    for field in ("boid", "dematAccountNumber", "demat_account_number"):
+                        value = item.get(field)
+                        if value and str(value) not in demat_candidates:
+                            demat_candidates.append(str(value))
+        demat = demat_candidates[0] if demat_candidates else None
+        return {
+            "connected": True,
+            "connected_at": connected_at,
+            "profile": public_profile,
+            "demat_account": {"available": bool(demat), "masked": ("*" * max(0, len(demat)-4) + demat[-4:]) if demat else None,
+                              "source": "Angel One holding response" if demat else "Not exposed by the current SmartAPI profile/holding response"},
+            "funds": results.get("funds"),
+            "positions": results.get("positions"),
+            "holdings": results.get("holdings"),
+            "trades": results.get("trades"),
+            "errors": errors,
+            "provider": "Angel One SmartAPI",
+            "received_at": datetime.now(timezone.utc).isoformat(),
+        }
+
+    def option_greeks(self, underlying: str, expiry: str) -> dict[str, Any]:
+        client = self._require_client()
+        method = getattr(client, "optionGreek", None)
+        if not callable(method):
+            raise RuntimeError("Installed SmartAPI SDK does not expose optionGreek(). Update smartapi-python before using option Greeks.")
+        return self._audited_read("optionGreek", lambda: method({"name": underlying, "expirydate": expiry}))
+
     def place_order(self, order_params: dict[str, Any]) -> dict[str, Any]:
         event_id = api_audit_logger.request("placeOrder", order_params)
         started = datetime.now(timezone.utc)

@@ -39,6 +39,14 @@ async def sync_instruments(service: InstrumentMasterService = Depends(get_instru
         raise HTTPException(status_code=502, detail=f"Instrument master sync failed: {exc}") from exc
 
 
+@router.post("/instruments/sync-options")
+async def sync_nifty_option_contracts(service: InstrumentMasterService = Depends(get_instrument_master_service)) -> dict:
+    try:
+        return await service.sync_nifty_options()
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"NIFTY option contract sync failed: {exc}") from exc
+
+
 @router.get("/instruments")
 def list_instruments(limit: int = 500, handler: DatabaseHandler = Depends(get_database_handler)) -> dict:
     if limit < 1 or limit > 2000:
