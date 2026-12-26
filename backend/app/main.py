@@ -52,43 +52,6 @@ app = FastAPI(
 
 
 @app.middleware("http")
-async def audit_api_traffic(request: Request, call_next):
-    """Capture API request/response/error metadata with credential redaction."""
-    if not request.url.path.startswith("/api/") or request.url.path in {"/api/health", "/api/v1/health"}:
-        return await call_next(request)
-    operation = f"{request.method} {request.url.path}"
-    started = time.perf_counter()
-    event_id = api_audit_logger.request(operation, {
-        "method": request.method, "path": request.url.path,
-        "query": request.url.query, "client": request.client.host if request.client else None,
-    })
-    try:
-        response = await call_next(request)
-        body = b"".join([chunk async for chunk in response.body_iterator])
-        elapsed = (time.perf_counter() - started) * 1000
-        payload: object = None
-        content_type = response.headers.get("content-type", "")
-        if body and "json" in content_type.lower():
-            try:
-                payload = json.loads(body.decode("utf-8"))
-            except (UnicodeDecodeError, json.JSONDecodeError):
-                payload = "[Non-JSON response body]"
-        status = response.status_code
-        api_audit_logger.response(event_id, operation, success=status < 400,
-            status_code=status, response=payload, duration_ms=elapsed)
-        if status >= 400:
-            api_audit_logger.error(event_id, operation, status_code=status,
-                error=payload if payload is not None else f"HTTP {status}", duration_ms=elapsed)
-        return Response(content=body, status_code=status, headers=dict(response.headers),
-            media_type=response.media_type, background=response.background)
-    except Exception as exc:
-        elapsed = (time.perf_counter() - started) * 1000
-        api_audit_logger.error(event_id, operation,
-            error=f"{type(exc).__name__}: {exc}", duration_ms=elapsed)
-        raise
-
-
-@app.middleware("http")
 async def require_personal_app_access(request: Request, call_next):
     if request.url.path.startswith("/api/") and request.url.path != "/api/health":
         expected = get_settings().sharemarket_access_key
@@ -150,3 +113,40 @@ def legacy_health_check() -> dict[str, str]:
 @app.get("/", include_in_schema=False)
 def dashboard():
     return FileResponse(FRONTEND_DIR / "index.html")
+
+
+@app.middleware("http")
+async def audit_api_traffic(request: Request, call_next):
+    """Capture API request/response/error metadata with credential redaction."""
+    if not request.url.path.startswith("/api/") or request.url.path in {"/api/health", "/api/v1/health", "/api/v1/system/logs"}:
+        return await call_next(request)
+    operation = f"{request.method} {request.url.path}"
+    started = time.perf_counter()
+    event_id = api_audit_logger.request(operation, {
+        "method": request.method, "path": request.url.path,
+        "query": request.url.query, "client": request.client.host if request.client else None,
+    })
+    try:
+        response = await call_next(request)
+        body = b"".join([chunk async for chunk in response.body_iterator])
+        elapsed = (time.perf_counter() - started) * 1000
+        payload: object = None
+        content_type = response.headers.get("content-type", "")
+        if body and "json" in content_type.lower():
+            try:
+                payload = json.loads(body.decode("utf-8"))
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                payload = "[Non-JSON response body]"
+        status = response.status_code
+        api_audit_logger.response(event_id, operation, success=status < 400,
+            status_code=status, response=payload, duration_ms=elapsed)
+        if status >= 400:
+            api_audit_logger.error(event_id, operation, status_code=status,
+                error=payload if payload is not None else f"HTTP {status}", duration_ms=elapsed)
+        return Response(content=body, status_code=status, headers=dict(response.headers),
+            media_type=response.media_type, background=response.background)
+    except Exception as exc:
+        elapsed = (time.perf_counter() - started) * 1000
+        api_audit_logger.error(event_id, operation,
+            error=f"{type(exc).__name__}: {exc}", duration_ms=elapsed)
+        raise
