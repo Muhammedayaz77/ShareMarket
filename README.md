@@ -151,3 +151,7 @@ node --input-type=module --check < frontend/static/js/app.js
 ## API diagnostic logs
 
 Angel One SDK operations are logged to separate `apiRequest.log` and `apiResponse.log` files under `logs/` by default. Set `API_LOG_DIR` to a private writable directory to change the location. Logs rotate at 2 MB with five backups. Credentials and profile contact fields are redacted. See [docs/api-logging.md](docs/api-logging.md).
+
+## Mandatory project rules and requirements
+
+Before changing this repository, read [APPLICATION_RULES.md](APPLICATION_RULES.md) and [REQUIREMENTS.md](REQUIREMENTS.md). These are the authoritative engineering workflow and product acceptance checklists. Keep [ARCHITECTURE.md](ARCHITECTURE.md), [docs/development-roadmap.md](docs/development-roadmap.md), and [docs/production-readiness.md](docs/production-readiness.md) aligned whenever implementation or deployment requirements change.
