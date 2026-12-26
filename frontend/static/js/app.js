@@ -1131,7 +1131,7 @@ async function loadNiftyOptionChain() {
     setAccountText("option-chain-spot",formatOptionNumber(data.spot));
     setAccountText("option-chain-atm",formatOptionNumber(data.atm_strike,0));
     setAccountText("option-chain-selected-expiry",data.expiry);
-    setAccountText("option-chain-timestamp",data.received_at?new Date(data.received_at).toLocaleTimeString("en-IN"):"—");
+    setAccountText("option-chain-timestamp",data.quote_feed_time||data.spot_feed_time||(data.received_at?new Date(data.received_at).toLocaleTimeString("en-IN"):"—"));
     const tbody=document.getElementById("option-chain-rows");
     tbody.replaceChildren();
     (data.items||[]).forEach(item=>{
@@ -1150,8 +1150,9 @@ async function loadNiftyOptionChain() {
       tbody.append(tr);
     });
     if(badge)badge.textContent=data.data_status;
-    message.textContent=data.greeks_status==="LIVE_API"?
-      data.oi_change_note:"Option quotes received; broker Greeks unavailable for this expiry. Missing values are not estimated.";
+    const coverage=data.quote_coverage?(" · Quotes "+data.quote_coverage.received+"/"+data.quote_coverage.requested):"";
+    message.textContent=(data.greeks_status==="LIVE_API"?data.oi_change_note:"Option quotes received; broker Greeks unavailable for this expiry. Missing values are not estimated.")+coverage+
+      " · Timestamp above is the exchange feed time when supplied; after market close it may be the last traded snapshot.";
   }catch(error){
     if(badge)badge.textContent="UNAVAILABLE";
     message.textContent=error.message||"Option chain unavailable.";
