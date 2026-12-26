@@ -104,6 +104,15 @@ def test_homepage_is_served() -> None:
     response = client.get("/")
     assert response.status_code == 200
     assert "HIND TECH GROUP" in response.text
+    assert "no-store" in response.headers.get("cache-control", "")
+
+
+def test_dashboard_javascript_is_never_cached():
+    response = client.get("/static/js/app.js")
+    assert response.status_code == 200
+    assert "no-store" in response.headers.get("cache-control", "")
+    assert "ShareMarket private access" not in response.text
+    assert "Application access key" not in response.text
 
 
 def test_static_css_is_mounted() -> None:
