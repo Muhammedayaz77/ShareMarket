@@ -1,6 +1,5 @@
 from datetime import datetime, timezone
 import ipaddress
-import socket
 
 import httpx
 from zoneinfo import ZoneInfo
