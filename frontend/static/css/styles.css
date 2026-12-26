@@ -419,3 +419,18 @@ button:disabled { cursor:not-allowed;opacity:.58;transform:none; }
 @media(prefers-reduced-motion:reduce) {
   *,*::before,*::after { scroll-behavior:auto !important;transition:none !important;animation:none !important; }
 }
+
+/* In-app server IP refresh and API log viewer */
+.angel-pin-ip{margin:12px 0 0!important;padding:10px 12px;border:1px solid var(--border,#26364a);border-radius:9px;background:var(--surface-2,#0b1522);font-size:12px}
+.angel-pin-ip strong{display:block;margin-top:4px;overflow-wrap:anywhere;color:var(--text,#f4f7fb)}
+#angel-pin-update-ip{background:#1d6fb8;color:#fff;border-color:#1d6fb8}
+#angel-pin-update-ip:disabled{opacity:.6;cursor:wait}
+.log-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0 12px;border-bottom:1px solid var(--border,#263649);padding-bottom:10px}
+.log-tab{border:1px solid var(--border,#304151);background:transparent;color:var(--muted,#94a3b8);border-radius:7px;padding:10px 14px;cursor:pointer;font-weight:700}
+.log-tab.active{background:#173a36;border-color:#3b756b;color:#82ddc8}
+.api-logs-list{display:grid;gap:10px;max-height:65vh;overflow:auto}
+.api-log-entry{border:1px solid var(--border,#263649);border-radius:8px;background:var(--surface-2,#0b1522);padding:12px;min-width:0}
+.api-log-entry-heading{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:12px}
+.api-log-entry-heading time{color:var(--muted,#94a3b8)}
+.api-log-entry pre{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;max-height:280px;overflow:auto;margin:10px 0 0;font-size:11px;line-height:1.5;color:var(--text,#dbe5ef)}
+@media(max-width:520px){.log-tab{flex:1 1 100%;text-align:left}.api-log-entry-heading{display:grid}}
