@@ -72,7 +72,7 @@ def test_database_models_initialize_and_include_trading_tables():
     from backend.app.db.session import Base, init_db
     from backend.app.models import entities  # noqa: F401
     init_db()
-    expected = {"instruments", "market_candles", "scan_runs", "signals", "orders", "positions", "trade_journal", "app_configuration", "app_runtime_settings"}
+    expected = {"instruments", "market_candles", "scan_runs", "signals", "orders", "positions", "trade_journal", "app_configuration", "app_runtime_settings", "api_audit_logs"}
     assert expected.issubset(set(Base.metadata.tables))
 
 
@@ -216,3 +216,38 @@ def test_system_logs_endpoint_returns_supported_categories():
         assert response.status_code == 200
         assert response.json()["category"] == category
         assert isinstance(response.json()["items"], list)
+
+
+def test_log_retention_setting_accepts_one_to_thirty_days_and_persists():
+    response = client.get("/api/v1/system/log-retention")
+    assert response.status_code == 200
+    assert response.json()["days"] == 3
+    updated = client.put("/api/v1/system/log-retention", json={"days": 7})
+    assert updated.status_code == 200
+    assert updated.json()["days"] == 7
+    assert client.get("/api/v1/system/log-retention").json()["days"] == 7
+    invalid = client.put("/api/v1/system/log-retention", json={"days": 31})
+    assert invalid.status_code == 422
+    client.put("/api/v1/system/log-retention", json={"days": 3})
+
+
+def test_api_audit_logs_are_persisted_and_expired_rows_are_deleted():
+    from datetime import datetime, timedelta, timezone
+    from backend.app.db.session import SessionLocal, init_db
+    from backend.app.models.entities import ApiAuditLog
+    from backend.app.services.api_audit_logger import api_audit_logger
+
+    init_db()
+    api_audit_logger.set_retention_days(3)
+    old_time = datetime.now(timezone.utc) - timedelta(days=4)
+    with SessionLocal.begin() as db:
+        db.add(ApiAuditLog(
+            event_id="expired-test-event", category="error",
+            operation="GET /api/v1/expired-test", timestamp=old_time,
+            payload={"error": "test expired record"},
+        ))
+    response = client.get("/api/v1/system/logs?category=error&limit=200")
+    assert response.status_code == 200
+    assert all(item["event_id"] != "expired-test-event" for item in response.json()["items"])
+    with SessionLocal() as db:
+        assert db.query(ApiAuditLog).filter_by(event_id="expired-test-event").first() is None

@@ -77,6 +77,8 @@ def test_request_and_response_are_written_to_separate_files(tmp_path, monkeypatc
 
 
 def test_error_records_are_written_and_read_newest_first(tmp_path, monkeypatch):
+    from backend.app.db.session import init_db
+    init_db()
     monkeypatch.setattr(
         audit_module,
         "get_settings",

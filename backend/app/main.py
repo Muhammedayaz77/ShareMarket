@@ -1,3 +1,4 @@
+import asyncio
 from contextlib import asynccontextmanager
 from pathlib import Path
 from collections.abc import AsyncIterator
@@ -28,9 +29,18 @@ settings = get_settings()
 logger = logging.getLogger(__name__)
 
 
+async def _audit_retention_cleanup_loop() -> None:
+    """Recheck expiry periodically even when no new API request arrives."""
+    while True:
+        await asyncio.sleep(900)
+        await asyncio.to_thread(api_audit_logger.purge_expired)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     init_db()
+    api_audit_logger.purge_expired()
+    cleanup_task = asyncio.create_task(_audit_retention_cleanup_loop())
     app.state.historical_seed_status = {"status": "DISABLED"}
     if settings.seed_historical_csv_on_startup:
         with SessionLocal() as db:
@@ -40,7 +50,14 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
                 db.rollback()
                 logger.exception("Could not seed committed historical market data")
                 app.state.historical_seed_status = {"status": "FAILED", "candles_imported": 0}
-    yield
+    try:
+        yield
+    finally:
+        cleanup_task.cancel()
+        try:
+            await cleanup_task
+        except asyncio.CancelledError:
+            pass
 
 
 app = FastAPI(

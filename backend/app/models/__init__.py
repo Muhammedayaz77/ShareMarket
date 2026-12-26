@@ -1,3 +1,6 @@
-from backend.app.models.entities import AppConfiguration, Candle, Instrument, Order, Position, ScanRun, Signal, TradeJournal
+from backend.app.models.entities import ApiAuditLog, AppConfiguration, AppRuntimeSetting, Candle, Instrument, Order, Position, ScanRun, Signal, TradeJournal
 
-__all__ = ["Instrument", "Candle", "ScanRun", "Signal", "Order", "Position", "TradeJournal", "AppConfiguration"]
+__all__ = [
+    "Instrument", "Candle", "ScanRun", "Signal", "Order", "Position",
+    "TradeJournal", "AppConfiguration", "AppRuntimeSetting", "ApiAuditLog",
+]
