@@ -114,7 +114,7 @@ function ensureAngelPinDialog() {
   dialog.id = "angel-pin-dialog";
   dialog.className = "angel-pin-backdrop";
   dialog.hidden = true;
-  dialog.innerHTML = '<section class="angel-pin-card" role="dialog" aria-modal="true" aria-labelledby="angel-pin-title"><h2 id="angel-pin-title">Connect Angel One</h2><p>Enter your Angel One MPIN to start a secure login session.</p><form id="angel-pin-form" autocomplete="off"><label for="angel-pin-input">Angel One MPIN</label><input id="angel-pin-input" type="password" inputmode="numeric" pattern="[0-9]{4,6}" minlength="4" maxlength="6" autocomplete="off" required><p class="angel-pin-error" id="angel-pin-error" role="alert"></p><div class="angel-pin-actions"><button type="submit" id="angel-pin-submit">Submit</button><button type="button" id="angel-pin-cancel">Cancel</button><button type="button" id="angel-pin-update-ip">Update</button></div><p class="angel-pin-ip">Server public IP: <strong id="angel-pin-public-ip">Not saved yet</strong></p><p class="angel-pin-error" id="angel-pin-ip-status" role="status"></p></form><div id="angel-session-actions" hidden><p>Angel One session connected.</p><div class="angel-pin-actions"><button type="button" id="angel-disconnect">Disconnect</button><button type="button" id="angel-pin-done">Done</button></div></div></section>';
+  dialog.innerHTML = '<section class="angel-pin-card" role="dialog" aria-modal="true" aria-labelledby="angel-pin-title"><h2 id="angel-pin-title">Connect Angel One</h2><p>Enter your Angel One MPIN to start a secure login session.</p><form id="angel-pin-form" autocomplete="off"><label for="angel-pin-input">Angel One MPIN</label><input id="angel-pin-input" type="password" inputmode="numeric" pattern="[0-9]{4,6}" minlength="4" maxlength="6" autocomplete="off" required><p class="angel-pin-error" id="angel-pin-error" role="alert"></p><div class="angel-pin-actions"><button type="submit" id="angel-pin-submit">Submit</button><button type="button" id="angel-pin-cancel">Cancel</button></div></form><div class="angel-pin-actions"><button type="button" id="angel-pin-update-ip">Update</button></div><p class="angel-pin-ip">Server public IP: <strong id="angel-pin-public-ip">Not saved yet</strong></p><p class="angel-pin-error" id="angel-pin-ip-status" role="status"></p><div id="angel-session-actions" hidden><p>Angel One session connected.</p><div class="angel-pin-actions"><button type="button" id="angel-disconnect">Disconnect</button><button type="button" id="angel-pin-done">Done</button></div></div></section>';
   document.body.append(dialog);
   const input = dialog.querySelector("#angel-pin-input");
   const form = dialog.querySelector("#angel-pin-form");
@@ -145,7 +145,7 @@ function ensureAngelPinDialog() {
       cooldownTimer = null;
       cooldownRemaining = 0;
       submit.disabled = false;
-      submit.textContent = "Login";
+      submit.textContent = "Submit";
     }, 1000);
   }
   async function openApiSettings() {
