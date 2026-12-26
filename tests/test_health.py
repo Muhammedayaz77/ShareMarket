@@ -1,12 +1,16 @@
 import os
 
-os.environ.setdefault("SHAREMARKET_ACCESS_KEY", "test-only-sharemarket-access-key-32chars")
+os.environ.setdefault("ANGEL_CREDENTIALS_ENCRYPTION_KEY", "YWJjZGVmMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODk=")
 
 from fastapi.testclient import TestClient
 
 from backend.app.main import app
+from backend.app.core.personal_session import issue_session
 
-client = TestClient(app, headers={"X-ShareMarket-Access-Key": os.environ["SHAREMARKET_ACCESS_KEY"]})
+_session, _csrf = issue_session()
+client = TestClient(app, headers={"X-CSRF-Token": _csrf})
+client.cookies.set("sharemarket_session", _session)
+client.cookies.set("sharemarket_csrf", _csrf)
 
 
 def test_health_endpoint_returns_ok() -> None:
@@ -152,12 +156,11 @@ def test_angel_settings_update_persists_only_ciphertext(monkeypatch):
         get_settings.cache_clear()
 
 
-def test_github_preview_can_read_production_api_data():
+def test_github_preview_cannot_read_private_api_without_personal_session():
     response = client.get("/api/v1/system/settings", headers={
         "X-ShareMarket-Client-Environment": "github-preview",
     })
-    assert response.status_code == 200
-    assert response.json()["trading_mode"] == "paper"
+    assert response.status_code == 401
 
 
 def test_github_preview_blocks_mutating_requests_before_route_execution():
@@ -174,7 +177,7 @@ def test_github_pages_cors_preflight_allows_required_headers():
         headers={
             "Origin": "https://muhammedayaz77.github.io",
             "Access-Control-Request-Method": "GET",
-            "Access-Control-Request-Headers": "x-sharemarket-access-key,x-sharemarket-client-environment",
+            "Access-Control-Request-Headers": "x-csrf-token,x-sharemarket-client-environment",
         },
     )
     assert response.status_code == 200
