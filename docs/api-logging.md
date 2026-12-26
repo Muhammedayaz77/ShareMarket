@@ -1,34 +1,19 @@
-# Angel One API diagnostics
+# ShareMarket API diagnostics
 
-The backend writes two separate JSON Lines files:
+The backend writes three separate, rotating JSON Lines files in the configured `API_LOG_DIR` (or the repository-root `logs/` directory by default):
 
-- `logs/apiRequest.log` — application-level operation name and sanitized request payload.
-- `logs/apiResponse.log` — matching event ID, sanitized response, success flag, error text and elapsed time in milliseconds.
+- `apiRequest.log` — API method, path, query string, client address and event ID.
+- `apiResponse.log` — correlated event ID, HTTP status, sanitized JSON response, success flag and elapsed time.
+- `apiError.log` — HTTP error responses and unhandled API exceptions with the same event ID.
 
-Both files rotate at 2 MB and retain five backup files. They are runtime-only and
-ignored by Git. Set `API_LOG_DIR` to a private, writable directory on the server.
-If unset, the application writes to the repository-root `logs/` directory.
+Each file rotates at 2 MB and retains five backups. The in-app **Logs** page reads the latest records and has three tabs: **API Request**, **API Response** and **Error**. Use the Refresh logs button to reload the selected category.
 
-## Instrumented operations
+## Coverage
 
-The current Angel One service records login/session creation, profile verification,
-market quotes, historical candles, order placement, order-book reads, WebSocket
-connection, subscription, errors and close events. Each request/response pair uses
-the same `event_id` so it can be correlated across the two files.
+The HTTP middleware records API requests handled by FastAPI, including 4xx/5xx responses and raised exceptions. The existing Angel One service audit records remain available in the same request/response files. WebSocket tick messages are not logged one-by-one because they can create excessive volume.
 
-WebSocket tick messages are intentionally not written one-by-one: a full market
-stream can produce a very large log and expose unnecessary trading activity.
-The live tick cache and candle aggregator continue to work as before.
+## Security
 
-## Security and limitations
+Request bodies and HTTP headers are deliberately not stored. This avoids persisting MPINs, access keys and broker credentials. JSON response values are recursively redacted for API keys, client codes, PINs, passwords, TOTP/OTP values, JWT/session/feed tokens, authorization values and common contact fields before they are written. The logs endpoint is protected by the private `SHAREMARKET_ACCESS_KEY`.
 
-API keys, client codes, PIN/TOTP values, broker session tokens, authorization
-headers and profile contact fields are redacted before writing. Symbol tokens
-such as NSE instrument token `3045` are retained because they are required to
-diagnose market-data requests.
-
-The SmartAPI SDK owns its internal HTTP transport. These logs capture the
-application-level SDK method, sanitized arguments, returned SDK payload and
-exceptions; they do not claim to capture every low-level HTTP retry, raw header
-or wire-level response. Never upload log files publicly. They can contain order
-and market activity even after credential redaction.
+The log viewer displays the newest records first (up to 200 per request). The viewer does not read rotated backup files. Configure `API_LOG_DIR` to a private, writable and persistent server directory if logs must survive deployments or application restarts. Never publish raw log files; they can contain account, order and market activity even after credential redaction.
