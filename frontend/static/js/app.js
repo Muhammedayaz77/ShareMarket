@@ -1064,7 +1064,7 @@ async function loadAccountProfile() {
     const profile=data.profile||{},funds=data.funds||{};
     setAccountText("account-holder-name",profile.name);
     setAccountText("account-client-code",profile.client_code);
-    setAccountText("account-demat-number",data.demat_account?.masked||"Not supplied by SmartAPI");
+    setAccountText("account-demat-number",data.demat_account?.number||"Not supplied by SmartAPI");
     setAccountText("account-broker-name",profile.broker||"Angel One");
     setAccountText("account-exchanges",profile.exchanges);
     setAccountText("account-products",profile.products);
@@ -1080,6 +1080,9 @@ async function loadAccountProfile() {
     renderBrokerRows("broker-holdings-table",data.holdings,[
       {key:"tradingsymbol"},{key:"quantity"},{key:"averageprice",money:true},{key:"ltp",money:true},{key:"profitandloss",money:true}
     ],"No demat holdings reported.");
+    renderBrokerRows("broker-trades-table",data.trades,[
+      {key:"tradingsymbol"},{key:"transactiontype"},{key:"fillsize"},{key:"fillprice",money:true},{key:"filltime"},{key:"orderid"}
+    ],"No executed trades reported.");
     const warnings=Object.entries(data.errors||{}).map(([key,value])=>key+": "+value);
     status.textContent="Broker snapshot received "+(data.received_at?new Date(data.received_at).toLocaleString("en-IN"):"")+
       (warnings.length?" · Some sections unavailable: "+warnings.join(" | "):" · All requested sections loaded.");
