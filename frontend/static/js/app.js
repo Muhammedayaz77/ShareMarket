@@ -818,8 +818,42 @@ refreshPositions = async function() {
 
 
 
+
+function renderPatternLibrary() {
+ const list=document.getElementById("pattern-library-list");
+ const search=document.getElementById("pattern-library-search");
+ const filter=document.getElementById("pattern-library-filter");
+ if(!list)return;
+ const query=(search?.value||"").trim().toLowerCase();
+ const mode=filter?.value||"ALL";
+ const matches=PATTERN_CATALOG.filter(item=>{
+  const text=[item.name,item.type,item.context,item.detail,item.confirm,item.bias].join(" ").toLowerCase();
+  const categoryMatch=mode==="ALL"||item.bias===mode||item.type.toLowerCase().includes(mode.toLowerCase());
+  return categoryMatch&&text.includes(query);
+ });
+ list.replaceChildren();
+ const count=document.getElementById("pattern-library-count");
+ if(count)count.textContent=matches.length+" / "+PATTERN_CATALOG.length+" patterns";
+ if(!matches.length){const empty=document.createElement("p");empty.className="compact-empty";empty.textContent="No matching pattern. Try another name or filter.";list.append(empty);return;}
+ for(const item of matches){
+  const card=document.createElement("article");card.className="pattern-reference-card";
+  const head=document.createElement("div");head.className="pattern-reference-heading";
+  const name=document.createElement("strong");name.textContent=item.name;
+  const bias=document.createElement("span");bias.className="pattern-bias "+item.bias.toLowerCase();bias.textContent=item.bias;
+  head.append(name,bias);
+  const meta=document.createElement("small");meta.textContent=item.type+" · "+item.candles+" candle"+(item.candles===1?"":"s")+" · "+item.strength;
+  const context=document.createElement("p");context.textContent="Context: "+item.context;
+  const detail=document.createElement("p");detail.textContent=item.detail;
+  const confirm=document.createElement("p");confirm.className="pattern-confirm";confirm.textContent="Confirmation: "+item.confirm;
+  card.append(head,meta,context,detail,confirm);list.append(card);
+ }
+}
+document.getElementById("pattern-library-search")?.addEventListener("input",renderPatternLibrary);
+document.getElementById("pattern-library-filter")?.addEventListener("change",renderPatternLibrary);
+renderPatternLibrary();
+
 // Clearly labelled local fixtures let the UI be exercised without broker credentials.
-import { detectCandlestickPatterns } from "./services/candlestick-patterns.js";
+import { detectCandlestickPatterns, PATTERN_CATALOG } from "./services/candlestick-patterns.js";
 async function loadDemoMarketPanels() {
   const patternList=document.getElementById("pattern-list");
   const depthRows=document.getElementById("depth-rows");
