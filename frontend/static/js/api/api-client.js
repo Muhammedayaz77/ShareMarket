@@ -1,7 +1,8 @@
 export class ApiClient {
   constructor({ baseUrl = "", clientEnvironment = "local", fetchImplementation = globalThis.fetch?.bind(globalThis) } = {}) {
     if (typeof fetchImplementation !== "function") throw new TypeError("A fetch implementation must be injected.");
-    this.baseUrl = String(baseUrl || "").replace(/\\/$/, "");
+    const normalizedBaseUrl = String(baseUrl || "");
+    this.baseUrl = normalizedBaseUrl.endsWith("/") ? normalizedBaseUrl.slice(0, -1) : normalizedBaseUrl;
     this.clientEnvironment = String(clientEnvironment || "unknown");
     this.fetchImplementation = fetchImplementation;
     this.accessKey = "";
