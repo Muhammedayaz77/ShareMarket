@@ -39,7 +39,7 @@
         <a class="nav-link" href="#settings"><span>⚙</span> Settings</a>
       </nav>
       <div class="sidebar-bottom">
-        <div class="account-card"><span class="account-avatar">A</span><span><strong>Personal Account</strong><small>Local development</small></span><span class="account-dot"></span></div>
+        <div class="account-card"><span class="account-avatar">A</span><span><strong>Personal Account</strong><small id="deployment-environment-label">LOCAL · LOCAL FASTAPI</small></span><span class="account-dot"></span></div>
         <div class="sidebar-version">HTG · SHAREMARKET <span>v0.2 DEV</span></div>
       </div>
     </aside>
@@ -50,13 +50,14 @@
       <header class="topbar">
         <div><div class="breadcrumb">WORKSPACE <span>/</span> DASHBOARD</div><h1>Trading Dashboard</h1></div>
         <div class="topbar-actions">
-          <span class="market-pill" id="market-data-status"><i></i> DEMO MODE · NOT LIVE</span>
+          <span class="env-pill" id="deployment-environment">DETECTING ENVIRONMENT…</span><span class="market-pill" id="market-data-status"><i></i> DEMO MODE · NOT LIVE</span>
           <span class="paper-pill">PAPER MODE</span>
           <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch to dark mode" aria-pressed="false" title="Switch theme">🌙</button>
           <button id="connect-broker" class="connect-button" type="button">Connect Angel One <b>↗</b></button>
         </div>
       </header>
 
+      <section class="notice-bar" id="environment-notice" hidden><span class="notice-icon">i</span><span></span></section>
       <section class="notice-bar"><span class="notice-icon">i</span><span><strong>Demo mode:</strong> Synthetic fixtures are loaded for UI preview. They are not live prices or trading signals. Angel One provides live/intraday data; official NSE bhavcopy is available for historical EOD reference only.</span></section>
 
       <section class="overview-heading">
