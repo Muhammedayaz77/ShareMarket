@@ -453,3 +453,32 @@ button:disabled { cursor:not-allowed;opacity:.58;transform:none; }
 .pattern-reference-card p{margin:5px 0;font-size:11px;line-height:1.5;color:var(--muted,#b1bdca)}
 .pattern-reference-card .pattern-confirm{color:var(--text,#dbe5ef)}
 @media(max-width:700px){.pattern-library-list{grid-template-columns:1fr}.pattern-library-tools{grid-template-columns:1fr}}
+
+/* Account profile and option chain workspaces */
+.account-profile-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0}
+.account-profile-grid .settings-group{min-width:0}
+.fund-metric{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--ui-border);font-size:10px}
+.fund-metric span{color:var(--ui-muted)}.fund-metric strong{color:var(--ui-text);font-variant-numeric:tabular-nums}
+.panel-subheading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:20px 0 8px}
+.panel-subheading h4{margin:0;font-size:12px}.panel-subheading span{font-size:9px;color:var(--ui-muted)}
+.option-chain-controls{display:flex;align-items:end;gap:10px;flex-wrap:wrap;margin:16px 0}
+.option-chain-controls label{display:grid;gap:6px;font-size:9px;color:var(--ui-muted);font-weight:600}
+.option-chain-controls select{min-height:36px;min-width:135px;padding:8px 10px;border:1px solid var(--ui-border);border-radius:7px;background:var(--ui-surface);color:var(--ui-text);font:10px "DM Sans"}
+.option-chain-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
+.option-chain-summary>div{display:grid;gap:6px;padding:12px;border:1px solid var(--ui-border);border-radius:9px;background:var(--ui-surface-soft)}
+.option-chain-summary small{font-size:8px;color:var(--ui-muted)}
+.option-chain-summary strong{font-size:13px;color:var(--ui-text);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.option-chain-table-wrap{max-height:70vh}
+.option-chain-table{min-width:1250px;width:100%;border-collapse:separate;border-spacing:0}
+.option-chain-table th{text-align:center;white-space:nowrap;font-size:8px}
+.option-chain-table td{text-align:right;white-space:nowrap;padding:9px 7px;font-size:9px;font-variant-numeric:tabular-nums}
+.option-chain-table thead tr:first-child th:first-child{background:rgba(25,135,84,.13);color:#16804b}
+.option-chain-table thead tr:first-child th:last-child{background:rgba(200,70,80,.12);color:#c34f59}
+.option-chain-table td.option-strike{text-align:center;font-weight:800;background:var(--ui-surface-soft);color:var(--ui-text)}
+.option-chain-table td.option-strike.atm{background:rgba(218,170,55,.2);color:#a06b00}
+.option-chain-table td.moneyness-itm{background:rgba(40,155,95,.1)}
+.option-chain-table td.moneyness-otm{color:var(--ui-muted)}
+.option-chain-table td.option-ltp{font-weight:700}
+html[data-theme="dark"] .option-chain-table td.option-strike.atm{color:#f2c66d}
+@media(max-width:760px){.account-profile-grid{grid-template-columns:1fr}.option-chain-summary{grid-template-columns:1fr 1fr}.option-chain-controls{align-items:stretch}.option-chain-controls label,.option-chain-controls button{flex:1 1 45%}}
+@media(max-width:480px){.option-chain-summary strong{font-size:11px}.panel-subheading{align-items:flex-start;flex-direction:column}}
