@@ -13,7 +13,7 @@ Use **Refresh logs** to reload the selected category.
 
 ## Retention
 
-The default database retention is **3 days**. In the Logs page, select **1–30 days** and press **Save retention**. The selected value is stored in `app_runtime_settings` and survives application restarts. Records older than the selected number of days are automatically purged during application startup, each API audit write, and each log read. This means old records are removed at the next app activity if the server is completely idle at the expiry moment.
+The default database retention is **3 days**. In the Logs page, select **1–30 days** and press **Save retention**. The selected value is stored in `app_runtime_settings` and survives application restarts. Records older than the selected number of days are automatically purged during application startup, each API audit write, each log read, and by a background cleanup task every 15 minutes while the app is running.
 
 The retention window applies to database records. Rotating diagnostic files are independently bounded by a 2 MB file size and five backups per category; configure `API_LOG_DIR` to a private writable directory with persistent storage if those files are needed.
 
