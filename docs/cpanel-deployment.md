@@ -102,7 +102,7 @@ Add Angel One values only after verifying the broker account and only in cPanel 
 - ANGEL_API_KEY
 - ANGEL_CLIENT_CODE
 - ANGEL_TOTP_SECRET
-- ANGEL_CREDENTIALS_ENCRYPTION_KEY (required for in-dashboard encrypted credential updates; generate once using the command in the section below)
+- ANGEL_CREDENTIALS_ENCRYPTION_KEY (required for signed browser sessions and encrypted credential updates; generate once using the command in the section below)
 - `API_LOG_DIR` (optional; use a private writable directory for `apiRequest.log`, `apiResponse.log` and `apiError.log`; default is the repository-root `logs/` directory)
 
 Do not add the trading PIN. It is entered in the dashboard login dialog for the session.
@@ -115,7 +115,7 @@ Click Restart on the Python App page. Then verify:
 - https://sharemarket.hindtechgroup.co.in/api/health returns status ok.
 - The root URL serves the dashboard.
 - Static CSS loads from /static/css/styles.css.
-- Enter the private application access key in the dashboard.
+- Click Connect Angel One and enter your MPIN. Successful broker authentication creates the private browser session used by protected APIs.
 - System settings show paper mode and all live-order controls disabled.
 - Database-backed features work after a test record is saved and read back.
 - Open the Angel One login dialog, click **Update** beside Submit/Cancel, and confirm the server public IP is saved and remains visible after closing/reopening the dialog.
