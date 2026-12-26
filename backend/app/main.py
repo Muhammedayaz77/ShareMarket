@@ -129,6 +129,17 @@ app.include_router(trading_router, prefix="/api/v1")
 app.include_router(backtest_router, prefix="/api/v1")
 
 
+@app.middleware("http")
+async def prevent_stale_dashboard_assets(request: Request, call_next):
+    """Do not let browsers/CDNs retain an old dashboard shell or login JavaScript."""
+    response = await call_next(request)
+    if request.url.path == "/" or request.url.path.startswith("/static/js/"):
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+        response.headers["Pragma"] = "no-cache"
+        response.headers["Expires"] = "0"
+    return response
+
+
 @app.get("/api/health", tags=["system"])
 def legacy_health_check() -> dict[str, str]:
     return {"status": "ok", "service": settings.app_name}
