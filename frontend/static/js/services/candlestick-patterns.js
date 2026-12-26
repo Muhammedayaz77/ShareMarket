@@ -56,6 +56,20 @@ export const PATTERN_CATALOG = [
  {name:"Bearish Marubozu",bias:"BEARISH",type:"Momentum",candles:1,context:"Breakdown / strong downtrend",detail:"Large bearish body with very small shadows.",confirm:"Check support, volume and short-side risk.",strength:"Context-dependent"},
  {name:"Long Bullish Body",bias:"BULLISH",type:"Momentum",candles:1,context:"Breakout / trend",detail:"Large bullish real body relative to recent candles.",confirm:"Compare volume and avoid late entries.",strength:"Context-dependent"},
  {name:"Long Bearish Body",bias:"BEARISH",type:"Momentum",candles:1,context:"Breakdown / trend",detail:"Large bearish real body relative to recent candles.",confirm:"Compare volume and avoid chasing near support.",strength:"Context-dependent"}
+ {name:"Four Price Doji",bias:"NEUTRAL",type:"Indecision",candles:1,context:"Very illiquid or halted instrument",detail:"Open, high, low and close are all the same price.",confirm:"Check whether trading was halted or volume was negligible.",strength:"Very low"},
+ {name:"Upside Gap Two Crows",bias:"BEARISH",type:"Reversal",candles:3,context:"After an advance",detail:"Bullish candle followed by two bearish candles after an upside gap; the third candle retreats into the gap.",confirm:"Bearish follow-through below the third candle low.",strength:"Rare"},
+ {name:"Homing Pigeon",bias:"BULLISH",type:"Reversal",candles:2,context:"After a decline",detail:"Two bearish candles; the second smaller real body is contained inside the first.",confirm:"Bullish close above the second candle high.",strength:"Low–medium"},
+ {name:"Side-by-Side White Lines",bias:"BULLISH",type:"Continuation",candles:3,context:"Uptrend with an upside gap",detail:"Two similar bullish candles appear side by side after a gap.",confirm:"Price breaks above the two matching highs.",strength:"Medium"},
+ {name:"Mat Hold",bias:"BULLISH",type:"Continuation",candles:5,context:"Strong uptrend",detail:"Long bullish candle, small pullback candles held near the top, then renewed bullish expansion.",confirm:"Close above the first candle high.",strength:"Medium"},
+ {name:"Ladder Bottom",bias:"BULLISH",type:"Reversal",candles:5,context:"After a prolonged decline",detail:"Series of declining candles followed by a bullish recovery candle.",confirm:"Break above the final recovery candle high.",strength:"Rare"},
+ {name:"Tower Bottom",bias:"BULLISH",type:"Reversal",candles:5,context:"After a decline / base",detail:"A decline, a cluster of small candles near lows, then strong bullish recovery.",confirm:"Close above the consolidation range.",strength:"Context-dependent"},
+ {name:"Tower Top",bias:"BEARISH",type:"Reversal",candles:5,context:"After an advance / top",detail:"An advance, a cluster of small candles near highs, then strong bearish retreat.",confirm:"Close below the consolidation range.",strength:"Context-dependent"},
+ {name:"Bullish Breakaway",bias:"BULLISH",type:"Reversal",candles:5,context:"After a decline",detail:"Five-candle reversal sequence beginning with a downside gap and ending in a strong bullish recovery.",confirm:"Follow-through above the final candle high.",strength:"Rare"},
+ {name:"Bearish Breakaway",bias:"BEARISH",type:"Reversal",candles:5,context:"After an advance",detail:"Five-candle reversal sequence beginning with an upside gap and ending in a strong bearish retreat.",confirm:"Follow-through below the final candle low.",strength:"Rare"},
+ {name:"Concealing Baby Swallow",bias:"BULLISH",type:"Reversal",candles:4,context:"After a decline",detail:"Rare four-candle bearish sequence where the final candle engulfs the preceding candle shadows.",confirm:"Bullish follow-through above the final candle high.",strength:"Very rare"},
+ {name:"Three Stars in the South",bias:"BULLISH",type:"Reversal",candles:3,context:"After a decline",detail:"Three progressively smaller bearish candles with diminishing ranges and lower shadows.",confirm:"Break above the third candle high.",strength:"Rare"},
+ {name:"Unique Three River Bottom",bias:"BULLISH",type:"Reversal",candles:3,context:"After a decline",detail:"Long bearish candle, smaller candle with lower low and a small bullish third candle.",confirm:"Break above the third candle high.",strength:"Rare"}
+
 ];
 
 const bullish = new Set(PATTERN_CATALOG.filter(x=>x.bias==="BULLISH").map(x=>x.name));
@@ -77,6 +91,7 @@ export function detectCandlestickPatterns(candles) {
   const trendUp=i>=3&&candles[i-1].close>candles[i-2].close&&candles[i-2].close>candles[i-3].close;
   const trendDown=i>=3&&candles[i-1].close<candles[i-2].close&&candles[i-2].close<candles[i-3].close;
   if(doji(c))add(i,"Doji","Open and close are almost equal; wait for a range break.");
+  if(c.open===c.high&&c.high===c.low&&c.low===c.close)add(i,"Four Price Doji","All four OHLC prices are identical; check liquidity and trading status.");
   if(doji(c)&&upper(c)>.35*r&&lower(c)>.35*r)add(i,"Long-Legged Doji","Long shadows on both sides indicate strong indecision.");
   if(doji(c)&&upper(c)<=.1*r&&lower(c)>=.6*r)add(i,"Dragonfly Doji","Long lower-shadow rejection; bullish only with support and follow-through.");
   if(doji(c)&&lower(c)<=.1*r&&upper(c)>=.6*r)add(i,"Gravestone Doji","Long upper-shadow rejection; bearish only with resistance and follow-through.");
@@ -121,6 +136,10 @@ export function detectCandlestickPatterns(candles) {
    if(red(a)&&body(m)<=body(a)*.5&&green(c)&&c.close>(a.open+a.close)/2)add(i,doji(m)?"Morning Doji Star":"Morning Star","Three-candle bullish reversal structure; context and follow-through required.");
    if(green(a)&&body(m)<=body(a)*.5&&red(c)&&c.close<(a.open+a.close)/2)add(i,doji(m)?"Evening Doji Star":"Evening Star","Three-candle bearish reversal structure; context and follow-through required.");
    if(red(a)&&green(m)&&red(c)&&near(a.close,c.close)&&m.close>a.close)add(i,"Stick Sandwich","Bullish middle candle between bearish candles with matching closes.");
+   if(green(a)&&red(m)&&red(c)&&m.low>a.high&&c.open<m.open&&c.close<a.close)add(i,"Upside Gap Two Crows","Two bearish candles retreat after an upside gap; watch for reversal confirmation.");
+   if(red(a)&&red(m)&&body(m)<body(a)&&m.open<a.open&&m.close>a.close)add(i,"Homing Pigeon","Smaller bearish body is contained inside the prior bearish candle.");
+   if(green(a)&&green(m)&&green(c)&&m.low>a.high&&near(m.open,c.open)&&near(m.close,c.close))add(i,"Side-by-Side White Lines","Two similar bullish candles after an upside gap.");
+
    if(red(a)&&green(m)&&green(c)&&m.close>a.open&&c.close>m.close)add(i,"Three Outside Up","Bullish engulfing followed by bullish confirmation.");
    if(green(a)&&red(m)&&red(c)&&m.close<a.open&&c.close<m.close)add(i,"Three Outside Down","Bearish engulfing followed by bearish confirmation.");
    if(red(a)&&green(m)&&body(m)<body(a)&&green(c)&&c.close>a.high)add(i,"Three Inside Up","Bullish Harami followed by a break above first candle high.");
@@ -142,6 +161,8 @@ export function detectCandlestickPatterns(candles) {
    const small=mids.every(x=>body(x)<=body(first)*.6);
    const contained=mids.every(x=>x.high<=first.high&&x.low>=first.low);
    if(green(first)&&small&&contained&&green(c)&&c.close>first.high)add(i,"Rising Three Methods","Long bullish candle, three contained pauses, bullish breakout.");
+   if(green(first)&&green(c)&&mids.every(x=>x.low>first.close*0.985)&&c.close>first.high)add(i,"Mat Hold","Bullish pause remains near the top of the first long candle before continuation.");
+
    if(red(first)&&small&&contained&&red(c)&&c.close<first.low)add(i,"Falling Three Methods","Long bearish candle, three contained pauses, bearish breakdown.");
   }
  }
