@@ -965,12 +965,12 @@ refreshStoredDataStatus();
 // Separate page views inspired by Angel One's module-based navigation.
 const workspaceTitles = {
   dashboard:"Trading Dashboard", "indices-analysis":"NIFTY 50 & SENSEX", scanner:"Market Scanner", charts:"Charts & Analysis",
-  "market-depth":"Market Depth", patterns:"Candlestick Patterns", orders:"Orders",
+  "market-depth":"Market Depth", "option-chain":"NIFTY Option Chain", profile:"My Profile & Funds", patterns:"Candlestick Patterns", orders:"Orders",
   positions:"Positions", journal:"Trade Journal", backtesting:"Backtesting",
   risk:"Risk Management", broker:"Broker Connection", settings:"Settings", logs:"Logs"
 };
 const workspaceArticlePages = {
-  "live-market-panel":"dashboard", "indices-analysis":"indices-analysis", scanner:"scanner", "chart-workspace":"charts", "market-depth":"market-depth",
+  "live-market-panel":"dashboard", "indices-analysis":"indices-analysis", "option-chain":"option-chain", profile:"profile", scanner:"scanner", "chart-workspace":"charts", "market-depth":"market-depth",
   "candlestick-patterns":"patterns", positions:"positions", journal:"journal",
   backtesting:"backtesting", risk:"risk", broker:"broker", settings:"settings", logs:"logs"
 };
@@ -1023,8 +1023,162 @@ function renderWorkspacePage() {
   document.querySelectorAll(".nav-link").forEach((link)=>link.classList.toggle("active",link.getAttribute("href")==="#"+page));
   if(page==="charts" && chart?.chart)requestAnimationFrame(()=>chart.chart.timeScale().fitContent());
 }
-window.addEventListener("hashchange",renderWorkspacePage);
+
+function formatAccountMoney(value) {
+  const number = Number(value);
+  return Number.isFinite(number) ? "₹" + number.toLocaleString("en-IN", {minimumFractionDigits:2, maximumFractionDigits:2}) : "—";
+}
+function setAccountText(id, value) {
+  const node=document.getElementById(id);
+  if(node)node.textContent=(value===null||value===undefined||value==="")?"—":String(value);
+}
+function renderBrokerRows(id, rows, fields, emptyText) {
+  const body=document.getElementById(id);
+  if(!body)return;
+  body.replaceChildren();
+  if(!Array.isArray(rows)||!rows.length){
+    const tr=document.createElement("tr"),td=document.createElement("td");
+    td.colSpan=fields.length;td.textContent=emptyText;tr.append(td);body.append(tr);return;
+  }
+  rows.slice(0,100).forEach(row=>{
+    const tr=document.createElement("tr");
+    fields.forEach(field=>{
+      const td=document.createElement("td");
+      const value=row[field.key];
+      td.textContent=field.money?formatAccountMoney(value):(value===null||value===undefined||value===""?"—":String(value));
+      tr.append(td);
+    });
+    body.append(tr);
+  });
+}
+async function loadAccountProfile() {
+  const status=document.getElementById("account-profile-status");
+  if(!status)return;
+  if(!client.accessKey && !(await requestApplicationAccess()))return;
+  status.textContent="Fetching verified Angel One account data…";
+  try{
+    const response=await viewModels.broker.request("/api/v1/broker/angelone/account",{headers:{Accept:"application/json"}});
+    const data=await response.json();
+    if(!response.ok)throw new Error(data.detail||"Could not load Angel One account profile.");
+    const profile=data.profile||{},funds=data.funds||{};
+    setAccountText("account-holder-name",profile.name);
+    setAccountText("account-client-code",profile.client_code);
+    setAccountText("account-demat-number",data.demat_account?.masked||"Not supplied by SmartAPI");
+    setAccountText("account-broker-name",profile.broker||"Angel One");
+    setAccountText("account-exchanges",profile.exchanges);
+    setAccountText("account-products",profile.products);
+    setAccountText("account-available-cash",formatAccountMoney(funds.availablecash));
+    setAccountText("account-net-funds",formatAccountMoney(funds.net));
+    setAccountText("account-utilised-debits",formatAccountMoney(funds.utiliseddebits));
+    setAccountText("account-option-premium",formatAccountMoney(funds.utilisedoptionpremium));
+    setAccountText("account-realised-m2m",formatAccountMoney(funds.m2mrealized));
+    setAccountText("account-unrealised-m2m",formatAccountMoney(funds.m2munrealized));
+    renderBrokerRows("broker-positions-table",data.positions,[
+      {key:"tradingsymbol"},{key:"producttype"},{key:"netqty"},{key:"netavgprice",money:true},{key:"ltp",money:true},{key:"pnl",money:true}
+    ],"No broker positions reported.");
+    renderBrokerRows("broker-holdings-table",data.holdings,[
+      {key:"tradingsymbol"},{key:"quantity"},{key:"averageprice",money:true},{key:"ltp",money:true},{key:"profitandloss",money:true}
+    ],"No demat holdings reported.");
+    const warnings=Object.entries(data.errors||{}).map(([key,value])=>key+": "+value);
+    status.textContent="Broker snapshot received "+(data.received_at?new Date(data.received_at).toLocaleString("en-IN"):"")+
+      (warnings.length?" · Some sections unavailable: "+warnings.join(" | "):" · All requested sections loaded.");
+  }catch(error){status.textContent=error.message||"Account data unavailable.";}
+}
+document.getElementById("refresh-account-profile")?.addEventListener("click",loadAccountProfile);
+
+function formatOptionNumber(value, decimals=2) {
+  const n=Number(value);
+  return value===null||value===undefined||value===""||!Number.isFinite(n)?"—":n.toLocaleString("en-IN",{minimumFractionDigits:decimals,maximumFractionDigits:decimals});
+}
+function renderOptionLeg(leg) {
+  if(!leg)return Array(9).fill("—");
+  return [
+    formatOptionNumber(leg.ltp),formatOptionNumber(leg.oi,0),
+    leg.oi_change_since_last_refresh===null?"—":formatOptionNumber(leg.oi_change_since_last_refresh,0),
+    formatOptionNumber(leg.volume,0),formatOptionNumber(leg.iv),
+    formatOptionNumber(leg.delta,4),formatOptionNumber(leg.gamma,4),
+    formatOptionNumber(leg.theta,4),formatOptionNumber(leg.vega,4)
+  ];
+}
+async function loadNiftyOptionChain() {
+  const message=document.getElementById("option-chain-message");
+  const badge=document.getElementById("option-chain-status");
+  if(!message)return;
+  if(!client.accessKey && !(await requestApplicationAccess()))return;
+  message.textContent="Fetching NIFTY spot, option quotes, OI and Greeks from Angel One…";
+  if(badge)badge.textContent="LOADING";
+  const expiry=document.getElementById("option-chain-expiry")?.value||"";
+  const strikes=document.getElementById("option-chain-strikes")?.value||"10";
+  try{
+    const query=new URLSearchParams({strikes_each_side:strikes});
+    if(expiry)query.set("expiry",expiry);
+    const response=await viewModels.broker.request("/api/v1/broker/angelone/option-chain?"+query.toString(),{headers:{Accept:"application/json"}});
+    const data=await response.json();
+    if(!response.ok)throw new Error(data.detail||"Option chain could not be loaded.");
+    const expirySelect=document.getElementById("option-chain-expiry");
+    if(expirySelect){
+      const current=data.expiry;
+      expirySelect.replaceChildren();
+      (data.available_expiries||[]).forEach(value=>{
+        const option=document.createElement("option");option.value=value;option.textContent=value;
+        option.selected=value===current;expirySelect.append(option);
+      });
+    }
+    setAccountText("option-chain-spot",formatOptionNumber(data.spot));
+    setAccountText("option-chain-atm",formatOptionNumber(data.atm_strike,0));
+    setAccountText("option-chain-selected-expiry",data.expiry);
+    setAccountText("option-chain-timestamp",data.received_at?new Date(data.received_at).toLocaleTimeString("en-IN"):"—");
+    const tbody=document.getElementById("option-chain-rows");
+    tbody.replaceChildren();
+    (data.items||[]).forEach(item=>{
+      const tr=document.createElement("tr");
+      const call=renderOptionLeg(item.call),put=renderOptionLeg(item.put);
+      [...call,String(item.strike),...put].forEach((value,index)=>{
+        const td=document.createElement("td");td.textContent=value;
+        if(index===9){td.className="option-strike";if(item.strike===data.atm_strike)td.classList.add("atm");}
+        if(index===0||index===18)td.classList.add("option-ltp");
+        tr.append(td);
+      });
+      const callCell=tr.children[0],putCell=tr.children[10];
+      if(item.call){callCell.title=item.call.moneyness;callCell.classList.add("moneyness-"+item.call.moneyness.toLowerCase());}
+      if(item.put){putCell.title=item.put.moneyness;putCell.classList.add("moneyness-"+item.put.moneyness.toLowerCase());}
+      tbody.append(tr);
+    });
+    if(badge)badge.textContent=data.data_status;
+    message.textContent=data.greeks_status==="LIVE_API"?
+      data.oi_change_note:"Option quotes received; broker Greeks unavailable for this expiry. Missing values are not estimated.";
+  }catch(error){
+    if(badge)badge.textContent="UNAVAILABLE";
+    message.textContent=error.message||"Option chain unavailable.";
+  }
+}
+document.getElementById("refresh-option-chain")?.addEventListener("click",loadNiftyOptionChain);
+document.getElementById("option-chain-expiry")?.addEventListener("change",loadNiftyOptionChain);
+document.getElementById("option-chain-strikes")?.addEventListener("change",loadNiftyOptionChain);
+document.getElementById("sync-nifty-options")?.addEventListener("click",async()=>{
+  const message=document.getElementById("option-chain-message");
+  const button=document.getElementById("sync-nifty-options");
+  if(!client.accessKey && !(await requestApplicationAccess()))return;
+  button.disabled=true;button.textContent="Syncing contracts…";
+  try{
+    const response=await viewModels.market.request("/api/v1/market/instruments/sync-options",{method:"POST"});
+    const data=await response.json();
+    if(!response.ok)throw new Error(data.detail||"NIFTY contract sync failed.");
+    message.textContent=data.nifty_option_contracts_upserted+" NIFTY option contracts synced from Angel One. Loading chain…";
+    await loadNiftyOptionChain();
+  }catch(error){message.textContent=error.message||"NIFTY option contract sync failed.";}
+  finally{button.disabled=false;button.textContent="Sync NIFTY contracts";}
+});
+
+window.addEventListener("hashchange",()=>{
+  renderWorkspacePage();
+  const page=(location.hash||"").slice(1);
+  if(page==="profile")loadAccountProfile();
+  if(page==="option-chain")loadNiftyOptionChain();
+});
 renderWorkspacePage();
+if(location.hash==="#profile")loadAccountProfile();
+if(location.hash==="#option-chain")loadNiftyOptionChain();
 
 let activeLogCategory = "request";
 function renderApiLogs(items) {
