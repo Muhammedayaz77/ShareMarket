@@ -62,6 +62,10 @@ def test_settings_navigation_target_exists() -> None:
     assert response.status_code == 200
     assert 'id="settings"' in response.text
     assert 'id="logs"' in response.text
+    assert 'id="profile"' in response.text
+    assert 'id="option-chain"' in response.text
+    assert 'href="#profile"' in response.text
+    assert 'href="#option-chain"' in response.text
     assert 'data-log-category="request"' in response.text
     assert 'data-log-category="response"' in response.text
     assert 'data-log-category="error"' in response.text
@@ -72,7 +76,7 @@ def test_database_models_initialize_and_include_trading_tables():
     from backend.app.db.session import Base, init_db
     from backend.app.models import entities  # noqa: F401
     init_db()
-    expected = {"instruments", "market_candles", "scan_runs", "signals", "orders", "positions", "trade_journal", "app_configuration", "app_runtime_settings", "api_audit_logs"}
+    expected = {"instruments", "market_candles", "scan_runs", "signals", "orders", "positions", "trade_journal", "app_configuration", "app_runtime_settings", "api_audit_logs", "option_quote_snapshots"}
     assert expected.issubset(set(Base.metadata.tables))
 
 
