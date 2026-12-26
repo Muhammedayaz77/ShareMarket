@@ -35,6 +35,7 @@ class Settings(BaseSettings):
     angel_api_key: str = ""
     angel_client_code: str = ""
     angel_totp_secret: str = ""
+    angel_credentials_encryption_key: str = ""
 
     @model_validator(mode="after")
     def validate_configuration(self):
