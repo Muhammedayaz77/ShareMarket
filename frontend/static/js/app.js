@@ -243,8 +243,9 @@ function ensureAngelPinDialog() {
       if (ipLabel) ipLabel.textContent = data.public_ip || "Unavailable";
       if (statusLabel) statusLabel.textContent = data.message || "Server IP saved.";
     } catch (error) {
-      if (statusLabel) statusLabel.textContent = error.message || "Server IP update failed. Previous saved IP was kept.";
+      const failureMessage = error.message || "Server IP update failed.";
       await refreshSavedServerIp();
+      if (statusLabel) statusLabel.textContent = failureMessage + " Previous saved IP was kept.";
     } finally {
       updateButton.disabled = false;
       updateButton.textContent = "Update";
