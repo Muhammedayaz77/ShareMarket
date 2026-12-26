@@ -82,7 +82,7 @@ Required:
 - APP_ENV=production
 - APP_HOST=0.0.0.0
 - LOG_LEVEL=INFO
-- CORS_ALLOWED_ORIGINS=https://muhammedayaz77.github.io (allows the private GitHub Pages preview to read API data; keep this exact origin)
+- CORS_ALLOWED_ORIGINS=https://muhammedayaz77.github.io (exact-origin CORS only; GitHub Pages remains read-only and cannot read private APIs without a production session)
 - DATABASE_URL=mysql+pymysql://CPANEL_DB_USER:URL_ENCODED_PASSWORD@localhost:3306/CPANEL_DB_NAME?charset=utf8mb4
 - MARKET_DATA_MODE=demo initially
 - TRADING_MODE=paper
@@ -111,7 +111,7 @@ URL-encode reserved characters in the MySQL username/password before placing the
 
 ## 6. Restart and smoke-test
 
-Click Restart on the Python App page. Then verify:
+First use **Git Version Control → Update from Remote** to pull the complete latest `main` commit into `Repositories/ShareMarket`. Do not upload only selected files: the HTML shell, JavaScript modules and FastAPI backend must come from the same commit. Then click **Restart** on the Python App page. The homepage and `/static/js/*.js` responses send `Cache-Control: no-store` to prevent the old access-key dialog from being reused. Then verify:
 - https://sharemarket.hindtechgroup.co.in/api/health returns status ok.
 - The root URL serves the dashboard.
 - Static CSS loads from /static/css/styles.css.
