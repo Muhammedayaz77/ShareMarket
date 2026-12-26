@@ -169,8 +169,6 @@ def nifty_option_chain(
         spot = float(spot_rows[0].get("ltp")) if spot_rows and spot_rows[0].get("ltp") is not None else None
         if not spot or spot <= 0:
             raise RuntimeError("NIFTY spot quote is unavailable.")
-        if chosen_contracts if False else False:
-            pass
         strikes = sorted(by_strike)
         atm = min(strikes, key=lambda value: abs(value - spot))
         atm_index = strikes.index(atm)
