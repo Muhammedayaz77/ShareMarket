@@ -1,6 +1,6 @@
 import os
 
-os.environ.setdefault("ANGEL_CREDENTIALS_ENCRYPTION_KEY", "YWJjZGVmMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODk=")
+os.environ["ANGEL_CREDENTIALS_ENCRYPTION_KEY"] = "YWJjZGVmMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODk="
 
 from fastapi.testclient import TestClient
 
