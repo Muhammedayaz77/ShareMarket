@@ -250,4 +250,4 @@ def test_api_audit_logs_are_persisted_and_expired_rows_are_deleted():
     assert response.status_code == 200
     assert all(item["event_id"] != "expired-test-event" for item in response.json()["items"])
     with SessionLocal() as db:
-        assert db.get(ApiAuditLog, 1) is None or not db.query(ApiAuditLog).filter_by(event_id="expired-test-event").first()
+        assert db.query(ApiAuditLog).filter_by(event_id="expired-test-event").first() is None
