@@ -119,7 +119,21 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 FRONTEND_DIR = REPOSITORY_ROOT / "frontend"
 STATIC_DIR = FRONTEND_DIR / "static"
 
+# Serve both asset prefixes. /app-static avoids legacy LiteSpeed /static handling;
+# /static remains as a compatibility alias for older cached HTML pages.
 app.mount("/app-static", StaticFiles(directory=STATIC_DIR), name="app-static")
+app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+
+
+@app.get("/__deployment-check", include_in_schema=False)
+def deployment_check():
+    """Minimal public fingerprint to verify which application revision is serving traffic."""
+    return {
+        "build": "20261227-static-route-diagnostic-2",
+        "static_directory_available": STATIC_DIR.is_dir(),
+        "javascript_available": (STATIC_DIR / "js" / "app.js").is_file(),
+        "index_available": (FRONTEND_DIR / "index.html").is_file(),
+    }
 app.include_router(health_router, prefix="/api/v1")
 app.include_router(broker_router, prefix="/api/v1")
 app.include_router(market_router, prefix="/api/v1")
