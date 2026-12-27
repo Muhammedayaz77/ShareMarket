@@ -489,46 +489,22 @@ html[data-theme="dark"] .option-chain-table td.option-strike.atm{color:#f2c66d}
 .option-chain-table td.moneyness-label.moneyness-otm{color:var(--ui-muted)}
 
 
-/* TEMPORARY DEPLOYMENT VERIFICATION: BLUE THEME */
+
+/* DEPLOYMENT PROBE 2026-12-28: FORCE BLUE ACCENT (temporary verification) */
 :root {
-  --ui-primary:#1769E0;
-  --ui-primary-strong:#124FB0;
-  --ui-primary-soft:#E7F0FF;
+  --ui-primary: #075FE4 !important;
+  --ui-primary-strong: #0648B5 !important;
+  --ui-primary-soft: #E5EEFF !important;
 }
-html[data-theme="light"] body { background:#F1F6FF; color:#203653; }
-html[data-theme="light"] .sidebar { background:#E5EEFF; border-color:#C9D9F5; }
-html[data-theme="light"] .brand-mark { background:#D6E5FF; border-color:#9BBDF7; color:#1556B5; }
-html[data-theme="light"] .nav-link:hover,
-html[data-theme="light"] .nav-link.active { background:#D6E5FF; color:#124FB0; }
-html[data-theme="light"] .nav-link.active { box-shadow:inset 3px 0 #1769E0; }
-html[data-theme="light"] .nav-link.active span,
-html[data-theme="light"] .eyebrow { color:#1769E0; }
-html[data-theme="light"] .metric-card,
-html[data-theme="light"] .panel { border-color:#D4E1F6; }
-html[data-theme="light"] .connect-button,
-html[data-theme="light"] .scan-button { background:#1769E0; color:#fff; }
-html[data-theme="light"] .connect-button:hover,
-html[data-theme="light"] .scan-button:hover { background:#124FB0; }
-html[data-theme="light"] .secondary-connect { background:#E7F0FF; border-color:#9BBDF7; color:#124FB0; }
-html[data-theme="light"] .scanner-tab.active { color:#124FB0; border-color:#1769E0; }
-html[data-theme="light"] .metric-icon { background:#E0EBFF; color:#1769E0; }
-html[data-theme="light"] .settings-group h4 { color:#124FB0; }
-html[data-theme="dark"] {
-  --ui-primary:#6EA8FF;
-  --ui-primary-strong:#91BDFF;
-  --ui-primary-soft:#17345C;
-}
-html[data-theme="dark"] .nav-link:hover,
-html[data-theme="dark"] .nav-link.active { background:#17345C; color:#A9CBFF; }
-html[data-theme="dark"] .nav-link.active { box-shadow:inset 3px 0 #6EA8FF; }
-html[data-theme="dark"] .nav-link.active span,
-html[data-theme="dark"] .eyebrow { color:#91BDFF; }
-html[data-theme="dark"] .connect-button,
-html[data-theme="dark"] .scan-button { background:#6EA8FF; color:#071B36; }
-html[data-theme="dark"] .connect-button:hover,
-html[data-theme="dark"] .scan-button:hover { background:#91BDFF; }
-html[data-theme="dark"] .secondary-connect { background:#17345C; border-color:#376DB5; color:#A9CBFF; }
-html[data-theme="dark"] .scanner-tab.active { color:#A9CBFF; border-color:#6EA8FF; }
-html[data-theme="dark"] .metric-icon { background:#17345C; color:#91BDFF; }
-html[data-theme="dark"] .settings-group h4 { color:#A9CBFF; }
-html[data-theme="dark"] .theme-toggle { border-color:#376DB5; background:#17345C; color:#A9CBFF; }
+body { background:#EAF1FF !important; color:#172B4D !important; }
+.sidebar { background:#DCE8FF !important; border-color:#AFC8F5 !important; }
+.brand-mark { background:#C8DCFF !important; border-color:#7EA9F2 !important; color:#0648B5 !important; }
+.nav-link:hover, .nav-link.active { background:#C8DCFF !important; color:#0648B5 !important; }
+.nav-link.active { box-shadow:inset 4px 0 #075FE4 !important; }
+.nav-link.active span, .eyebrow { color:#075FE4 !important; }
+.connect-button, .scan-button { background:#075FE4 !important; color:#FFFFFF !important; }
+.connect-button:hover, .scan-button:hover { background:#0648B5 !important; }
+.secondary-connect { background:#E5EEFF !important; border-color:#7EA9F2 !important; color:#0648B5 !important; }
+.scanner-tab.active { color:#0648B5 !important; border-color:#075FE4 !important; }
+.metric-icon { background:#DCE8FF !important; color:#075FE4 !important; }
+.metric-card, .panel { border-color:#BFD2F4 !important; }
