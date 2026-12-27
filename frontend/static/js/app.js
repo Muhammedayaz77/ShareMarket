@@ -4,6 +4,23 @@ import { createAppDependencies } from "./dependencies.js";
 // Dependency composition root: inject the central API facade into UI workflows.
 const { viewModels, environment } = createAppDependencies();
 
+const CLIENT_DIAGNOSTIC_EVENTS = new Set([
+  "app_boot", "connect_button_clicked", "broker_status_check_failed",
+  "mpin_dialog_opened", "mpin_dialog_cancelled", "mpin_submit_started",
+  "mpin_login_succeeded", "mpin_login_failed",
+]);
+function logClientEvent(event, level = "info") {
+  if (!CLIENT_DIAGNOSTIC_EVENTS.has(event)) return;
+  fetch("/api/v1/system/client-log", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ event, level, message: "Browser diagnostic event: " + event }),
+    keepalive: true,
+  }).catch(() => {});
+}
+logClientEvent("app_boot");
+
 document.documentElement.dataset.environment = environment.mode;
 const environmentBadge = document.querySelector("#deployment-environment");
 if (environmentBadge) {
@@ -100,6 +117,7 @@ async function refreshBrokerStatus() {
       websocket: status.stream_connected ? "Streaming" : (status.streaming ? "Connecting" : "Disconnected"),
     });
   } catch {
+    logClientEvent("broker_status_check_failed", "error");
     setBrokerUi({ backend: "Backend not available on this website", connected: false, feed: "Unavailable", websocket: "Disconnected" });
   }
 }
@@ -206,7 +224,10 @@ function ensureAngelPinDialog() {
       message.textContent = status.storage_ready ? (status.configured ? "Credentials are configured. Enter all three values to replace them." : "Credential storage ready. Enter all three credentials.") : "Configure ANGEL_CREDENTIALS_ENCRYPTION_KEY in the backend environment before using Update.";
     } catch (settingsError) { message.textContent = settingsError.message || "Settings could not be loaded."; }
   }
-  dialog.querySelector("#angel-pin-cancel").addEventListener("click", close);
+  dialog.querySelector("#angel-pin-cancel").addEventListener("click", () => {
+    logClientEvent("mpin_dialog_cancelled");
+    close();
+  });
   dialog.querySelector("#angel-pin-done").addEventListener("click", close);
   async function refreshSavedServerIp() {
     const ipLabel = dialog.querySelector("#angel-pin-public-ip");
@@ -252,6 +273,7 @@ function ensureAngelPinDialog() {
   dialog._openApiSettings = openApiSettings;
   dialog._show = function () {
     dialog.hidden = false;
+    logClientEvent("mpin_dialog_opened");
     form.hidden = angelSessionConnected;
     actions.hidden = !angelSessionConnected;
     input.value = "";
@@ -277,6 +299,7 @@ function ensureAngelPinDialog() {
     if (cooldownRemaining > 0) return;
     const pin = input.value;
     if (!/^[0-9]{4,6}$/.test(pin)) { error.textContent = "Enter a valid 4–6 digit MPIN."; return; }
+    logClientEvent("mpin_submit_started");
     startCooldown();
     submit.textContent = "Verifying…";
     error.textContent = "";
@@ -285,6 +308,7 @@ function ensureAngelPinDialog() {
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.connected) throw new Error(data.detail || "Angel One login failed. Check credentials, MPIN and TOTP clock.");
       angelSessionConnected = true;
+      logClientEvent("mpin_login_succeeded");
       input.value = "";
       await refreshBrokerStatus();
       form.hidden = true;
@@ -292,6 +316,7 @@ function ensureAngelPinDialog() {
       try { await startAngelOneMarketFeed(); }
       catch (feedError) { error.textContent = "Login successful, but feed setup needs attention: " + (feedError.message || "unknown feed error"); }
     } catch (loginError) {
+      logClientEvent("mpin_login_failed", "error");
       input.value = "";
       error.textContent = loginError.message || "Connection failed.";
     }
@@ -299,6 +324,7 @@ function ensureAngelPinDialog() {
   return dialog;
 }
 async function connectToAngelOne(button) {
+  logClientEvent("connect_button_clicked");
   if (environment.readOnly) {
     window.alert("GitHub preview is read-only. Open the production ShareMarket website to connect Angel One.");
     return;
