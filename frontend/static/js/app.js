@@ -822,7 +822,7 @@ async function loadDemoMarketPanels() {
   const depthRows=document.getElementById("depth-rows");
   try {
     const [candleResponse,depthResponse]=await Promise.all([
-      viewModels.staticData.request("/static/data/demo-candles.json"),viewModels.staticData.request("/static/data/demo-market-depth.json")
+      viewModels.staticData.request("/app-static/data/demo-candles.json"),viewModels.staticData.request("/app-static/data/demo-market-depth.json")
     ]);
     if(!candleResponse.ok||!depthResponse.ok) throw new Error("Demo fixture files could not be loaded.");
     const demo=await candleResponse.json(), depth=await depthResponse.json();
