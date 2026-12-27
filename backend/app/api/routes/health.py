@@ -112,3 +112,18 @@ def system_api_logs(
 ) -> dict[str, object]:
     items = api_audit_logger.records(category, limit)
     return {"category": category, "count": len(items), "items": items}
+
+
+@router.get("/system/diagnostics", tags=["system"])
+def system_diagnostics(
+    category: Literal["request", "response", "error"] = Query(default="request"),
+    limit: int = Query(default=100, ge=1, le=200),
+) -> dict[str, object]:
+    """Expose only safe startup and browser diagnostics before MPIN session exists."""
+    records = api_audit_logger.records(category, limit)
+    safe_items = [
+        item for item in records
+        if str(item.get("operation", "")).startswith("FRONTEND ")
+        or item.get("operation") in {"APPLICATION STARTUP", "APPLICATION SHUTDOWN"}
+    ]
+    return {"category": category, "count": len(safe_items), "items": safe_items}
