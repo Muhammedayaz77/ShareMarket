@@ -1,0 +1,5 @@
+---
+deployment:
+  tasks:
+    - /bin/mkdir -p /home/hindtec1/Repositories/ShareMarket/tmp
+    - /usr/bin/touch /home/hindtec1/Repositories/ShareMarket/tmp/restart.txt
