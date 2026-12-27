@@ -1,5 +1,9 @@
 ---
 deployment:
   tasks:
+    - /bin/mkdir -p /home/hindtec1/sharemarket/app-static /home/hindtec1/sharemarket/static
+    - /bin/cp -f /home/hindtec1/Repositories/ShareMarket/frontend/index.html /home/hindtec1/sharemarket/index.html
+    - /bin/cp -R /home/hindtec1/Repositories/ShareMarket/frontend/static/. /home/hindtec1/sharemarket/app-static/
+    - /bin/cp -R /home/hindtec1/Repositories/ShareMarket/frontend/static/. /home/hindtec1/sharemarket/static/
     - /bin/mkdir -p /home/hindtec1/Repositories/ShareMarket/tmp
     - /usr/bin/touch /home/hindtec1/Repositories/ShareMarket/tmp/restart.txt
