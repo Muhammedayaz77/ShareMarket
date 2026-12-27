@@ -65,7 +65,7 @@ class FrontendDiagnosticEvent(BaseModel):
     event: Literal[
         "app_boot", "connect_button_clicked", "broker_status_check_failed",
         "mpin_dialog_opened", "mpin_dialog_cancelled", "mpin_submit_started",
-        "mpin_login_succeeded", "mpin_login_failed",
+        "mpin_login_succeeded", "mpin_login_failed", "frontend_runtime_error",
     ]
     level: Literal["info", "error"] = "info"
     message: str = Field(default="", max_length=300)
