@@ -80,6 +80,7 @@ async def require_personal_app_access(request: Request, call_next):
             ("/api/v1/broker/angelone/connect", "POST"),
             ("/api/v1/broker/angelone/network-info", "GET"),
             ("/api/v1/broker/angelone/network-info/refresh", "POST"),
+            ("/api/v1/system/client-log", "POST"),
         }
         if (path, request.method) not in public_paths:
             try:
@@ -167,7 +168,7 @@ def dashboard():
 @app.middleware("http")
 async def audit_api_traffic(request: Request, call_next):
     """Capture API request/response/error metadata with credential redaction."""
-    if not request.url.path.startswith("/api/") or request.url.path in {"/api/health", "/api/v1/health", "/api/v1/system/logs"}:
+    if not request.url.path.startswith("/api/") or request.url.path in {"/api/health", "/api/v1/health", "/api/v1/system/logs", "/api/v1/system/client-log"}:
         return await call_next(request)
     operation = f"{request.method} {request.url.path}"
     started = time.perf_counter()
