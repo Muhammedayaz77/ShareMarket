@@ -7,7 +7,7 @@ const { viewModels, environment } = createAppDependencies();
 const CLIENT_DIAGNOSTIC_EVENTS = new Set([
   "app_boot", "connect_button_clicked", "broker_status_check_failed",
   "mpin_dialog_opened", "mpin_dialog_cancelled", "mpin_submit_started",
-  "mpin_login_succeeded", "mpin_login_failed",
+  "mpin_login_succeeded", "mpin_login_failed", "frontend_runtime_error",
 ]);
 function logClientEvent(event, level = "info") {
   if (!CLIENT_DIAGNOSTIC_EVENTS.has(event)) return;
@@ -1183,7 +1183,7 @@ async function loadApiLogs(category = activeLogCategory) {
   if (status) status.textContent = "Loading " + category + " logs…";
   if (refresh) refresh.disabled = true;
   try {
-    const response = await viewModels.system.request("/api/v1/system/logs?category=" + encodeURIComponent(category) + "&limit=100");
+    const response = await viewModels.system.request("/api/v1/system/diagnostics?category=" + encodeURIComponent(category) + "&limit=100");
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.detail || "Could not load API logs.");
     renderApiLogs(data.items || []);
