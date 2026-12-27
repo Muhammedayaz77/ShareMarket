@@ -23,6 +23,7 @@ secrets/
 credentials/
 
 # Local databases and runtime data
+/tmp/
 *.sqlite
 *.sqlite3
 *.db
