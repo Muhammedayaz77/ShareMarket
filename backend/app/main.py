@@ -137,7 +137,7 @@ app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 def deployment_check():
     """Minimal public fingerprint to verify which application revision is serving traffic."""
     return {
-        "build": "20261227-static-route-diagnostic-2",
+        "build": "blue-probe-20261228-1",
         "static_directory_available": STATIC_DIR.is_dir(),
         "javascript_available": (STATIC_DIR / "js" / "app.js").is_file(),
         "index_available": (FRONTEND_DIR / "index.html").is_file(),
@@ -155,7 +155,7 @@ app.include_router(backtest_router, prefix="/api/v1")
 async def prevent_stale_dashboard_assets(request: Request, call_next):
     """Do not let browsers/CDNs retain an old dashboard shell or login JavaScript."""
     response = await call_next(request)
-    if request.url.path == "/" or request.url.path.startswith("/app-static/js/"):
+    if request.url.path == "/" or request.url.path.startswith("/app-static/") or request.url.path.startswith("/static/"):
         response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
         response.headers["Pragma"] = "no-cache"
         response.headers["Expires"] = "0"
