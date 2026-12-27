@@ -40,6 +40,9 @@ async def _audit_retention_cleanup_loop() -> None:
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     init_db()
     api_audit_logger.purge_expired()
+    startup_event = api_audit_logger.request("APPLICATION STARTUP", {"environment": settings.app_env})
+    api_audit_logger.response(startup_event, "APPLICATION STARTUP", success=True,
+        status_code=200, response={"version": "0.5.0"})
     cleanup_task = asyncio.create_task(_audit_retention_cleanup_loop())
     app.state.historical_seed_status = {"status": "DISABLED"}
     if settings.seed_historical_csv_on_startup:
@@ -58,6 +61,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             await cleanup_task
         except asyncio.CancelledError:
             pass
+        shutdown_event = api_audit_logger.request("APPLICATION SHUTDOWN", {"environment": settings.app_env})
+        api_audit_logger.response(shutdown_event, "APPLICATION SHUTDOWN", success=True,
+            status_code=200, response={"message": "Passenger application lifespan stopped"})
 
 
 app = FastAPI(
