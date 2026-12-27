@@ -1,7 +1,7 @@
 from typing import Literal
 from pydantic import BaseModel, Field
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy.orm import Session
 
 from backend.app.db.session import get_db
@@ -59,6 +59,35 @@ def system_settings() -> dict[str, object]:
         "live_execution_controls_verified": settings.live_execution_controls_verified,
         "personal_auth_verified": settings.personal_auth_verified,
     }
+
+
+class FrontendDiagnosticEvent(BaseModel):
+    event: Literal[
+        "app_boot", "connect_button_clicked", "broker_status_check_failed",
+        "mpin_dialog_opened", "mpin_dialog_cancelled", "mpin_submit_started",
+        "mpin_login_succeeded", "mpin_login_failed",
+    ]
+    level: Literal["info", "error"] = "info"
+    message: str = Field(default="", max_length=300)
+
+
+@router.post("/system/client-log", include_in_schema=False)
+def record_frontend_diagnostic(payload: FrontendDiagnosticEvent, request: Request) -> dict[str, bool]:
+    """Accept only allow-listed browser events; never accept credentials or arbitrary payloads."""
+    operation = f"FRONTEND {payload.event}"
+    event_id = api_audit_logger.request(operation, {
+        "level": payload.level,
+        "message": payload.message,
+        "client": request.client.host if request.client else None,
+    })
+    if payload.level == "error":
+        api_audit_logger.error(event_id, operation, error=payload.message or payload.event)
+    else:
+        api_audit_logger.response(
+            event_id, operation, success=True, status_code=200,
+            response={"message": payload.message or payload.event},
+        )
+    return {"recorded": True}
 
 
 class LogRetentionUpdate(BaseModel):
