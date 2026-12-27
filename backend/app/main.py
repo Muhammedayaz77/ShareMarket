@@ -87,6 +87,7 @@ async def require_personal_app_access(request: Request, call_next):
             ("/api/v1/broker/angelone/network-info", "GET"),
             ("/api/v1/broker/angelone/network-info/refresh", "POST"),
             ("/api/v1/system/client-log", "POST"),
+            ("/api/v1/system/diagnostics", "GET"),
         }
         if (path, request.method) not in public_paths:
             try:
