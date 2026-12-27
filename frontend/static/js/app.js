@@ -20,6 +20,8 @@ function logClientEvent(event, level = "info") {
   }).catch(() => {});
 }
 logClientEvent("app_boot");
+window.addEventListener("error", () => logClientEvent("frontend_runtime_error", "error"));
+window.addEventListener("unhandledrejection", () => logClientEvent("frontend_runtime_error", "error"));
 
 document.documentElement.dataset.environment = environment.mode;
 const environmentBadge = document.querySelector("#deployment-environment");
