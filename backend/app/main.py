@@ -119,7 +119,7 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 FRONTEND_DIR = REPOSITORY_ROOT / "frontend"
 STATIC_DIR = FRONTEND_DIR / "static"
 
-app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+app.mount("/app-static", StaticFiles(directory=STATIC_DIR), name="app-static")
 app.include_router(health_router, prefix="/api/v1")
 app.include_router(broker_router, prefix="/api/v1")
 app.include_router(market_router, prefix="/api/v1")
@@ -133,7 +133,7 @@ app.include_router(backtest_router, prefix="/api/v1")
 async def prevent_stale_dashboard_assets(request: Request, call_next):
     """Do not let browsers/CDNs retain an old dashboard shell or login JavaScript."""
     response = await call_next(request)
-    if request.url.path == "/" or request.url.path.startswith("/static/js/"):
+    if request.url.path == "/" or request.url.path.startswith("/app-static/js/"):
         response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
         response.headers["Pragma"] = "no-cache"
         response.headers["Expires"] = "0"
