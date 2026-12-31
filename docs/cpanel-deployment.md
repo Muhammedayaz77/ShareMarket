@@ -4,14 +4,16 @@ This guide deploys the FastAPI application and its bundled vanilla-JS dashboard 
 
 ## Deployment layout
 
-- Git repository: /home/CPANEL_USER/Repositories/ShareMarket
+- Git repository: /home/CPANEL_USER/sharemarket
 - Python application root: repository root (the folder containing passenger_wsgi.py)
 - Startup file: passenger_wsgi.py
 - Entry point: application
 - Application URL: the ShareMarket subdomain, for example https://sharemarket.hindtechgroup.co.in
 - Python: 3.10.22 (existing configured cPanel application)
 
-The domain document root is only the public URL mapping; it must not contain a second copy of the frontend or application. Keep the cPanel-managed `.htaccess` file in the domain folder because it routes requests to Passenger. The FastAPI application serves `/`, `/app-static/*` and API routes directly from the repository. The deployment file removes only the old copied `index.html`, `app-static/` and `static/` artifacts from the domain folder, then touches the repository's Passenger restart marker.
+The repository root, domain document root, and Python application root intentionally point to the same directory: `/home/CPANEL_USER/sharemarket`. The complete Git repository and application code live here; there is no second source-code copy under `Repositories/`. Keep the cPanel-managed `.htaccess` file in this directory because it contains the Passenger routing configuration. The FastAPI application serves `/`, `/app-static/*` and API routes from this repository. The deployment task does not delete or copy application files; it only creates `tmp/` and touches `tmp/restart.txt` to restart Passenger.
+
+**Important security check:** because this directory is also the public domain root, verify that the cPanel/Passenger `.htaccess` rules prevent direct HTTP access to repository internals and sensitive files, including `.git/`, `.env`, Python source, backend configuration, logs, database files, and deployment metadata. Do not remove or replace the cPanel-generated Passenger directives while applying access restrictions.
 
 Do not set the application root to backend/ or frontend/. The FastAPI module imports from backend.app and serves frontend/ relative to the repository root.
 
@@ -19,7 +21,7 @@ Do not set the application root to backend/ or frontend/. The FastAPI module imp
 
 In cPanel → Git Version Control → Create:
 - Clone URL: https://github.com/Muhammedayaz77/ShareMarket.git
-- Repository path: Repositories/ShareMarket (use the actual account home path shown by cPanel)
+- Repository path: sharemarket (use the actual account home path shown by cPanel)
 - Repository name: ShareMarket
 
 Keep the repository outside public_html. Do not upload the .git folder or source code into a public document root.
@@ -38,7 +40,7 @@ Never reuse the PharmaFlow database or credentials.
 
 In cPanel → Setup Python App:
 - Python version: 3.10.22 (keep the existing configured runtime).
-- Application root: Repositories/ShareMarket (relative to the cPanel home directory).
+- Application root: `sharemarket` (relative to the cPanel home directory; same physical directory as the domain document root).
 - Application URL: select the ShareMarket subdomain and root path.
 - Application startup file: passenger_wsgi.py
 - Application entry point: application
@@ -51,7 +53,7 @@ Create the app, then use the virtualenv command displayed by cPanel to activate 
 From the cPanel Python App page, use its virtualenv activation command, then run:
 
 ```bash
-cd ~/Repositories/ShareMarket
+cd ~/sharemarket
 pip install --upgrade pip
 pip install -r backend/requirements.txt
 alembic upgrade head
@@ -69,7 +71,7 @@ You do not need cPanel Terminal just to create the new tables in this release. O
 For Alembic revision tracking (recommended, but not required for these additive tables), use **cPanel → Cron Jobs** as a one-time command if Terminal is unavailable. Copy the exact Python executable path shown on the Setup Python App page and use this command, replacing the placeholders:
 
 ```bash
-cd /home/CPANEL_USER/Repositories/ShareMarket && /home/CPANEL_USER/virtualenv/Repositories/ShareMarket/3.10/bin/python -m alembic upgrade head >> /home/CPANEL_USER/sharemarket-migration.log 2>&1
+cd /home/CPANEL_USER/sharemarket && /home/CPANEL_USER/virtualenv/sharemarket/3.10/bin/python -m alembic upgrade head >> /home/CPANEL_USER/sharemarket-migration.log 2>&1
 ```
 
 Schedule it every minute temporarily, check `sharemarket-migration.log` for a successful upgrade, then remove the cron entry immediately. Do not guess the virtualenv path or run the command against the wrong database. The application must already have the production `DATABASE_URL` configured.
@@ -113,7 +115,7 @@ URL-encode reserved characters in the MySQL username/password before placing the
 
 ## 6. Restart and smoke-test
 
-First use **Git Version Control → Update from Remote** to pull the complete latest `main` commit into `Repositories/ShareMarket`. Do not upload only selected files: the HTML shell, JavaScript modules and FastAPI backend must come from the same commit. Then click **Restart** on the Python App page. The homepage and `/app-static/*` responses send `Cache-Control: no-store` to prevent stale dashboard assets from being reused. Then verify:
+First use **Git Version Control → Update from Remote** to pull the complete latest `main` commit into `/home/CPANEL_USER/sharemarket`. Do not upload only selected files: the HTML shell, JavaScript modules and FastAPI backend must come from the same commit. The Git deployment task only touches the Passenger restart marker in this same directory. Then click **Restart** on the Python App page. The homepage and `/app-static/*` responses send `Cache-Control: no-store` to prevent stale dashboard assets from being reused. Then verify:
 - https://sharemarket.hindtechgroup.co.in/api/health returns status ok.
 - The root URL serves the dashboard.
 - Static CSS loads from /app-static/css/styles.css.
