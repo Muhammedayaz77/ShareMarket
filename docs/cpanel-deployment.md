@@ -11,6 +11,8 @@ This guide deploys the FastAPI application and its bundled vanilla-JS dashboard 
 - Application URL: the ShareMarket subdomain, for example https://sharemarket.hindtechgroup.co.in
 - Python: 3.10.22 (existing configured cPanel application)
 
+The domain document root is only the public URL mapping; it must not contain a second copy of the frontend or application. Keep the cPanel-managed `.htaccess` file in the domain folder because it routes requests to Passenger. The FastAPI application serves `/`, `/app-static/*` and API routes directly from the repository. The deployment file removes only the old copied `index.html`, `app-static/` and `static/` artifacts from the domain folder, then touches the repository's Passenger restart marker.
+
 Do not set the application root to backend/ or frontend/. The FastAPI module imports from backend.app and serves frontend/ relative to the repository root.
 
 ## 1. Git clone
@@ -111,10 +113,10 @@ URL-encode reserved characters in the MySQL username/password before placing the
 
 ## 6. Restart and smoke-test
 
-First use **Git Version Control → Update from Remote** to pull the complete latest `main` commit into `Repositories/ShareMarket`. Do not upload only selected files: the HTML shell, JavaScript modules and FastAPI backend must come from the same commit. Then click **Restart** on the Python App page. The homepage and `/static/js/*.js` responses send `Cache-Control: no-store` to prevent the old access-key dialog from being reused. Then verify:
+First use **Git Version Control → Update from Remote** to pull the complete latest `main` commit into `Repositories/ShareMarket`. Do not upload only selected files: the HTML shell, JavaScript modules and FastAPI backend must come from the same commit. Then click **Restart** on the Python App page. The homepage and `/app-static/*` responses send `Cache-Control: no-store` to prevent stale dashboard assets from being reused. Then verify:
 - https://sharemarket.hindtechgroup.co.in/api/health returns status ok.
 - The root URL serves the dashboard.
-- Static CSS loads from /static/css/styles.css.
+- Static CSS loads from /app-static/css/styles.css.
 - Click Connect Angel One and enter your MPIN. Successful broker authentication creates the private browser session used by protected APIs.
 - System settings show paper mode and all live-order controls disabled.
 - Database-backed features work after a test record is saved and read back.

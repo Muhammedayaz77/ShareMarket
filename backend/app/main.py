@@ -137,7 +137,7 @@ app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 def deployment_check():
     """Minimal public fingerprint to verify which application revision is serving traffic."""
     return {
-        "build": "blue-probe-20261228-1",
+        "build": "repo-served-frontend-20261231-1",
         "static_directory_available": STATIC_DIR.is_dir(),
         "javascript_available": (STATIC_DIR / "js" / "app.js").is_file(),
         "index_available": (FRONTEND_DIR / "index.html").is_file(),

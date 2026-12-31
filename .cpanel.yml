@@ -1,9 +1,10 @@
 ---
 deployment:
   tasks:
-    - /bin/mkdir -p /home/hindtec1/sharemarket/app-static /home/hindtec1/sharemarket/static
-    - /bin/cp -f /home/hindtec1/Repositories/ShareMarket/frontend/index.html /home/hindtec1/sharemarket/index.html
-    - /bin/cp -R /home/hindtec1/Repositories/ShareMarket/frontend/static/. /home/hindtec1/sharemarket/app-static/
-    - /bin/cp -R /home/hindtec1/Repositories/ShareMarket/frontend/static/. /home/hindtec1/sharemarket/static/
+    # Remove only the legacy frontend copies created by the previous deployment config.
+    # Keep the cPanel-managed domain .htaccess file; Passenger uses it to route requests.
+    - /bin/rm -f /home/hindtec1/sharemarket/index.html
+    - /bin/rm -rf /home/hindtec1/sharemarket/app-static /home/hindtec1/sharemarket/static
+    # Restart the Python application whose root is Repositories/ShareMarket.
     - /bin/mkdir -p /home/hindtec1/Repositories/ShareMarket/tmp
     - /usr/bin/touch /home/hindtec1/Repositories/ShareMarket/tmp/restart.txt
