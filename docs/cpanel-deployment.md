@@ -24,7 +24,7 @@ In cPanel → Git Version Control → Create:
 - Repository path: sharemarket (use the actual account home path shown by cPanel)
 - Repository name: ShareMarket
 
-Keep the repository outside public_html. Do not upload the .git folder or source code into a public document root.
+This plan intentionally places the repository in the domain document root. Do not create a second repository copy elsewhere. Preserve Passenger routing and verify that HTTP requests cannot read repository internals or sensitive files.
 
 ## 2. Create a separate MySQL database
 
