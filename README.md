@@ -13,7 +13,7 @@
 
 ## Deployment status and safety
 
-The repository contains a cPanel Passenger entry point at root-level passenger_wsgi.py. For the current cPanel deployment plan, the complete Git repository, domain document root, and Python application root are all `/home/CPANEL_USER/sharemarket` (cPanel application root value: `sharemarket`). Configure startup file `passenger_wsgi.py` and entry point `application`. Preserve the cPanel-managed Passenger `.htaccess` file and verify direct access to repository internals is blocked. Follow [docs/cpanel-deployment.md](docs/cpanel-deployment.md).
+The repository contains a cPanel Passenger entry point at root-level passenger_wsgi.py. For the current cPanel deployment plan, the complete Git repository, domain document root, and Python application root are all `/home/CPANEL_USER/Repositories/ShareMarket` (cPanel application root value: `Repositories/ShareMarket`). Configure startup file `passenger_wsgi.py` and entry point `application`. Preserve the cPanel-managed Passenger `.htaccess` file and verify direct access to repository internals is blocked. Follow [docs/cpanel-deployment.md](docs/cpanel-deployment.md).
 
 Production configuration intentionally fails closed unless a 32+ character personal browser session (issued after Angel One MPIN login) and persistent MySQL DATABASE_URL are configured. Never commit secrets or send them in chat.
 

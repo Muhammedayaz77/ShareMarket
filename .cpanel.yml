@@ -2,8 +2,8 @@
 deployment:
   tasks:
     # The Git repository, Passenger application root, and domain document root
-    # intentionally use /home/hindtec1/sharemarket.
+    # intentionally use /home/hindtec1/Repositories/ShareMarket.
     # Do not delete or copy frontend/source files during deployment.
     # Preserve the cPanel-managed .htaccess file and restart Passenger in place.
-    - /bin/mkdir -p /home/hindtec1/sharemarket/tmp
-    - /usr/bin/touch /home/hindtec1/sharemarket/tmp/restart.txt
+    - /bin/mkdir -p /home/hindtec1/Repositories/ShareMarket/tmp
+    - /usr/bin/touch /home/hindtec1/Repositories/ShareMarket/tmp/restart.txt
